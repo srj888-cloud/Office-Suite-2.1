@@ -150,6 +150,8 @@ var OfficeNotes = (function () {
   var draftId = null; // the draft whose note is shown
   var group = 0;
   var timer = null;
+  var inserting = false; // a word button is adding text (not the user typing)
+  var shownSpelling = null; // how the word buttons spell ർ now
 
   function $(sel) {
     return root.querySelector(sel);
@@ -190,7 +192,12 @@ var OfficeNotes = (function () {
       select(this.value);
     });
     var body = $("#ntBody");
-    body.addEventListener("input", function () {
+    body.addEventListener("input", function (e) {
+      // typed by the user (not a word button): remember their chillu spelling
+      if (e.inputType && !inserting && window.OfficePhrases && OfficePhrases.noteChilluStyle) {
+        OfficePhrases.noteChilluStyle(body.value);
+      }
+      if (spelled("ർ", body.value) !== shownSpelling) renderWords(); // the buttons follow the spelling
       status("Editing…");
       clearTimeout(timer);
       timer = setTimeout(flush, 700);
@@ -303,6 +310,7 @@ var OfficeNotes = (function () {
     if (!root) return;
     var groups = wordGroups();
     if (group >= groups.length) group = 0;
+    shownSpelling = spelled("ർ", $("#ntBody").value);
     $(".nt-groups").innerHTML = groups
       .map(function (g, i) {
         return (
@@ -314,15 +322,24 @@ var OfficeNotes = (function () {
     $(".nt-chips").innerHTML = groups.length
       ? groups[group].words
           .map(function (w, i) {
-            return '<button type="button" class="nt-word" data-act="word" data-i="' + i + '">' + esc(w) + "</button>";
+            return (
+              '<button type="button" class="nt-word" data-act="word" data-i="' + i + '">' +
+              esc(spelled(w, $("#ntBody").value)) + "</button>"
+            );
           })
           .join("")
       : '<span class="nt-tip">No words yet. Add them in Settings → Note words.</span>';
   }
 
   // put the word at the cursor, with a space before and after where needed
+  // the user's chillu spelling (ര്‍ or ർ): see OfficePhrases.matchChillu
+  function spelled(text, context) {
+    return window.OfficePhrases && OfficePhrases.matchChillu ? OfficePhrases.matchChillu(text, context) : text;
+  }
+
   function insertWord(text) {
     var el = $("#ntBody");
+    text = spelled(text, el.value);
     var start = el.selectionStart == null ? el.value.length : el.selectionStart;
     var end = el.selectionEnd == null ? start : el.selectionEnd;
     var before = el.value.slice(0, start);
@@ -334,9 +351,11 @@ var OfficeNotes = (function () {
     el.setSelectionRange(start, end);
     // execCommand keeps Ctrl+Z (undo) working; fall back to setting the value
     var ok = false;
+    inserting = true;
     try {
       ok = document.execCommand("insertText", false, ins);
     } catch (e) {}
+    inserting = false;
     if (!ok) {
       el.value = before + ins + after;
       el.setSelectionRange(start + ins.length, start + ins.length);

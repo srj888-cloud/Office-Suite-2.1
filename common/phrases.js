@@ -130,6 +130,55 @@ var OfficePhrases = (function () {
     });
   }
 
+  /* ── chillu spelling ──
+     Malayalam chillu letters have two Unicode spellings: the atomic letters
+     (ർ ൽ ൾ ൻ ൺ, U+0D7A-U+0D7F, Unicode 5.1) and the older consonant + virama
+     + zero-width joiner (ര്‍ ല്‍ ...), which Windows InScript and many other
+     keyboards type. Text the suite inserts (phrases, note words) follows the
+     spelling of the field, or else the one the user last typed
+     (localStorage "os21_chillu": "old" | "new"). */
+  var STYLE_KEY = "os21_chillu";
+  var OLD_CHILLU_RE = /[ണനരലളകമയഴ]്‍/;
+  var NEW_CHILLU_RE = /[ൺ-ൿൔ-ൖ]/;
+  var NEW_OF = {};
+  Object.keys(CHILLU).forEach(function (c) {
+    NEW_OF[CHILLU[c].charAt(0)] = c;
+  });
+
+  function chilluStyle(s) {
+    s = String(s || "");
+    return OLD_CHILLU_RE.test(s) ? "old" : NEW_CHILLU_RE.test(s) ? "new" : null;
+  }
+
+  // remember the spelling of text the user typed
+  function noteChilluStyle(s) {
+    var st = chilluStyle(s);
+    if (!st) return null;
+    try {
+      if (localStorage.getItem(STYLE_KEY) !== st) localStorage.setItem(STYLE_KEY, st);
+    } catch (e) {}
+    return st;
+  }
+
+  function toNewChillu(s) {
+    return s.replace(/([ണനരലളകമയഴ])്‍/g, function (m, c) {
+      return NEW_OF[c];
+    });
+  }
+
+  // text in the spelling of `context` (a field's text), or the remembered one
+  function matchChillu(text, context) {
+    var st = chilluStyle(context);
+    if (!st) {
+      try {
+        st = localStorage.getItem(STYLE_KEY);
+      } catch (e) {}
+    }
+    if (st === "old") return toOldChillu(toNewChillu(text));
+    if (st === "new") return toNewChillu(text);
+    return text;
+  }
+
   function hasMalayalam(s) {
     return /[ഀ-ൿ]/.test(s);
   }
@@ -477,7 +526,7 @@ var OfficePhrases = (function () {
   }
 
   function insertText(el, start, end, text) {
-    if (/്‍/.test(el.value)) text = toOldChillu(text); // match the field's spelling style
+    text = matchChillu(text, el.value); // the field's (or the user's) chillu spelling
     el.focus();
     el.setRangeText(text, start, end, "end");
     var blank = el.value.indexOf("___", start);
@@ -673,6 +722,9 @@ var OfficePhrases = (function () {
     addStyles();
     document.addEventListener("input", function (e) {
       if (e.isComposing) return; // wait for the word to be finished (phonetic keyboards)
+      if (!suppress && e.target && typeof e.target.value === "string" && e.inputType) {
+        noteChilluStyle(e.target.value); // typed by the user, not inserted by us
+      }
       update(e.target);
     }, true);
     document.addEventListener("compositionend", function (e) {
@@ -991,5 +1043,8 @@ var OfficePhrases = (function () {
     renderManager: renderManager,
     isEnabled: isEnabled,
     setEnabled: setEnabled,
+    chilluStyle: chilluStyle,
+    noteChilluStyle: noteChilluStyle,
+    matchChillu: matchChillu,
   };
 })();

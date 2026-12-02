@@ -16,6 +16,7 @@
 - **📋 Copy for eOffice** copies the note, ready to paste.
 - **📝 Note** in each app's draft bar (inside the suite) and in the Drafts tab opens that draft's note. Drafts with a note are marked in the Drafts tab; deleting a draft deletes its note.
 - Notes and your note words are in the backup file.
+- **Chillu spelling**: Malayalam chillu letters can be stored two ways — the atomic letters (ർ ൽ ൾ ൻ ൺ) or the older ര്‍ ല്‍ ള്‍ (letter + ് + an invisible joiner), which Windows InScript types. Note words and phrase suggestions now follow your spelling: the field's own, or the one you last typed, so a note never mixes the two.
 - The suite now opens the apps with its version stamp, so after an update the apps never show an old cached page.
 
 ## New: schedules on the Home tab
