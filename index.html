@@ -1019,59 +1019,6 @@
         padding: 0 1rem 2rem;
       }
 
-      .home-start {
-        margin-top: 1.25rem;
-        background: white;
-        border-radius: 15px;
-        padding: 1.25rem 1.5rem;
-        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
-      }
-
-      .home-start h2 {
-        font-size: 1.1rem;
-        color: var(--primary);
-        margin-bottom: 0.9rem;
-      }
-
-      .start-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-        gap: 0.9rem;
-      }
-
-      .start-item {
-        border: 1px solid #e3e9ed;
-        border-top: 4px solid var(--c, var(--secondary));
-        border-radius: 12px;
-        padding: 0.9rem 1rem;
-      }
-
-      .start-item h3 {
-        font-size: 1rem;
-        color: var(--primary);
-        margin-bottom: 0.25rem;
-      }
-
-      .start-item p {
-        font-size: 0.82rem;
-        color: #7f8c8d;
-        margin-bottom: 0.7rem;
-      }
-
-      .start-item .btn-sm {
-        color: white;
-        background: var(--c, var(--secondary));
-      }
-
-      .start-item .card-tpl {
-        display: block;
-        max-width: none;
-      }
-
-      .start-item .card-tpl[hidden] {
-        display: none;
-      }
-
       .rti-missing {
         max-width: 560px;
         margin: 3rem auto;
@@ -1199,7 +1146,10 @@
         header.app-header {
           padding: 0.5rem 0.85rem;
         }
-        .brand-office {
+        .profile-btn {
+          padding: 0.35rem 0.55rem;
+        }
+        .profile-btn .brand-office {
           display: none;
         }
         .tabbar {
@@ -1215,9 +1165,72 @@
           padding-left: 0.85rem;
           padding-right: 0.85rem;
         }
-        .home-start {
-          padding: 1rem;
-        }
+      }
+
+      /* ── Office profile button (top right) ── */
+      .profile-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        max-width: 60%;
+        padding: 0.4rem 0.85rem;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 50px;
+        background: rgba(255, 255, 255, 0.08);
+        color: white;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .profile-btn:hover,
+      .profile-btn:focus-visible {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .profile-btn .brand-office {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .pb-icon {
+        font-size: 1.05rem;
+      }
+
+      .pb-dot {
+        position: absolute;
+        top: -2px;
+        right: -2px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 2px var(--primary);
+      }
+
+      .pb-dot[hidden] {
+        display: none;
+      }
+
+      /* ── Drafts tab ── */
+      #panel-drafts .recent-drafts {
+        margin-top: 1.25rem;
+      }
+
+      .draft-search {
+        flex: 1 1 260px;
+        max-width: 420px;
+        font: inherit;
+        font-size: 0.92rem;
+        padding: 0.5rem 0.8rem;
+        border: 1px solid #ccd6dd;
+        border-radius: 50px;
+      }
+
+      .rd-item .btn-sm {
+        padding: 0.35rem 0.9rem;
+        font-size: 0.8rem;
       }
 
       /* ── Schedules (Home tab) ── */
@@ -1469,7 +1482,16 @@
   <body>
     <header class="app-header">
       <h1>e-Office Suite</h1>
-      <span class="brand-office" id="brandOffice"></span>
+      <button
+        type="button"
+        class="profile-btn"
+        id="profileBtn"
+        onclick="openSettings('office')"
+      >
+        <span class="pb-icon" aria-hidden="true">🏢</span>
+        <span class="brand-office" id="brandOffice">Office profile</span>
+        <span class="pb-dot" id="profileDot" hidden></span>
+      </button>
     </header>
 
     <!-- Sections. App tabs load their app inside the tab the first time they
@@ -1534,6 +1556,17 @@
       <button
         type="button"
         role="tab"
+        id="tab-drafts"
+        data-tab="drafts"
+        aria-controls="panel-drafts"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        📂 Drafts
+      </button>
+      <button
+        type="button"
+        role="tab"
         id="tab-guide"
         data-tab="guide"
         aria-controls="panel-guide"
@@ -1564,101 +1597,9 @@
     <main>
       <section class="tab-panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
         <div class="home-wrap">
-        <!-- Office profile summary (click to open Settings) -->
-        <div class="profile-section">
-          <div class="profile-card" id="profileCard">
-            <button
-              type="button"
-              class="profile-toggle"
-              id="profileToggle"
-              onclick="toggleProfileForm()"
-              aria-controls="settingsPanel"
-            >
-              <span class="profile-info">
-                <span class="profile-title" id="profileTitle">Office Profile</span>
-                <span class="profile-subtitle" id="profileSubtitle"></span>
-              </span>
-              <span class="profile-head-right">
-                <span class="profile-badge inactive" id="profileBadge"
-                  >Not configured</span
-                >
-                <span class="profile-edit">Edit ›</span>
-              </span>
-            </button>
-          </div>
-        </div>
-
           <!-- Recurring and one-time office work (common/schedules.js) -->
           <section class="schedules" id="schedules" aria-labelledby="scTitle"></section>
 
-          <section class="home-start" aria-labelledby="startTitle">
-            <h2 id="startTitle">Start a draft</h2>
-            <div class="start-grid">
-            <div class="start-item" style="--c: #3498db">
-              <h3>✉️ Letter</h3>
-              <p>Formal office letters, with mail merge.</p>
-              <button type="button" class="btn-sm" onclick="showTab('letter')">
-                Open
-              </button>
-              <select
-                class="card-tpl"
-                data-app="letter"
-                data-tab="letter"
-                aria-label="Start a new ✉️ Letter draft from a template"
-                onchange="startFromTemplate(this)"
-                hidden
-              ></select>
-            </div>
-            <div class="start-item" style="--c: #16a085">
-              <h3>⚖️ Proceedings</h3>
-              <p>Proceedings and orders.</p>
-              <button type="button" class="btn-sm" onclick="showTab('proceedings')">
-                Open
-              </button>
-              <select
-                class="card-tpl"
-                data-app="proceedings"
-                data-tab="proceedings"
-                aria-label="Start a new ⚖️ Proceedings draft from a template"
-                onchange="startFromTemplate(this)"
-                hidden
-              ></select>
-            </div>
-            <div class="start-item" style="--c: #9b59b6">
-              <h3>📢 Circular</h3>
-              <p>Circulars, notices and announcements.</p>
-              <button type="button" class="btn-sm" onclick="showTab('circular')">
-                Open
-              </button>
-              <select
-                class="card-tpl"
-                data-app="notice"
-                data-tab="circular"
-                aria-label="Start a new 📢 Circular draft from a template"
-                onchange="startFromTemplate(this)"
-                hidden
-              ></select>
-            </div>
-            <div class="start-item" style="--c: #c0392b">
-              <h3>📨 RTI</h3>
-              <p>Replies under the RTI Act, with the RTI profile.</p>
-              <button type="button" class="btn-sm" onclick="showTab('rti')">
-                Open
-              </button>
-            </div>
-            </div>
-          </section>
-
-          <!-- Drafts saved in this browser by the apps (common/drafts.js) -->
-          <section class="recent-drafts" aria-labelledby="recentDraftsTitle">
-            <div class="rd-head">
-              <h2 id="recentDraftsTitle">Recent drafts</h2>
-            </div>
-            <ul class="rd-list" id="recentDraftList"></ul>
-            <p class="rd-note" id="recentDraftNote" role="status">
-              Drafts are saved automatically in this browser as you type in any app.
-            </p>
-          </section>
         </div>
       </section>
 
@@ -1666,6 +1607,28 @@
       <section class="tab-panel app-panel" id="panel-proceedings" role="tabpanel" aria-labelledby="tab-proceedings" hidden></section>
       <section class="tab-panel app-panel" id="panel-circular" role="tabpanel" aria-labelledby="tab-circular" hidden></section>
       <section class="tab-panel app-panel" id="panel-rti" role="tabpanel" aria-labelledby="tab-rti" hidden></section>
+
+      <section class="tab-panel" id="panel-drafts" role="tabpanel" aria-labelledby="tab-drafts" hidden>
+        <div class="page-wrap">
+          <!-- Drafts saved in this browser by the apps (common/drafts.js) -->
+          <section class="recent-drafts" aria-labelledby="draftsTitle">
+            <div class="rd-head">
+              <h2 id="draftsTitle">📂 Drafts</h2>
+              <input
+                type="search"
+                id="draftSearch"
+                class="draft-search"
+                placeholder="Search by title or any word in the draft…"
+                aria-label="Search drafts"
+                oninput="paintDrafts()"
+              />
+            </div>
+            <div class="sc-filters" id="draftFilters" role="group" aria-label="Show"></div>
+            <ul class="rd-list" id="recentDraftList"></ul>
+            <p class="rd-note" id="recentDraftNote" role="status"></p>
+          </section>
+        </div>
+      </section>
 
       <section class="tab-panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
         <div class="page-wrap">
@@ -2634,6 +2597,7 @@
         if (profileDirty) {
           renderProfileStatus(
             "Unsaved profile changes. Open Settings to save or undo them.",
+            true,
           );
         }
       }
@@ -2675,7 +2639,7 @@
          App tabs show their app in an iframe, loaded the first time the tab
          is opened and kept loaded. The tab is kept in the address (#letter),
          so a reload or bookmark opens the same tab. */
-      var TABS = ["home", "letter", "proceedings", "circular", "rti", "guide", "settings"];
+      var TABS = ["home", "letter", "proceedings", "circular", "rti", "drafts", "guide", "settings"];
       var APP_TABS = {
         letter: "Letter Generator.html",
         proceedings: "Proceedings.html",
@@ -2720,11 +2684,8 @@
         });
         document.body.classList.toggle("app-tab", !!APP_TABS[id]);
         if (APP_TABS[id]) ensureAppFrame(id, opts);
-        if (id === "home") {
-          OfficeSchedules.render();
-          renderRecentDrafts();
-          renderCardTemplates();
-        }
+        if (id === "home") OfficeSchedules.render();
+        if (id === "drafts") renderRecentDrafts();
         if (location.hash !== "#" + id) {
           try {
             history.replaceState(history.state, "", "#" + id);
@@ -2919,45 +2880,34 @@
         }
       }
 
-      function renderProfileStatus(note) {
+      // The office profile button at the top right. warn: show the red dot
+      // (unsaved changes) even when a profile is saved.
+      function renderProfileStatus(note, warn) {
         var p = readStoredProfile("office");
         var rti = readStoredProfile("rti");
-        var card = document.getElementById("profileCard");
-        var title = document.getElementById("profileTitle");
-        var subtitle = document.getElementById("profileSubtitle");
-        var badge = document.getElementById("profileBadge");
-
+        var btn = document.getElementById("profileBtn");
         document.getElementById("settingsAlert").hidden = !!p;
+        document.getElementById("brandOffice").textContent = p
+          ? p.officeNameEn || p.officeName || "Office profile"
+          : "Set up office profile";
+        document.getElementById("profileDot").hidden = !!p && !warn;
+        var tip;
         if (p) {
-          card.classList.add("loaded");
-          title.textContent =
-            p.officeNameEn || p.officeName || "Office Profile";
           var who = [
-            p.approverNameEn ||
-              p.approverName ||
-              p.principalNameEn ||
-              p.principalName,
+            p.approverNameEn || p.approverName || p.principalNameEn || p.principalName,
             p.designationEn || p.designation,
           ].filter(Boolean);
-          subtitle.textContent =
-            note ||
-            (who.length ? who.join(", ") + " · " : "") +
-              (rti ? "RTI profile saved · " : "") +
-              "Click to view or edit in Settings";
-          badge.textContent = "Profile Active";
-          badge.className = "profile-badge active";
+          tip =
+            (p.officeNameEn || p.officeName || "Office profile") +
+            (who.length ? "\n" + who.join(", ") : "") +
+            (rti ? "\nRTI profile saved" : "\nNo RTI profile yet") +
+            "\nClick to view or edit in Settings";
         } else {
-          card.classList.remove("loaded");
-          title.textContent = "Office Profile";
-          subtitle.textContent =
-            "Open Settings, fill in your office details and click Save Profile. All apps will use them automatically.";
-          badge.textContent = "Not configured";
-          badge.className = "profile-badge inactive";
+          tip = "Office profile not set up yet. Click to fill it in; all apps will use it.";
         }
+        btn.title = note ? note + "\n\n" + tip : tip;
+        btn.setAttribute("aria-label", "Office profile: " + tip.replace(/\n/g, ". "));
         document.getElementById("rtiDot").hidden = !rti;
-        document.getElementById("brandOffice").textContent = p
-          ? p.officeNameEn || p.officeName || ""
-          : "";
         renderClearButton();
         renderDraftSwitch();
       }
@@ -3237,57 +3187,135 @@
 
 
       /* ── Recent drafts (saved by the apps in this browser) ── */
-      var RECENT_DRAFTS = 8;
-      var draftNoteDefault = null;
+      var draftCache = [];
+      var draftFilter = "all";
+      var DRAFT_APPS = { letter: "Letter", proceedings: "Proceedings", notice: "Circular" };
 
       function setDraftNote(text, kind) {
         var el = document.getElementById("recentDraftNote");
-        if (draftNoteDefault === null) draftNoteDefault = el.textContent;
-        el.textContent = text || draftNoteDefault;
+        el.textContent = text || "";
         el.className = "rd-note" + (kind ? " " + kind : "");
       }
 
       function renderRecentDrafts() {
-        var listEl = document.getElementById("recentDraftList");
         OfficeDrafts.list().then(
           function (drafts) {
-            var D = OfficeDrafts;
-            if (!drafts.length) {
-              listEl.innerHTML = "";
-              setDraftNote(
-                "No drafts yet. Drafts are saved automatically in this browser as you type in any app.",
-              );
-              return;
-            }
-            listEl.innerHTML = drafts
-              .slice(0, RECENT_DRAFTS)
-              .map(function (d) {
-                return (
-                  '<li class="rd-item">' +
-                  '<span class="rd-icon" aria-hidden="true">' + (D.APP_ICONS[d.app] || "") + "</span>" +
-                  '<span class="rd-info"><strong>' + D.esc(d.title) + "</strong>" +
-                  "<small>" + D.esc(D.APP_NAMES[d.app] || d.app) + " · " + D.esc(D.when(d.updated)) + "</small></span>" +
-                  '<button type="button" class="btn-sm btn-upload" onclick="openDraftFromHome(\'' +
-                  D.esc(d.id) + "')\">Open</button>" +
-                  "</li>"
-                );
-              })
-              .join("");
-            setDraftNote(
-              drafts.length > RECENT_DRAFTS
-                ? "Showing the " + RECENT_DRAFTS + " most recent of " + drafts.length +
-                    " drafts. Open an app and click 📂 Drafts to see all of its drafts."
-                : "Saved automatically in this browser. Open an app and click 📂 Drafts to manage its drafts.",
-            );
+            draftCache = drafts.map(function (d) {
+              var text = "";
+              try {
+                text = JSON.stringify(d.data);
+              } catch (e) {}
+              d._find = (d.title + " " + text).toLowerCase();
+              return d;
+            });
+            paintDrafts();
           },
           function () {
-            listEl.innerHTML = "";
+            draftCache = [];
+            document.getElementById("recentDraftList").innerHTML = "";
+            document.getElementById("draftFilters").innerHTML = "";
             setDraftNote(
               "Saved drafts are not available in this browser (private window or storage blocked).",
               "error",
             );
           },
         );
+      }
+
+      function setDraftFilter(app) {
+        draftFilter = app;
+        paintDrafts();
+      }
+
+      function paintDrafts() {
+        var D = OfficeDrafts;
+        var listEl = document.getElementById("recentDraftList");
+        var q = document.getElementById("draftSearch").value.trim().toLowerCase();
+        var counts = {};
+        draftCache.forEach(function (d) {
+          counts[d.app] = (counts[d.app] || 0) + 1;
+        });
+        if (draftFilter !== "all" && !counts[draftFilter]) draftFilter = "all";
+        var chips = [["all", "All", draftCache.length]].concat(
+          Object.keys(DRAFT_APPS)
+            .filter(function (a) {
+              return counts[a];
+            })
+            .map(function (a) {
+              return [a, DRAFT_APPS[a], counts[a]];
+            }),
+        );
+        document.getElementById("draftFilters").innerHTML = draftCache.length
+          ? chips
+              .map(function (c) {
+                return (
+                  '<button type="button" class="sc-chip" aria-pressed="' + (draftFilter === c[0]) +
+                  '" onclick="setDraftFilter(\'' + c[0] + "')\">" + c[1] + " <span>" + c[2] + "</span></button>"
+                );
+              })
+              .join("")
+          : "";
+        var words = q.split(/\s+/).filter(Boolean);
+        var shown = draftCache.filter(function (d) {
+          if (draftFilter !== "all" && d.app !== draftFilter) return false;
+          return words.every(function (w) {
+            return d._find.indexOf(w) !== -1;
+          });
+        });
+        listEl.innerHTML = shown
+          .map(function (d) {
+            var id = D.esc(d.id);
+            return (
+              '<li class="rd-item">' +
+              '<span class="rd-icon" aria-hidden="true">' + (D.APP_ICONS[d.app] || "") + "</span>" +
+              '<span class="rd-info"><strong>' + D.esc(d.title) + "</strong>" +
+              "<small>" + D.esc(DRAFT_APPS[d.app] || d.app) + " · " + D.esc(D.when(d.updated)) + "</small></span>" +
+              '<button type="button" class="btn-sm btn-upload" onclick="openDraftFromHome(\'' + id + "')\">Open</button>" +
+              '<button type="button" class="btn-sm btn-outline" title="Delete" aria-label="Delete ' + D.esc(d.title) +
+              '" onclick="deleteDraftFromTab(\'' + id + "')\">🗑</button>" +
+              "</li>"
+            );
+          })
+          .join("");
+        if (!draftCache.length) {
+          setDraftNote("No drafts yet. Drafts are saved automatically in this browser as you type in any app.");
+        } else if (!shown.length) {
+          setDraftNote("No draft matches. Try fewer or other words.", "error");
+        } else {
+          setDraftNote(
+            (q || draftFilter !== "all"
+              ? shown.length + " of " + draftCache.length + " drafts"
+              : draftCache.length + " draft(s), newest first") +
+              ". Saved automatically in this browser; back them up in Settings → Backup.",
+          );
+        }
+      }
+
+      function deleteDraftFromTab(id) {
+        var d = null;
+        draftCache.forEach(function (x) {
+          if (x.id === id) d = x;
+        });
+        if (!d || !confirm('Delete the draft "' + d.title + '"?\n\nIt cannot be brought back, unless you have a backup file.')) return;
+        // an app showing this draft lets go of it first, so it is not saved again
+        Object.keys(APP_TABS).forEach(function (tab) {
+          var frame = frameOf(tab);
+          if (!frame) return;
+          try {
+            var w = frame.contentWindow;
+            if (new URLSearchParams(w.location.search).get("draft") !== id) return;
+            if (w.OfficeDrafts && w.OfficeDrafts.detach) w.OfficeDrafts.detach();
+          } catch (e) {
+            return;
+          }
+          frame.src = appUrl(tab, null);
+        });
+        OfficeDrafts.remove(id).then(function () {
+          renderRecentDrafts();
+          setTimeout(function () {
+            setDraftNote("Deleted " + d.title + ".", "ok");
+          }, 50);
+        });
       }
 
       function openDraftFromHome(id) {
@@ -3343,36 +3371,6 @@
         );
       }
 
-      // App cards: "Start from template…" lists that app's saved templates
-      function renderCardTemplates() {
-        document.querySelectorAll(".card-tpl").forEach(function (sel) {
-          var app = sel.getAttribute("data-app");
-          OfficeDrafts.tplList(app).then(
-            function (list) {
-              sel.innerHTML =
-                '<option value="">Start from template…</option>' +
-                list
-                  .map(function (t) {
-                    return '<option value="' + OfficeDrafts.esc(t.id) + '">' + OfficeDrafts.esc(t.name) + "</option>";
-                  })
-                  .join("");
-              sel.hidden = !list.length;
-            },
-            function () {
-              sel.hidden = true;
-            },
-          );
-        });
-      }
-
-      function startFromTemplate(sel) {
-        var id = sel.value;
-        var app = sel.getAttribute("data-app");
-        var tab = sel.getAttribute("data-tab") || TAB_FOR_APP[app];
-        sel.value = "";
-        if (id) showTab(tab, { template: id });
-      }
-
       // Kept for older links: opens the app in its tab
       function launchApp(url, draftId, templateId) {
         var tab = url === "Proceedings.html" ? "proceedings" : url === "Notice.html" ? "circular" : "letter";
@@ -3402,10 +3400,8 @@
       })();
       window.addEventListener("pageshow", function () {
         skipUnloadPrompt = false;
-        renderRecentDrafts(); // also when coming back with the Back button
-        renderCardTemplates();
+        if (currentTab === "drafts") renderRecentDrafts(); // also when coming back with the Back button
       });
-      document.addEventListener("officetemplates:changed", renderCardTemplates);
       idxInitHeaderSettings();
       OfficeSchedules.mount(document.getElementById("schedules"), {
         openTemplate: function (tpl) {
