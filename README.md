@@ -9,11 +9,11 @@ No installation, no server, no login. Everything runs in your browser and stays 
 - **Three apps** — Letter Generator, Proceedings, and Circular/Notice, with a live preview as you type.
 - **Settings in one place** — click **⚙ Settings** on the home page:
   - **Office Profile** — fill in your office details once; all apps use them. Use **Download filled profile** / **Upload profile** to move them to another browser or computer, or **Download sample profile** for a file with every field to fill in.
-  - **RTI Profile** — a separate Name of S.P.I.O., From Address, Designation and Appellate Authority for RTI replies (choose **RTI** on the Letter card).
+  - **RTI Profile** — a separate Name of S.P.I.O., From Address, Designation and Appellate Authority for RTI replies (RTI replies open in the **RTI** tab).
   - **Header & Logo** — upload a logo and/or a full header image, and choose per app: *Text only*, *Logo with text* or *Header image*.
   - **Phrases** — manage the phrase list, **Download phrases** / **Upload phrases** as an Excel CSV file.
 - **Drafts saved automatically** — every draft is saved in the browser as you type. Reopen it from **📂 Drafts** in the app or from **Recent drafts** on the home page. **Back up drafts & templates** keeps a copy of all drafts, templates and phrases in one file.
-- **Templates with placeholders** — write a draft with `{Column name}` placeholders and **💾 Save as template**. **Start from…** (in the app or on the home page card) opens a new draft from it; **📑 Templates** to rename, update, delete, download or upload them.
+- **Templates with placeholders** — write a draft with `{Column name}` placeholders and **💾 Save as template**. **Start from…** (in the app or under **Start a draft** on the Home tab) opens a new draft from it; **📑 Templates** to rename, update, delete, download or upload them.
 - **Phrase suggestions** — type the first few letters of a common office phrase (Malayalam with InScript or any keyboard, or English) and press **Tab** to insert it. **Ctrl+Space** shows all phrases. Select text in a form and click **★ Save as phrase** to add your own.
 - **Tables from Excel** — insert tables from an Excel file, edit cells, split long tables.
 - **Mail merge** — upload a CSV/Excel file (for example downloaded from Google Sheets) whose column headers match the placeholders. The app checks that every placeholder has a column (and points out near misses), fills them in the preview and the e-Office copy, and **Save every row as a draft** makes one finished draft per row. **📊 Open data sheet** opens the Google Sheet saved with the template, ready to download as CSV (File → Download → CSV).

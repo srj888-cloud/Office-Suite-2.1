@@ -919,31 +919,203 @@
         background: #f6f8f9;
       }
 
-      /* ── Settings panel (slides in from the right) ── */
-      header {
-        position: relative;
+      /* ── Tab shell: header, tab bar, panels ── */
+      header.app-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.65rem 1.25rem;
+        text-align: left;
+        box-shadow: none;
       }
 
-      .settings-open-btn {
-        position: absolute;
-        top: 1rem;
-        right: 1rem;
+      header.app-header h1 {
+        font-size: 1.35rem;
+        margin: 0;
+      }
+
+      .brand-office {
+        font-size: 0.85rem;
+        opacity: 0.85;
+        text-align: right;
+      }
+
+      .tabbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        display: flex;
+        gap: 2px;
+        overflow-x: auto;
+        background: var(--dark);
+        padding: 0 0.75rem;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        scrollbar-width: thin;
+      }
+
+      .tabbar button {
+        flex: 0 0 auto;
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
-        padding: 0.5rem 1rem;
-        border: 1.5px solid rgba(255, 255, 255, 0.55);
-        border-radius: 50px;
-        background: rgba(255, 255, 255, 0.12);
-        color: white;
-        font-size: 0.9rem;
+        gap: 0.45rem;
+        padding: 0.7rem 1rem;
+        border: none;
+        border-bottom: 3px solid transparent;
+        background: none;
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 0.92rem;
         font-weight: 600;
         cursor: pointer;
+        white-space: nowrap;
       }
 
-      .settings-open-btn:hover,
-      .settings-open-btn:focus-visible {
-        background: rgba(255, 255, 255, 0.25);
+      .tabbar button:hover,
+      .tabbar button:focus-visible {
+        color: white;
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      .tabbar button[aria-selected="true"] {
+        color: white;
+        border-bottom-color: var(--secondary);
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      main {
+        flex: 1;
+      }
+
+      .tab-panel[hidden] {
+        display: none;
+      }
+
+      /* app tabs fill the window below the tab bar */
+      .app-panel {
+        height: calc(100vh - var(--chrome-h, 104px));
+      }
+
+      .app-panel iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #ecf0f1;
+      }
+
+      body.app-tab {
+        overflow: hidden;
+      }
+
+      body.app-tab footer {
+        display: none;
+      }
+
+      .home-wrap,
+      .page-wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 1rem 2rem;
+      }
+
+      .home-start {
+        margin-top: 1.25rem;
+        background: white;
+        border-radius: 15px;
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+      }
+
+      .home-start h2 {
+        font-size: 1.1rem;
+        color: var(--primary);
+        margin-bottom: 0.9rem;
+      }
+
+      .start-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.9rem;
+      }
+
+      .start-item {
+        border: 1px solid #e3e9ed;
+        border-top: 4px solid var(--c, var(--secondary));
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+      }
+
+      .start-item h3 {
+        font-size: 1rem;
+        color: var(--primary);
+        margin-bottom: 0.25rem;
+      }
+
+      .start-item p {
+        font-size: 0.82rem;
+        color: #7f8c8d;
+        margin-bottom: 0.7rem;
+      }
+
+      .start-item .btn-sm {
+        color: white;
+        background: var(--c, var(--secondary));
+      }
+
+      .start-item .card-tpl {
+        display: block;
+        max-width: none;
+      }
+
+      .start-item .card-tpl[hidden] {
+        display: none;
+      }
+
+      .rti-missing {
+        max-width: 560px;
+        margin: 3rem auto;
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem 1.75rem;
+        text-align: center;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+      }
+
+      .rti-missing h2 {
+        color: var(--primary);
+        font-size: 1.2rem;
+        margin-bottom: 0.6rem;
+      }
+
+      .rti-missing p {
+        color: #5d6d7e;
+        font-size: 0.92rem;
+        line-height: 1.6;
+        margin-bottom: 1rem;
+      }
+
+      #panel-guide .guide-card {
+        margin-top: 1.25rem;
+      }
+
+      #panel-guide .guide-body {
+        display: block;
+      }
+
+      .guide-title {
+        padding: 1.25rem 1.75rem 0.25rem;
+        font-size: 1.15rem;
+        color: var(--primary);
+      }
+
+      /* ── Settings (a tab page) ── */
+      .settings-page {
+        max-width: 980px;
+        margin: 1.25rem auto 2rem;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+        padding-bottom: 0.5rem;
       }
 
       .settings-alert {
@@ -965,51 +1137,7 @@
         white-space: nowrap;
       }
 
-      .settings-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(20, 30, 40, 0.45);
-        z-index: 900;
-        opacity: 0;
-        transition: opacity 0.2s;
-      }
-
-      .settings-panel {
-        position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: min(560px, 100vw);
-        background: white;
-        z-index: 901;
-        display: flex;
-        flex-direction: column;
-        box-shadow: -8px 0 30px rgba(0, 0, 0, 0.18);
-        transform: translateX(100%);
-        transition: transform 0.25s ease;
-      }
-
-      .settings-backdrop[hidden],
-      .settings-panel[hidden] {
-        display: none;
-      }
-
-      body.settings-open {
-        overflow: hidden;
-      }
-
-      body.settings-open .settings-backdrop {
-        opacity: 1;
-      }
-
-      body.settings-open .settings-panel {
-        transform: none;
-      }
-
       .sp-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
         padding: 1rem 1.25rem 0.5rem;
       }
 
@@ -1018,25 +1146,11 @@
         color: var(--primary);
       }
 
-      .sp-close {
-        width: 34px;
-        height: 34px;
-        border: none;
-        border-radius: 50%;
-        background: #f0f3f5;
-        color: var(--primary);
-        font-size: 1rem;
-        cursor: pointer;
-      }
-
-      .sp-close:hover {
-        background: #e1e7eb;
-      }
-
       .sp-tabs {
         margin: 0;
         padding: 0 1.25rem;
         overflow-x: auto;
+        overflow-y: hidden;
       }
 
       .sp-tabs .pf-tab {
@@ -1044,43 +1158,55 @@
       }
 
       .sp-body {
-        flex: 1;
-        overflow-y: auto;
         padding: 0 1.25rem;
       }
 
-      .settings-panel .profile-form {
+      .settings-page .profile-form {
         margin-top: 0;
         padding-top: 0;
         border-top: none;
       }
 
-      /* Save / Undo / Import / Export stay visible at the bottom */
-      .settings-panel .pf-actions {
+      /* Save / Undo / Upload / Download stay visible at the bottom */
+      .settings-page .pf-actions {
         position: sticky;
         bottom: 0;
         background: white;
         padding-bottom: 1rem;
       }
 
-      #panel_header {
+      #panel_header,
+      #panel_phrases,
+      #panel_backup {
         padding-bottom: 1.5rem;
       }
 
       #panel_header[hidden],
-      #panel_phrases[hidden] {
+      #panel_phrases[hidden],
+      #panel_backup[hidden] {
         display: none;
       }
 
-      #panel_phrases {
-        padding-bottom: 1.5rem;
+      .backup-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin: 1rem 0 0.5rem;
       }
 
-
       @media (max-width: 560px) {
-        .settings-open-btn {
-          position: static;
-          margin-top: 0.75rem;
+        header.app-header {
+          padding: 0.5rem 0.85rem;
+        }
+        .brand-office {
+          display: none;
+        }
+        .tabbar {
+          padding: 0 0.4rem;
+        }
+        .tabbar button {
+          padding: 0.6rem 0.7rem;
+          font-size: 0.85rem;
         }
         .sp-head,
         .sp-tabs,
@@ -1088,23 +1214,98 @@
           padding-left: 0.85rem;
           padding-right: 0.85rem;
         }
+        .home-start {
+          padding: 1rem;
+        }
       }
     </style>
   </head>
 
   <body>
-    <header>
+    <header class="app-header">
       <h1>e-Office Suite</h1>
-      <p>A toolkit for e-Office document drafting.</p>
+      <span class="brand-office" id="brandOffice"></span>
+    </header>
+
+    <!-- Sections. App tabs load their app inside the tab the first time they
+         are opened and keep it loaded, so switching tabs loses nothing. -->
+    <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections">
       <button
         type="button"
-        class="settings-open-btn"
-        id="settingsOpenBtn"
-        onclick="openSettings()"
-        aria-haspopup="dialog"
-        aria-controls="settingsPanel"
+        role="tab"
+        id="tab-home"
+        data-tab="home"
+        aria-controls="panel-home"
+        aria-selected="false"
+        tabindex="-1"
       >
-        <span aria-hidden="true">⚙</span> Settings
+        🏠 Home
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-letter"
+        data-tab="letter"
+        aria-controls="panel-letter"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        ✉️ Letter
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-proceedings"
+        data-tab="proceedings"
+        aria-controls="panel-proceedings"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        ⚖️ Proceedings
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-circular"
+        data-tab="circular"
+        aria-controls="panel-circular"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        📢 Circular
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-rti"
+        data-tab="rti"
+        aria-controls="panel-rti"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        📨 RTI
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-guide"
+        data-tab="guide"
+        aria-controls="panel-guide"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        📘 Quick Guide
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-settings"
+        data-tab="settings"
+        aria-controls="panel-settings"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        ⚙ Settings
         <span
           class="settings-alert"
           id="settingsAlert"
@@ -1112,646 +1313,599 @@
           hidden
         ></span>
       </button>
-    </header>
+    </nav>
 
-    <!-- Office profile summary (click to open Settings) -->
-    <div class="profile-section">
-      <div class="profile-card" id="profileCard">
-        <button
-          type="button"
-          class="profile-toggle"
-          id="profileToggle"
-          onclick="toggleProfileForm()"
-          aria-controls="settingsPanel"
-        >
-          <span class="profile-info">
-            <span class="profile-title" id="profileTitle">Office Profile</span>
-            <span class="profile-subtitle" id="profileSubtitle"></span>
-          </span>
-          <span class="profile-head-right">
-            <span class="profile-badge inactive" id="profileBadge"
-              >Not configured</span
-            >
-            <span class="profile-edit">Edit ›</span>
-          </span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Settings panel: Office Profile, RTI Profile, Header & Logo -->
-    <div
-      class="settings-backdrop"
-      id="settingsBackdrop"
-      onclick="closeSettings()"
-      hidden
-    ></div>
-    <aside
-      class="settings-panel"
-      id="settingsPanel"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="settingsTitle"
-      hidden
-    >
-      <div class="sp-head">
-        <h2 id="settingsTitle">Settings</h2>
-        <button
-          type="button"
-          class="sp-close"
-          onclick="closeSettings()"
-          aria-label="Close settings"
-        >
-          ✕
-        </button>
-      </div>
-      <div class="pf-tabs sp-tabs" role="tablist" aria-label="Settings">
-        <button
-          type="button"
-          role="tab"
-          class="pf-tab active"
-          id="tab_office"
-          aria-selected="true"
-          aria-controls="panel_office"
-          onclick="showSettingsTab('office')"
-          onkeydown="onProfileTabKey(event)"
-        >
-          Office Profile
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="pf-tab"
-          id="tab_rti"
-          aria-selected="false"
-          aria-controls="panel_rti"
-          tabindex="-1"
-          onclick="showSettingsTab('rti')"
-          onkeydown="onProfileTabKey(event)"
-        >
-          RTI Profile
-          <span class="pf-tab-dot" id="rtiDot" title="Saved" hidden></span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="pf-tab"
-          id="tab_header"
-          aria-selected="false"
-          aria-controls="panel_header"
-          tabindex="-1"
-          onclick="showSettingsTab('header')"
-          onkeydown="onProfileTabKey(event)"
-        >
-          Header &amp; Logo
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="pf-tab"
-          id="tab_phrases"
-          aria-selected="false"
-          aria-controls="panel_phrases"
-          tabindex="-1"
-          onclick="showSettingsTab('phrases')"
-          onkeydown="onProfileTabKey(event)"
-        >
-          Phrases
-        </button>
-      </div>
-      <div class="sp-body">
-        <form
-          id="profileForm"
-          class="profile-form"
-          onsubmit="saveProfile(event)"
-          novalidate
-        >
-          <div role="tabpanel" id="panel_office" aria-labelledby="tab_office">
-            <div id="profileFields"></div>
-          </div>
-          <div
-            role="tabpanel"
-            id="panel_rti"
-            aria-labelledby="tab_rti"
-            hidden
-          >
-            <p class="pf-note">
-              Used only in the <strong>Letter</strong> app, for RTI replies.
-              Name of S.P.I.O., Designation and From Address replace the Office
-              values (an empty field keeps the Office value); office name and
-              address come from the Office Profile tab. The Appellate Authority is
-              printed in every RTI reply. Choose <strong>RTI</strong> on the
-              Letter card to use it.
-            </p>
-            <div id="rtiFields"></div>
-          </div>
-          <div class="pf-status" id="profileStatus" role="status"></div>
-          <div class="pf-actions">
-            <button type="submit" class="btn-sm btn-sample">
-              Save Profile
-            </button>
+    <main>
+      <section class="tab-panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+        <div class="home-wrap">
+        <!-- Office profile summary (click to open Settings) -->
+        <div class="profile-section">
+          <div class="profile-card" id="profileCard">
             <button
               type="button"
-              class="btn-sm btn-outline"
-              id="resetBtn"
-              onclick="resetProfileForm()"
-              disabled
+              class="profile-toggle"
+              id="profileToggle"
+              onclick="toggleProfileForm()"
+              aria-controls="settingsPanel"
             >
-              Undo Changes
-            </button>
-            <button
-              type="button"
-              class="btn-sm btn-clear"
-              id="clearBtn"
-              onclick="clearProfile()"
-              style="display: none"
-            >
-              Clear Profile
-            </button>
-            <span class="pf-spacer"></span>
-            <input
-              type="file"
-              id="profileUpload"
-              accept=".json,application/json"
-              style="display: none"
-            />
-            <button
-              type="button"
-              class="btn-sm btn-outline"
-              onclick="document.getElementById('profileUpload').click()"
-              title="Load the details from a profile file (a downloaded filled profile, or the sample file after filling it in)"
-            >
-              Upload profile
-            </button>
-            <button
-              type="button"
-              class="btn-sm btn-outline"
-              onclick="exportProfile()"
-              title="Save the details in this form (Office and RTI) as a file, to upload in another browser or computer"
-            >
-              Download filled profile
-            </button>
-            <button
-              type="button"
-              class="btn-sm btn-outline"
-              onclick="downloadSampleProfile()"
-              title="A file with every field and its sample text, to fill in and upload"
-            >
-              Download sample profile
-            </button>
-          </div>
-        </form>
-        <div
-          role="tabpanel"
-          id="panel_header"
-          aria-labelledby="tab_header"
-          hidden
-        >
-          <p class="pf-note">
-            Saved in this browser and used by all three apps. Upload a logo
-            and/or a header image, then choose what each app shows at the top
-            of its drafts. Open apps update straight away.
-          </p>
-
-          <h3 class="hl-title">Images</h3>
-          <div class="hl-card">
-            <div class="hl-card-head">
-              <div>
-                <strong>Logo</strong>
-                <small>Shown with the office name and address</small>
-              </div>
-              <span id="idxLogoThumb" class="hl-thumb"></span>
-            </div>
-            <div class="hl-row">
-              <input
-                type="file"
-                id="idxLogoUpload"
-                accept="image/*"
-                style="display: none"
-                onchange="idxHandleLogoUpload(event)"
-              />
-              <button
-                type="button"
-                class="btn-sm btn-upload"
-                id="idxLogoUploadBtn"
-                onclick="document.getElementById('idxLogoUpload').click()"
-              >
-                Upload logo
-              </button>
-              <button
-                type="button"
-                id="idxLogoClearBtn"
-                class="btn-sm btn-outline"
-                onclick="idxClearLogo()"
-                style="display: none"
-              >
-                Remove
-              </button>
-            </div>
-            <div class="hl-row" id="idxLogoOpts" style="display: none">
-              <span class="hl-label">Position</span>
-              <div class="idx-mode-group">
-                <button
-                  type="button"
-                  id="idxLogoPosCenter"
-                  class="idx-pos-btn active"
-                  onclick="idxSetLogoPos('center')"
-                >
-                  Above text
-                </button>
-                <button
-                  type="button"
-                  id="idxLogoPosLeft"
-                  class="idx-pos-btn"
-                  onclick="idxSetLogoPos('left')"
-                >
-                  Left of text
-                </button>
-              </div>
-              <span id="idxLogoSizeRow" class="hl-size">
-                <span class="hl-label">Size</span>
-                <input
-                  type="range"
-                  id="idxLogoSizeSlider"
-                  min="30"
-                  max="250"
-                  value="115"
-                  oninput="idxSetLogoSize(this.value)"
-                />
-                <span id="idxLogoSizeLabel" class="hl-size-val">115px</span>
+              <span class="profile-info">
+                <span class="profile-title" id="profileTitle">Office Profile</span>
+                <span class="profile-subtitle" id="profileSubtitle"></span>
               </span>
-            </div>
-          </div>
-
-          <div class="hl-card">
-            <div class="hl-card-head">
-              <div>
-                <strong>Header image</strong>
-                <small>A full-width image used instead of the office name and address</small>
-              </div>
-              <span id="idxHeaderThumb" class="hl-thumb"></span>
-            </div>
-            <div class="hl-row">
-              <input
-                type="file"
-                id="idxHeaderUpload"
-                accept="image/*"
-                style="display: none"
-                onchange="idxHandleHeaderUpload(event)"
-              />
-              <button
-                type="button"
-                class="btn-sm btn-upload"
-                id="idxHeaderUploadBtn"
-                onclick="document.getElementById('idxHeaderUpload').click()"
-              >
-                Upload header image
-              </button>
-              <button
-                type="button"
-                id="idxHeaderClearBtn"
-                class="btn-sm btn-outline"
-                onclick="idxClearHeader()"
-                style="display: none"
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-
-          <p class="hl-app-note warn" id="idxImageNote" role="status"></p>
-
-          <h3 class="hl-title">What each app shows at the top</h3>
-          <div class="hl-app">
-            <span class="hl-app-name">✉️ Letter</span>
-            <div class="idx-mode-group" data-app="letter" role="group" aria-label="Letter header">
-              <button type="button" class="idx-mode-btn" data-val="none" onclick="idxSetMode('letter', 'none')">Text only</button>
-              <button type="button" class="idx-mode-btn" data-val="logo" onclick="idxSetMode('letter', 'logo')">Logo with text</button>
-              <button type="button" class="idx-mode-btn" data-val="header" onclick="idxSetMode('letter', 'header')">Header image</button>
-            </div>
-            <small class="hl-app-note" id="idxModeNote_letter"></small>
-          </div>
-          <div class="hl-app">
-            <span class="hl-app-name">⚖️ Proceedings</span>
-            <div class="idx-mode-group" data-app="proceedings" role="group" aria-label="Proceedings header">
-              <button type="button" class="idx-mode-btn" data-val="none" onclick="idxSetMode('proceedings', 'none')">Text only</button>
-              <button type="button" class="idx-mode-btn" data-val="logo" onclick="idxSetMode('proceedings', 'logo')">Logo with text</button>
-            </div>
-            <small class="hl-app-note" id="idxModeNote_proceedings"></small>
-          </div>
-          <div class="hl-app">
-            <span class="hl-app-name">📢 Notice</span>
-            <div class="idx-mode-group" data-app="notice" role="group" aria-label="Notice header">
-              <button type="button" class="idx-mode-btn" data-val="none" onclick="idxSetMode('notice', 'none')">Text only</button>
-              <button type="button" class="idx-mode-btn" data-val="logo" onclick="idxSetMode('notice', 'logo')">Logo with text</button>
-              <button type="button" class="idx-mode-btn" data-val="header" onclick="idxSetMode('notice', 'header')">Header image</button>
-            </div>
-            <small class="hl-app-note" id="idxModeNote_notice"></small>
+              <span class="profile-head-right">
+                <span class="profile-badge inactive" id="profileBadge"
+                  >Not configured</span
+                >
+                <span class="profile-edit">Edit ›</span>
+              </span>
+            </button>
           </div>
         </div>
-        <div
-          role="tabpanel"
-          id="panel_phrases"
-          aria-labelledby="tab_phrases"
-          hidden
-        >
-          <p class="pf-note">
-            While typing in any app, the first few letters of a phrase (in
-            Malayalam or English) show a short list under the cursor:
-            <strong>Tab</strong> inserts it, <strong>↑ ↓</strong> choose,
-            <strong>Esc</strong> closes. <strong>Ctrl+Space</strong> shows all
-            phrases. Select text in a form field and click
-            <strong>★ Save as phrase</strong> to add your own.
-          </p>
-          <div id="phraseManager"></div>
-        </div>
-      </div>
-    </aside>
 
-    <div class="container">
-      <div class="grid">
-        <!-- Application 1: Letter -->
-        <div class="card" style="border-top-color: #3498db">
-          <div class="card-body">
-            <div class="card-icon">✉️</div>
-            <h2>Letter</h2>
-            <p>
-              Draft formal office letters with auto-filled office details and
-              mail-merge support.
+          <section class="home-start" aria-labelledby="startTitle">
+            <h2 id="startTitle">Start a draft</h2>
+            <div class="start-grid">
+            <div class="start-item" style="--c: #3498db">
+              <h3>✉️ Letter</h3>
+              <p>Formal office letters, with mail merge.</p>
+              <button type="button" class="btn-sm" onclick="showTab('letter')">
+                Open
+              </button>
+              <select
+                class="card-tpl"
+                data-app="letter"
+                data-tab="letter"
+                aria-label="Start a new ✉️ Letter draft from a template"
+                onchange="startFromTemplate(this)"
+                hidden
+              ></select>
+            </div>
+            <div class="start-item" style="--c: #16a085">
+              <h3>⚖️ Proceedings</h3>
+              <p>Proceedings and orders.</p>
+              <button type="button" class="btn-sm" onclick="showTab('proceedings')">
+                Open
+              </button>
+              <select
+                class="card-tpl"
+                data-app="proceedings"
+                data-tab="proceedings"
+                aria-label="Start a new ⚖️ Proceedings draft from a template"
+                onchange="startFromTemplate(this)"
+                hidden
+              ></select>
+            </div>
+            <div class="start-item" style="--c: #9b59b6">
+              <h3>📢 Circular</h3>
+              <p>Circulars, notices and announcements.</p>
+              <button type="button" class="btn-sm" onclick="showTab('circular')">
+                Open
+              </button>
+              <select
+                class="card-tpl"
+                data-app="notice"
+                data-tab="circular"
+                aria-label="Start a new 📢 Circular draft from a template"
+                onchange="startFromTemplate(this)"
+                hidden
+              ></select>
+            </div>
+            <div class="start-item" style="--c: #c0392b">
+              <h3>📨 RTI</h3>
+              <p>Replies under the RTI Act, with the RTI profile.</p>
+              <button type="button" class="btn-sm" onclick="showTab('rti')">
+                Open
+              </button>
+            </div>
+            </div>
+          </section>
+
+          <!-- Drafts saved in this browser by the apps (common/drafts.js) -->
+          <section class="recent-drafts" aria-labelledby="recentDraftsTitle">
+            <div class="rd-head">
+              <h2 id="recentDraftsTitle">Recent drafts</h2>
+            </div>
+            <ul class="rd-list" id="recentDraftList"></ul>
+            <p class="rd-note" id="recentDraftNote" role="status">
+              Drafts are saved automatically in this browser as you type in any app.
             </p>
-            <div class="draft-as" id="draftAs">
-              <span class="draft-as-label" id="draftAsLabel">Profile</span>
-              <div
-                class="idx-mode-group"
-                role="group"
-                aria-labelledby="draftAsLabel"
-              >
-                <button
-                  type="button"
-                  class="idx-mode-btn active"
-                  data-profile="office"
-                  aria-pressed="true"
-                  onclick="setActiveProfile('office')"
-                >
-                  Office
-                </button>
-                <button
-                  type="button"
-                  class="idx-mode-btn"
-                  id="draftAsRti"
-                  data-profile="rti"
-                  aria-pressed="false"
-                  onclick="setActiveProfile('rti')"
-                >
-                  RTI
-                </button>
-              </div>
-              <span class="draft-as-note" id="draftAsNote" role="status"></span>
+          </section>
+        </div>
+      </section>
+
+      <section class="tab-panel app-panel" id="panel-letter" role="tabpanel" aria-labelledby="tab-letter" hidden></section>
+      <section class="tab-panel app-panel" id="panel-proceedings" role="tabpanel" aria-labelledby="tab-proceedings" hidden></section>
+      <section class="tab-panel app-panel" id="panel-circular" role="tabpanel" aria-labelledby="tab-circular" hidden></section>
+      <section class="tab-panel app-panel" id="panel-rti" role="tabpanel" aria-labelledby="tab-rti" hidden></section>
+
+      <section class="tab-panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+        <div class="page-wrap">
+          <div class="guide-card">
+            <h2 class="guide-title">📋 Quick Guide</h2>
+            <div id="guideBody" class="guide-body">
+              <ol>
+                <li>
+                  <strong>e-Office Suite</strong><br />
+                  e-Office ല്‍ ഡ്രാഫ്റ്റുകൾ തയ്യാറാക്കുന്നതിനായിട്ടാണ് ഈ Application വികസിപ്പിച്ചിരിക്കുന്നത്.
+                </li>
+                <li>
+                  <strong>പ്രത്യേകതകൾ</strong><br />
+                 മലയാളത്തിലും ഇംഗ്ലീഷിലും ഡ്രാഫ്റ്റുകൾ തയ്യാറാക്കി Alignment തെറ്റാതെ eoffice ൽ പകർത്താം, Mail Merge, Direct Copy Paste from the uploaded excel file.
+                </li>
+
+                <li>
+                  <strong>Bookmark</strong><br />
+                  Web Application തുറന്ന ഉടനെ Link bookmark ചെയ്ത് സൂക്ഷിക്കുന്നത്
+                  നന്നായിരിക്കും.
+                </li>
+                <li>
+                  <strong>Browser</strong><br />
+                  ഈ Web Application പൂര്‍ണമായും പ്രവര്‍ത്തിക്കുന്നത് ഇത് തുറക്കുന്ന
+                  ബ്രൗസറിലാണ്. ഇതിന് സെര്‍വര്‍ ഇല്ല. ആയതിനാല്‍ സുരക്ഷിതമായി
+                  ഉപയോഗിക്കാം.
+                </li>
+                <li>
+                  <strong>ഓഫീസ് പ്രൊഫൈൽ തയ്യാറാക്കുക</strong><br />
+                  മുകളിലെ <em>⚙ Settings</em> ലെ <em>Office Profile</em> ടാബില്‍ ഓഫീസ് വിവരങ്ങൾ
+                  മലയാളത്തിലും ഇംഗ്ലീഷിലും പൂരിപ്പിച്ച് <em>Save Profile</em>
+                  ക്ലിക്ക് ചെയ്യുക. വിലാസം പോലുള്ള ബോക്സുകളില്‍ അടുത്ത വരിയിലേക്ക്
+                  പോകാന്‍ Enter അമര്‍ത്തിയാല്‍ മതി. Save ചെയ്താല്‍ Profile Active
+                  എന്ന് കാണിക്കും. വിവരങ്ങള്‍ മാറ്റാന്‍ Office Profile ല്‍ ക്ലിക്ക്
+                  ചെയ്യുക. മറ്റൊരു ബ്രൗസറിലേക്കോ കമ്പ്യൂട്ടറിലേക്കോ മാറ്റാന്‍
+                  <em>Download filled profile</em> ചെയ്ത ഫയല്‍ അവിടെ
+                  <em>Upload profile</em> ചെയ്യുക. എല്ലാ ഫീല്‍ഡുകളും അടങ്ങിയ മാതൃക
+                  <em>Download sample profile</em> ല്‍ ലഭിക്കും.
+                </li>
+                <li>
+                  <strong>RTI പ്രൊഫൈൽ</strong><br />
+                  വിവരാവകാശ മറുപടികള്‍ക്കായി Settings ലെ <em>RTI Profile</em> ടാബില്‍
+                  Name of S.P.I.O., From Address, Designation, Appellate Authority
+                  എന്നിവ മലയാളത്തിലും ഇംഗ്ലീഷിലും പൂരിപ്പിച്ച് Save ചെയ്യുക. ബാക്കി
+                  വിവരങ്ങള്‍ Office ടാബില്‍ നിന്ന് എടുക്കും. Appellate Authority
+                  എല്ലാ RTI മറുപടികളിലും സ്വയം ചേര്‍ക്കും; Signature ന് മുമ്പോ
+                  ശേഷമോ എന്ന് Letter ല്‍ തിരഞ്ഞെടുക്കാം. RTI മറുപടി തയ്യാറാക്കാന്‍ മുകളിലെ
+                  <em>RTI</em> ടാബ് തുറക്കുക.
+                </li>
+                <li>
+                  <strong>Logo ചേർക്കുക</strong><br />
+                  Header ന്റെ കൂടെ Logo ആവശ്യമെങ്കില്‍ Logo upload ചെയ്യാം. Top
+                  അല്ലെങ്കിൽ left position തിരഞ്ഞെടുക്കാം. Profile Setting വഴി
+                  ചേര്‍ത്ത ഓഫീസ് വിവരങ്ങളുടെ കൂടെ ഹെഡറില്‍ Logo കൂടി കാണാന്‍ പറ്റും.
+                </li>
+                <li>
+                  <strong>Header ചേർക്കുക</strong><br />
+                  ഈ Application ലെ Default Header, Logo Combination
+                  ആവശ്യമില്ലെങ്കില്‍ Full Header Image Option തിരഞ്ഞെടുക്കാം.
+                  ഇതിനായി JPG/PNG ഫോര്‍മാറ്റിലുള്ള Full Header Image തയ്യാറാക്കി
+                  Upload ചെയ്യുക. Header image തയ്യാറാക്കുമ്പോള്‍ Margin ഇല്ലാതെ
+                  ശ്രദ്ധിക്കുക. e-Office ല്‍ draft Save ചെയ്യുമ്പോള്‍ Margine
+                  വരും.Windows ല്‍ Screen shot എടുക്കുന്നതിനായി Window key + Shift +
+                  S ഉപയാഗിക്കാം.
+                </li>
+                <li>
+                  <strong>ഡ്രാഫ്റ്റ് തയ്യാറാക്കുക</strong><br />
+                  Letter, Proceedings, അല്ലെങ്കിൽ Circular ടാബ് തുറക്കുക.
+                  ഫോം ഫീൽഡുകൾ പൂരിപ്പിക്കുമ്പോൾ വലതുവശത്ത് Preview തത്സമയം കാണാന്‍
+                  സാധിക്കും. തയ്യാറായ കരട് e-Office ലേക്ക് പകര്‍ത്തുന്നതിനായി
+                  ഏറ്റവും അടിയിലുള്ള Copy Draft Button ക്ലിക്ക് ചെയ്ത് e-Office ല്‍
+                  Paste ചെയ്യുക. ഇതേ Draft ഭാവിയില്‍ വീണ്ടും ആവശ്യമാണെങ്കില്‍
+                  Download ചെയ്ത് കമ്പ്യൂട്ടറില്‍ സുക്ഷിക്കാം. ഇതിനായി Download
+                  Draft Button ല്‍ ക്ലിക്ക് ചെയ്യാം. വീണ്ടും ആവശ്യം വരുന്ന സമയം
+                  മുകള്‍ ഭാഗത്തുള്ള Import Button വഴി Upload ചെയ്ത്
+                  edit ചെയ്യാം. 
+                </li>
+                <li>
+                  ഡ്രാഫ്റ്റുകൾ Save ചെയ്യുമ്പോള്‍ ഫയൽ നമ്പര്‍/തീയതി
+                  അടങ്ങിയ Table ഇടതുവശത്തേക്ക് Align ചെയ്തതായി കാണാം. ഇത്
+                  ശരിയാക്കുന്നതിനായി save ചെയ്യുന്നതിനു മുമ്പ് Table - ല്‍ ക്ലിക്ക്
+                  ചെയ്തശേഷം Table Properties ല്‍ പോയി Width 100% ആക്കുക.
+                </li>
+                <li>
+                  <strong>Copy  Options</strong><br />
+                  മുഴുവൻ കരടും പകർത്തേണ്ടതില്ലാത്ത അവസരങ്ങളിൽ ആവശ്യമുള്ള ഭാഗം മാത്രം തെരഞ്ഞെടുക്കാം. ഇതിനായി Copy Draft — Include Sections ൽ പോകുക.
+                </li>
+                <li>
+                  <strong>Print Preview</strong><br />
+                  Preveiew Panel ല്‍ കാണുന്ന draft ഉം e-Office ലെ Draft ഉം തമ്മില്‍
+                  ചെറിയ വ്യത്യാസങ്ങള്‍ ഉണ്ടായിരിക്കും. കാരണം രണ്ടിലെയും ഫോണ്ടുകൺ വ്യത്യസ്തമാണ്. Preveiew Panel ല്‍ കാണുന്ന
+                  draft ന്റെ Printout ആവശ്യമെങ്കില്‍ പ്രിന്റ് എടുക്കാൻ സാധിക്കും
+                </li>
+                <li>
+                  <strong>Excel File Upload</strong><br />
+                  ഈ ആപ്ലിക്കഷനില്‍ Table ചേര്‍ക്കുന്നത് Excel File മുഖേനയാണ്.
+                  ഇതിനായി Excel Sheet - ല്‍ ആവശ്യമായി വിവരങ്ങള്‍ ചേ‍ര്‍ത്ത ശേഷം
+                  Upload Excel ബട്ടണ്‍ മുഖേന File Upload ചെയ്യുക
+                  Letter/Proceedings/Notice Body യില്‍ cursor point ല്‍ Table Insert
+                  ചെയ്തതായി Preview-ല്‍ കാണാം. Table Delete ചെയ്യാനും Edit ചെയ്യാനും Split ചെയ്യാനുമുള്ള Options താഴെ നൽകിയിട്ടുണ്ട്.
+                <li>
+                  Manage Address button ഉപയോഗിച്ച് To Address ചേര്‍ക്കാം. ഈ
+                  വിവരങ്ങള്‍ Store ചെയ്യുന്നത് ബ്രൗസറിലാണ്.
+                </li>
+                <li>
+                  <strong>Upload Data Sheet</strong><br />
+                  Preview Panel ൽ വലതു വശത്തായി 'Upload Data Sheet' എന്ന ബട്ടണ്‍ കാണാം. ഇത് വഴി Excel File/csv Upload ചെയ്യാം. ഇവിടെ Upload ചെയ്ത Excel Sheet ലെ മുഴുവൻ Tab കളും ഇവിടെ കാണാം. ഈ Data ഒരു ക്ലിക്കിലൂടെ cursor point ലേക്ക് Copy Past ചെയ്യാം. കൂടാതെ Excel Sheet ലെ വിവരങ്ങൾ Search ചെയ്യാനും സാധിക്കും. കരടുകൾ തയ്യാറാക്കുനനതിന് സ്ഥിരമായി ഉപയോഗിക്കുന്ന വാക്കുകൾ/വാചകങ്ങൾ excel sheet ൽ തയ്യാറാക്കി Upload ചെയ്താൽ എളുപ്പത്തിൽ Copy Paste സാധിക്കും.
+                </li>
+                <li>
+                  <strong>Mail Merge</strong><br />
+                  Template ഉപയോഗിച്ച് ഡ്രാഫ്റ്റുകൾ തയ്യാറാക്കാൻ ഈ Mail Merge ഉപയോഗിക്കാം. ഇതിനായി ആദ്യം Template തയ്യാറാക്കുക. Template ല്‍
+                  പൂരിപ്പിക്കാനാവശ്യമായ വിവരങ്ങള്‍ Excel Sheet ൽ തയ്യാറാക്കുക. Google Sheet ൽ തയ്യാറാക്കുന്നതാണ് നല്ലത്. ശേഷം excel/CSV ഫയൽ Download ചെയ്യുക. ഈ ഫയൽ അപ്‌ലോഡ് ചെയ്യുക. ഓരോ
+                  കോളം ഹെ‍ഡറിനു മുകളിലും {} നുള്ളില്‍ Placeholder കാണാം.
+                  ഇതില്‍ ക്ലിക്ക് ചെയ്ത് കോപ്പി ചെയ്ത്
+                  Template ല്‍ ആവശ്യാമായ സ്ഥലങ്ങളിൽ Paste ചെയ്യുക. ശേഷം
+                  Next Button ക്ലിക്ക് ചെയ്യുക. അപ്പോള്‍ Placeholder ന്റെ സ്ഥലത്ത്
+                  യഥാ‍ര്‍ത്ഥ Table value വരുന്നതായി കാണാം. ഇപ്രകാരം ഓരോ excel/csv വരികളിലേയും data Template ലേക്ക് വരുന്നതിനായി Next Button Click ചെയ്യുക. ഓരോ ഡ്രാഫ്റ്റും
+                  Copy ചെയ്ത് e-Office ല്‍ പേസ്റ്റ് ചെയ്യുക.
+                </li>
+                <li>
+                  Mail Merge ലെ മുഴുവന്‍ കരടുകളും ഒരുമിച്ച് PDF ആയി കാണാന്‍
+                  <em>📄 All Drafts</em> ബട്ടണിൽ click ചെയ്യുക
+                </li>
+            
+              </ol>
             </div>
-            <a
-              href="#"
-              class="btn"
-              onclick="return launchApp('Letter Generator.html');"
-              >Open Letter</a
-            >
-            <select
-              class="card-tpl"
-              data-app="letter"
-              aria-label="Start a new draft from a template"
-              onchange="startFromTemplate(this)"
-              hidden
-            ></select>
           </div>
         </div>
+      </section>
 
-        <!-- Application 2: Proceedings -->
-        <div class="card" style="border-top-color: #16a085">
-          <div class="card-body">
-            <div class="card-icon">⚖️</div>
-            <h2>Proceedings</h2>
-            <p>Prepare proceedings drafts with structured formatting.</p>
-            <a
-              href="#"
-              class="btn"
-              style="background: linear-gradient(135deg, #16a085, #138d75)"
-              onclick="return launchApp('Proceedings.html');"
-              >Open Proceedings</a
-            >
-            <select
-              class="card-tpl"
-              data-app="proceedings"
-              aria-label="Start a new draft from a template"
-              onchange="startFromTemplate(this)"
-              hidden
-            ></select>
+      <section class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <div class="settings-page" id="settingsPanel">
+          <div class="sp-head">
+            <h2 id="settingsTitle">Settings</h2>
           </div>
-        </div>
-
-        <!-- Application 3: Circular/Notice -->
-        <div class="card" style="border-top-color: #9b59b6">
-          <div class="card-body">
-            <div class="card-icon">📢</div>
-            <h2>Circular / Notice</h2>
-            <p>Create circulars, notices, and announcements drafts</p>
-            <a
-              href="#"
-              class="btn"
-              style="background: linear-gradient(135deg, #9b59b6, #7d3c98)"
-              onclick="return launchApp('Notice.html');"
-              >Open Notice</a
+          <div class="pf-tabs sp-tabs" role="tablist" aria-label="Settings">
+            <button
+              type="button"
+              role="tab"
+              class="pf-tab active"
+              id="tab_office"
+              aria-selected="true"
+              aria-controls="panel_office"
+              onclick="showSettingsTab('office')"
+              onkeydown="onProfileTabKey(event)"
             >
-            <select
-              class="card-tpl"
-              data-app="notice"
-              aria-label="Start a new draft from a template"
-              onchange="startFromTemplate(this)"
-              hidden
-            ></select>
-          </div>
-        </div>
-      </div>
-
-      <!-- Drafts saved in this browser by the apps (common/drafts.js) -->
-      <section class="recent-drafts" aria-labelledby="recentDraftsTitle">
-        <div class="rd-head">
-          <h2 id="recentDraftsTitle">Recent drafts</h2>
-          <span class="rd-tools">
-            <button type="button" class="btn-sm btn-outline" onclick="backupDrafts()">
-              Back up drafts &amp; templates
+              Office Profile
             </button>
             <button
               type="button"
-              class="btn-sm btn-outline"
-              onclick="document.getElementById('draftRestoreIdx').click()"
+              role="tab"
+              class="pf-tab"
+              id="tab_rti"
+              aria-selected="false"
+              aria-controls="panel_rti"
+              tabindex="-1"
+              onclick="showSettingsTab('rti')"
+              onkeydown="onProfileTabKey(event)"
             >
-              Restore backup
+              RTI Profile
+              <span class="pf-tab-dot" id="rtiDot" title="Saved" hidden></span>
             </button>
-            <input
-              type="file"
-              id="draftRestoreIdx"
-              accept=".json,application/json"
+            <button
+              type="button"
+              role="tab"
+              class="pf-tab"
+              id="tab_header"
+              aria-selected="false"
+              aria-controls="panel_header"
+              tabindex="-1"
+              onclick="showSettingsTab('header')"
+              onkeydown="onProfileTabKey(event)"
+            >
+              Header &amp; Logo
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="pf-tab"
+              id="tab_phrases"
+              aria-selected="false"
+              aria-controls="panel_phrases"
+              tabindex="-1"
+              onclick="showSettingsTab('phrases')"
+              onkeydown="onProfileTabKey(event)"
+            >
+              Phrases
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="pf-tab"
+              id="tab_backup"
+              aria-selected="false"
+              aria-controls="panel_backup"
+              tabindex="-1"
+              onclick="showSettingsTab('backup')"
+              onkeydown="onProfileTabKey(event)"
+            >
+              Backup
+            </button>
+          </div>
+          <div class="sp-body">
+            <form
+              id="profileForm"
+              class="profile-form"
+              onsubmit="saveProfile(event)"
+              novalidate
+            >
+              <div role="tabpanel" id="panel_office" aria-labelledby="tab_office">
+                <div id="profileFields"></div>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel_rti"
+                aria-labelledby="tab_rti"
+                hidden
+              >
+                <p class="pf-note">
+                  Used only in the <strong>Letter</strong> app, for RTI replies.
+                  Name of S.P.I.O., Designation and From Address replace the Office
+                  values (an empty field keeps the Office value); office name and
+                  address come from the Office Profile tab. The Appellate Authority is
+                  printed in every RTI reply. Draft RTI replies in the
+                  <strong>RTI</strong> tab.
+                </p>
+                <div id="rtiFields"></div>
+              </div>
+              <div class="pf-status" id="profileStatus" role="status"></div>
+              <div class="pf-actions">
+                <button type="submit" class="btn-sm btn-sample">
+                  Save Profile
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-outline"
+                  id="resetBtn"
+                  onclick="resetProfileForm()"
+                  disabled
+                >
+                  Undo Changes
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-clear"
+                  id="clearBtn"
+                  onclick="clearProfile()"
+                  style="display: none"
+                >
+                  Clear Profile
+                </button>
+                <span class="pf-spacer"></span>
+                <input
+                  type="file"
+                  id="profileUpload"
+                  accept=".json,application/json"
+                  style="display: none"
+                />
+                <button
+                  type="button"
+                  class="btn-sm btn-outline"
+                  onclick="document.getElementById('profileUpload').click()"
+                  title="Load the details from a profile file (a downloaded filled profile, or the sample file after filling it in)"
+                >
+                  Upload profile
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-outline"
+                  onclick="exportProfile()"
+                  title="Save the details in this form (Office and RTI) as a file, to upload in another browser or computer"
+                >
+                  Download filled profile
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-outline"
+                  onclick="downloadSampleProfile()"
+                  title="A file with every field and its sample text, to fill in and upload"
+                >
+                  Download sample profile
+                </button>
+              </div>
+            </form>
+            <div
+              role="tabpanel"
+              id="panel_header"
+              aria-labelledby="tab_header"
               hidden
-              onchange="restoreDrafts(this)"
-            />
-          </span>
+            >
+              <p class="pf-note">
+                Saved in this browser and used by all three apps. Upload a logo
+                and/or a header image, then choose what each app shows at the top
+                of its drafts. Open apps update straight away.
+              </p>
+
+              <h3 class="hl-title">Images</h3>
+              <div class="hl-card">
+                <div class="hl-card-head">
+                  <div>
+                    <strong>Logo</strong>
+                    <small>Shown with the office name and address</small>
+                  </div>
+                  <span id="idxLogoThumb" class="hl-thumb"></span>
+                </div>
+                <div class="hl-row">
+                  <input
+                    type="file"
+                    id="idxLogoUpload"
+                    accept="image/*"
+                    style="display: none"
+                    onchange="idxHandleLogoUpload(event)"
+                  />
+                  <button
+                    type="button"
+                    class="btn-sm btn-upload"
+                    id="idxLogoUploadBtn"
+                    onclick="document.getElementById('idxLogoUpload').click()"
+                  >
+                    Upload logo
+                  </button>
+                  <button
+                    type="button"
+                    id="idxLogoClearBtn"
+                    class="btn-sm btn-outline"
+                    onclick="idxClearLogo()"
+                    style="display: none"
+                  >
+                    Remove
+                  </button>
+                </div>
+                <div class="hl-row" id="idxLogoOpts" style="display: none">
+                  <span class="hl-label">Position</span>
+                  <div class="idx-mode-group">
+                    <button
+                      type="button"
+                      id="idxLogoPosCenter"
+                      class="idx-pos-btn active"
+                      onclick="idxSetLogoPos('center')"
+                    >
+                      Above text
+                    </button>
+                    <button
+                      type="button"
+                      id="idxLogoPosLeft"
+                      class="idx-pos-btn"
+                      onclick="idxSetLogoPos('left')"
+                    >
+                      Left of text
+                    </button>
+                  </div>
+                  <span id="idxLogoSizeRow" class="hl-size">
+                    <span class="hl-label">Size</span>
+                    <input
+                      type="range"
+                      id="idxLogoSizeSlider"
+                      min="30"
+                      max="250"
+                      value="115"
+                      oninput="idxSetLogoSize(this.value)"
+                    />
+                    <span id="idxLogoSizeLabel" class="hl-size-val">115px</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="hl-card">
+                <div class="hl-card-head">
+                  <div>
+                    <strong>Header image</strong>
+                    <small>A full-width image used instead of the office name and address</small>
+                  </div>
+                  <span id="idxHeaderThumb" class="hl-thumb"></span>
+                </div>
+                <div class="hl-row">
+                  <input
+                    type="file"
+                    id="idxHeaderUpload"
+                    accept="image/*"
+                    style="display: none"
+                    onchange="idxHandleHeaderUpload(event)"
+                  />
+                  <button
+                    type="button"
+                    class="btn-sm btn-upload"
+                    id="idxHeaderUploadBtn"
+                    onclick="document.getElementById('idxHeaderUpload').click()"
+                  >
+                    Upload header image
+                  </button>
+                  <button
+                    type="button"
+                    id="idxHeaderClearBtn"
+                    class="btn-sm btn-outline"
+                    onclick="idxClearHeader()"
+                    style="display: none"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+
+              <p class="hl-app-note warn" id="idxImageNote" role="status"></p>
+
+              <h3 class="hl-title">What each app shows at the top</h3>
+              <div class="hl-app">
+                <span class="hl-app-name">✉️ Letter</span>
+                <div class="idx-mode-group" data-app="letter" role="group" aria-label="Letter header">
+                  <button type="button" class="idx-mode-btn" data-val="none" onclick="idxSetMode('letter', 'none')">Text only</button>
+                  <button type="button" class="idx-mode-btn" data-val="logo" onclick="idxSetMode('letter', 'logo')">Logo with text</button>
+                  <button type="button" class="idx-mode-btn" data-val="header" onclick="idxSetMode('letter', 'header')">Header image</button>
+                </div>
+                <small class="hl-app-note" id="idxModeNote_letter"></small>
+              </div>
+              <div class="hl-app">
+                <span class="hl-app-name">⚖️ Proceedings</span>
+                <div class="idx-mode-group" data-app="proceedings" role="group" aria-label="Proceedings header">
+                  <button type="button" class="idx-mode-btn" data-val="none" onclick="idxSetMode('proceedings', 'none')">Text only</button>
+                  <button type="button" class="idx-mode-btn" data-val="logo" onclick="idxSetMode('proceedings', 'logo')">Logo with text</button>
+                </div>
+                <small class="hl-app-note" id="idxModeNote_proceedings"></small>
+              </div>
+              <div class="hl-app">
+                <span class="hl-app-name">📢 Notice</span>
+                <div class="idx-mode-group" data-app="notice" role="group" aria-label="Notice header">
+                  <button type="button" class="idx-mode-btn" data-val="none" onclick="idxSetMode('notice', 'none')">Text only</button>
+                  <button type="button" class="idx-mode-btn" data-val="logo" onclick="idxSetMode('notice', 'logo')">Logo with text</button>
+                  <button type="button" class="idx-mode-btn" data-val="header" onclick="idxSetMode('notice', 'header')">Header image</button>
+                </div>
+                <small class="hl-app-note" id="idxModeNote_notice"></small>
+              </div>
+            </div>
+            <div
+              role="tabpanel"
+              id="panel_phrases"
+              aria-labelledby="tab_phrases"
+              hidden
+            >
+              <p class="pf-note">
+                While typing in any app, the first few letters of a phrase (in
+                Malayalam or English) show a short list under the cursor:
+                <strong>Tab</strong> inserts it, <strong>↑ ↓</strong> choose,
+                <strong>Esc</strong> closes. <strong>Ctrl+Space</strong> shows all
+                phrases. Select text in a form field and click
+                <strong>★ Save as phrase</strong> to add your own.
+              </p>
+              <div id="phraseManager"></div>
+            </div>
+            <div
+              role="tabpanel"
+              id="panel_backup"
+              aria-labelledby="tab_backup"
+              hidden
+            >
+              <p class="pf-note">
+                Drafts, templates and phrases are kept in this browser. Back them up
+                now and then, and before clearing browser data or moving to another
+                computer. Restore adds the drafts and templates from a backup file
+                (newer copies win; nothing is duplicated).
+              </p>
+              <div class="backup-actions">
+                <button type="button" class="btn-sm btn-sample" onclick="backupDrafts()">
+                  Back up drafts &amp; templates
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-outline"
+                  onclick="document.getElementById('draftRestoreIdx').click()"
+                >
+                  Restore backup
+                </button>
+                <input
+                  type="file"
+                  id="draftRestoreIdx"
+                  accept=".json,application/json"
+                  hidden
+                  onchange="restoreDrafts(this)"
+                />
+              </div>
+              <p class="rd-note" id="backupNote" role="status"></p>
+              <p class="pf-note">
+                The office profile is saved separately: use
+                <strong>Download filled profile</strong> in the Office Profile tab.
+              </p>
+            </div>
+          </div>
         </div>
-        <ul class="rd-list" id="recentDraftList"></ul>
-        <p class="rd-note" id="recentDraftNote" role="status">
-          Drafts are saved automatically in this browser as you type in any app.
-        </p>
       </section>
-    </div>
-
-    <!-- Feedback -->
-    <div class="manual-section">
-      <a
-        href="YOUR_GOOGLE_FORM_URL_HERE"
-        target="_blank"
-        class="manual-link feedback-link"
-        style="display: none"
-      >
-        💬 FEEDBACK
-      </a>
-    </div>
-
-    <!-- Quick Guide -->
-    <div class="guide-section">
-      <div class="guide-card">
-        <button
-          class="guide-toggle"
-          onclick="guideToggle()"
-          aria-expanded="false"
-          aria-controls="guideBody"
-        >
-          <strong style="color: var(--primary); font-size: 1rem"
-            >📋 Quick Guide</strong
-          >
-          <em id="guideChevron" class="guide-chevron">▼</em>
-        </button>
-        <div id="guideBody" class="guide-body">
-          <ol>
-            <li>
-              <strong>e-Office Suite</strong><br />
-              e-Office ല്‍ ഡ്രാഫ്റ്റുകൾ തയ്യാറാക്കുന്നതിനായിട്ടാണ് ഈ Application വികസിപ്പിച്ചിരിക്കുന്നത്.
-            </li>
-            <li>
-              <strong>പ്രത്യേകതകൾ</strong><br />
-             മലയാളത്തിലും ഇംഗ്ലീഷിലും ഡ്രാഫ്റ്റുകൾ തയ്യാറാക്കി Alignment തെറ്റാതെ eoffice ൽ പകർത്താം, Mail Merge, Direct Copy Paste from the uploaded excel file.
-            </li>
-
-            <li>
-              <strong>Bookmark</strong><br />
-              Web Application തുറന്ന ഉടനെ Link bookmark ചെയ്ത് സൂക്ഷിക്കുന്നത്
-              നന്നായിരിക്കും.
-            </li>
-            <li>
-              <strong>Browser</strong><br />
-              ഈ Web Application പൂര്‍ണമായും പ്രവര്‍ത്തിക്കുന്നത് ഇത് തുറക്കുന്ന
-              ബ്രൗസറിലാണ്. ഇതിന് സെര്‍വര്‍ ഇല്ല. ആയതിനാല്‍ സുരക്ഷിതമായി
-              ഉപയോഗിക്കാം.
-            </li>
-            <li>
-              <strong>ഓഫീസ് പ്രൊഫൈൽ തയ്യാറാക്കുക</strong><br />
-              മുകളിലെ <em>⚙ Settings</em> ലെ <em>Office Profile</em> ടാബില്‍ ഓഫീസ് വിവരങ്ങൾ
-              മലയാളത്തിലും ഇംഗ്ലീഷിലും പൂരിപ്പിച്ച് <em>Save Profile</em>
-              ക്ലിക്ക് ചെയ്യുക. വിലാസം പോലുള്ള ബോക്സുകളില്‍ അടുത്ത വരിയിലേക്ക്
-              പോകാന്‍ Enter അമര്‍ത്തിയാല്‍ മതി. Save ചെയ്താല്‍ Profile Active
-              എന്ന് കാണിക്കും. വിവരങ്ങള്‍ മാറ്റാന്‍ Office Profile ല്‍ ക്ലിക്ക്
-              ചെയ്യുക. മറ്റൊരു ബ്രൗസറിലേക്കോ കമ്പ്യൂട്ടറിലേക്കോ മാറ്റാന്‍
-              <em>Download filled profile</em> ചെയ്ത ഫയല്‍ അവിടെ
-              <em>Upload profile</em> ചെയ്യുക. എല്ലാ ഫീല്‍ഡുകളും അടങ്ങിയ മാതൃക
-              <em>Download sample profile</em> ല്‍ ലഭിക്കും.
-            </li>
-            <li>
-              <strong>RTI പ്രൊഫൈൽ</strong><br />
-              വിവരാവകാശ മറുപടികള്‍ക്കായി Settings ലെ <em>RTI Profile</em> ടാബില്‍
-              Name of S.P.I.O., From Address, Designation, Appellate Authority
-              എന്നിവ മലയാളത്തിലും ഇംഗ്ലീഷിലും പൂരിപ്പിച്ച് Save ചെയ്യുക. ബാക്കി
-              വിവരങ്ങള്‍ Office ടാബില്‍ നിന്ന് എടുക്കും. Appellate Authority
-              എല്ലാ RTI മറുപടികളിലും സ്വയം ചേര്‍ക്കും; Signature ന് മുമ്പോ
-              ശേഷമോ എന്ന് Letter ല്‍ തിരഞ്ഞെടുക്കാം. RTI മറുപടി തയ്യാറാക്കുമ്പോള്‍ Letter കാര്‍ഡിലെ
-              <em>Profile</em> എന്നതില്‍ <em>RTI</em> തിരഞ്ഞെടുത്ത് Letter
-              തുറക്കുക. RTI പ്രൊഫൈൽ Letter ല്‍ മാത്രമേ ബാധകമാകൂ. Browser അടച്ച്
-              വീണ്ടും തുറക്കുമ്പോള്‍ ഇത് Office profile ലേക്ക് തിരികെ മാറും.
-            </li>
-            <li>
-              <strong>Logo ചേർക്കുക</strong><br />
-              Header ന്റെ കൂടെ Logo ആവശ്യമെങ്കില്‍ Logo upload ചെയ്യാം. Top
-              അല്ലെങ്കിൽ left position തിരഞ്ഞെടുക്കാം. Profile Setting വഴി
-              ചേര്‍ത്ത ഓഫീസ് വിവരങ്ങളുടെ കൂടെ ഹെഡറില്‍ Logo കൂടി കാണാന്‍ പറ്റും.
-            </li>
-            <li>
-              <strong>Header ചേർക്കുക</strong><br />
-              ഈ Application ലെ Default Header, Logo Combination
-              ആവശ്യമില്ലെങ്കില്‍ Full Header Image Option തിരഞ്ഞെടുക്കാം.
-              ഇതിനായി JPG/PNG ഫോര്‍മാറ്റിലുള്ള Full Header Image തയ്യാറാക്കി
-              Upload ചെയ്യുക. Header image തയ്യാറാക്കുമ്പോള്‍ Margin ഇല്ലാതെ
-              ശ്രദ്ധിക്കുക. e-Office ല്‍ draft Save ചെയ്യുമ്പോള്‍ Margine
-              വരും.Windows ല്‍ Screen shot എടുക്കുന്നതിനായി Window key + Shift +
-              S ഉപയാഗിക്കാം.
-            </li>
-            <li>
-              <strong>ഡ്രാഫ്റ്റ് തയ്യാറാക്കുക</strong><br />
-              Letter, Proceedings, അല്ലെങ്കിൽ Circular/Notice കാർഡ് തുറക്കുക.
-              ഫോം ഫീൽഡുകൾ പൂരിപ്പിക്കുമ്പോൾ വലതുവശത്ത് Preview തത്സമയം കാണാന്‍
-              സാധിക്കും. തയ്യാറായ കരട് e-Office ലേക്ക് പകര്‍ത്തുന്നതിനായി
-              ഏറ്റവും അടിയിലുള്ള Copy Draft Button ക്ലിക്ക് ചെയ്ത് e-Office ല്‍
-              Paste ചെയ്യുക. ഇതേ Draft ഭാവിയില്‍ വീണ്ടും ആവശ്യമാണെങ്കില്‍
-              Download ചെയ്ത് കമ്പ്യൂട്ടറില്‍ സുക്ഷിക്കാം. ഇതിനായി Download
-              Draft Button ല്‍ ക്ലിക്ക് ചെയ്യാം. വീണ്ടും ആവശ്യം വരുന്ന സമയം
-              മുകള്‍ ഭാഗത്തുള്ള Import Button വഴി Upload ചെയ്ത്
-              edit ചെയ്യാം. 
-            </li>
-            <li>
-              ഡ്രാഫ്റ്റുകൾ Save ചെയ്യുമ്പോള്‍ ഫയൽ നമ്പര്‍/തീയതി
-              അടങ്ങിയ Table ഇടതുവശത്തേക്ക് Align ചെയ്തതായി കാണാം. ഇത്
-              ശരിയാക്കുന്നതിനായി save ചെയ്യുന്നതിനു മുമ്പ് Table - ല്‍ ക്ലിക്ക്
-              ചെയ്തശേഷം Table Properties ല്‍ പോയി Width 100% ആക്കുക.
-            </li>
-            <li>
-              <strong>Copy  Options</strong><br />
-              മുഴുവൻ കരടും പകർത്തേണ്ടതില്ലാത്ത അവസരങ്ങളിൽ ആവശ്യമുള്ള ഭാഗം മാത്രം തെരഞ്ഞെടുക്കാം. ഇതിനായി Copy Draft — Include Sections ൽ പോകുക.
-            </li>
-            <li>
-              <strong>Print Preview</strong><br />
-              Preveiew Panel ല്‍ കാണുന്ന draft ഉം e-Office ലെ Draft ഉം തമ്മില്‍
-              ചെറിയ വ്യത്യാസങ്ങള്‍ ഉണ്ടായിരിക്കും. കാരണം രണ്ടിലെയും ഫോണ്ടുകൺ വ്യത്യസ്തമാണ്. Preveiew Panel ല്‍ കാണുന്ന
-              draft ന്റെ Printout ആവശ്യമെങ്കില്‍ പ്രിന്റ് എടുക്കാൻ സാധിക്കും
-            </li>
-            <li>
-              <strong>Excel File Upload</strong><br />
-              ഈ ആപ്ലിക്കഷനില്‍ Table ചേര്‍ക്കുന്നത് Excel File മുഖേനയാണ്.
-              ഇതിനായി Excel Sheet - ല്‍ ആവശ്യമായി വിവരങ്ങള്‍ ചേ‍ര്‍ത്ത ശേഷം
-              Upload Excel ബട്ടണ്‍ മുഖേന File Upload ചെയ്യുക
-              Letter/Proceedings/Notice Body യില്‍ cursor point ല്‍ Table Insert
-              ചെയ്തതായി Preview-ല്‍ കാണാം. Table Delete ചെയ്യാനും Edit ചെയ്യാനും Split ചെയ്യാനുമുള്ള Options താഴെ നൽകിയിട്ടുണ്ട്.
-            <li>
-              Manage Address button ഉപയോഗിച്ച് To Address ചേര്‍ക്കാം. ഈ
-              വിവരങ്ങള്‍ Store ചെയ്യുന്നത് ബ്രൗസറിലാണ്.
-            </li>
-            <li>
-              <strong>Upload Data Sheet</strong><br />
-              Preview Panel ൽ വലതു വശത്തായി 'Upload Data Sheet' എന്ന ബട്ടണ്‍ കാണാം. ഇത് വഴി Excel File/csv Upload ചെയ്യാം. ഇവിടെ Upload ചെയ്ത Excel Sheet ലെ മുഴുവൻ Tab കളും ഇവിടെ കാണാം. ഈ Data ഒരു ക്ലിക്കിലൂടെ cursor point ലേക്ക് Copy Past ചെയ്യാം. കൂടാതെ Excel Sheet ലെ വിവരങ്ങൾ Search ചെയ്യാനും സാധിക്കും. കരടുകൾ തയ്യാറാക്കുനനതിന് സ്ഥിരമായി ഉപയോഗിക്കുന്ന വാക്കുകൾ/വാചകങ്ങൾ excel sheet ൽ തയ്യാറാക്കി Upload ചെയ്താൽ എളുപ്പത്തിൽ Copy Paste സാധിക്കും.
-            </li>
-            <li>
-              <strong>Mail Merge</strong><br />
-              Template ഉപയോഗിച്ച് ഡ്രാഫ്റ്റുകൾ തയ്യാറാക്കാൻ ഈ Mail Merge ഉപയോഗിക്കാം. ഇതിനായി ആദ്യം Template തയ്യാറാക്കുക. Template ല്‍
-              പൂരിപ്പിക്കാനാവശ്യമായ വിവരങ്ങള്‍ Excel Sheet ൽ തയ്യാറാക്കുക. Google Sheet ൽ തയ്യാറാക്കുന്നതാണ് നല്ലത്. ശേഷം excel/CSV ഫയൽ Download ചെയ്യുക. ഈ ഫയൽ അപ്‌ലോഡ് ചെയ്യുക. ഓരോ
-              കോളം ഹെ‍ഡറിനു മുകളിലും {} നുള്ളില്‍ Placeholder കാണാം.
-              ഇതില്‍ ക്ലിക്ക് ചെയ്ത് കോപ്പി ചെയ്ത്
-              Template ല്‍ ആവശ്യാമായ സ്ഥലങ്ങളിൽ Paste ചെയ്യുക. ശേഷം
-              Next Button ക്ലിക്ക് ചെയ്യുക. അപ്പോള്‍ Placeholder ന്റെ സ്ഥലത്ത്
-              യഥാ‍ര്‍ത്ഥ Table value വരുന്നതായി കാണാം. ഇപ്രകാരം ഓരോ excel/csv വരികളിലേയും data Template ലേക്ക് വരുന്നതിനായി Next Button Click ചെയ്യുക. ഓരോ ഡ്രാഫ്റ്റും
-              Copy ചെയ്ത് e-Office ല്‍ പേസ്റ്റ് ചെയ്യുക.
-            </li>
-            <li>
-              Mail Merge ലെ മുഴുവന്‍ കരടുകളും ഒരുമിച്ച് PDF ആയി കാണാന്‍
-              <em>📄 All Drafts</em> ബട്ടണിൽ click ചെയ്യുക
-            </li>
-            
-          </ol>
-        </div>
-      </div>
-    </div>
+    </main>
 
     <footer>
       <p>
@@ -2214,39 +2368,24 @@
       /* ── Settings panel ──
          The Office Profile / RTI Profile tabs show the profile form (one
          Save button saves both); Header & Logo shows the header settings. */
-      var SETTINGS_TABS = ["office", "rti", "header", "phrases"];
+      var SETTINGS_TABS = ["office", "rti", "header", "phrases", "backup"];
       var currentSettingsTab = "office";
-      var settingsReturnFocus = null;
 
       function isSettingsOpen() {
-        return !document.getElementById("settingsPanel").hidden;
+        return currentTab === "settings";
       }
 
+      // Settings is a tab of its own
       function openSettings(tab) {
-        var panel = document.getElementById("settingsPanel");
-        var backdrop = document.getElementById("settingsBackdrop");
+        showTab("settings");
         showSettingsTab(tab || currentSettingsTab);
-        if (isSettingsOpen()) return;
-        settingsReturnFocus = document.activeElement;
-        panel.hidden = false;
-        backdrop.hidden = false;
-        void panel.offsetWidth; // let the slide-in transition run
-        document.body.classList.add("settings-open");
-        document.getElementById("tab_" + currentSettingsTab).focus();
       }
 
       function closeSettings() {
-        if (!isSettingsOpen()) return;
-        document.body.classList.remove("settings-open");
-        document.getElementById("settingsPanel").hidden = true;
-        document.getElementById("settingsBackdrop").hidden = true;
         if (profileDirty) {
           renderProfileStatus(
             "Unsaved profile changes. Open Settings to save or undo them.",
           );
-        }
-        if (settingsReturnFocus && settingsReturnFocus.focus) {
-          settingsReturnFocus.focus();
         }
       }
 
@@ -2257,6 +2396,7 @@
         document.getElementById("profileForm").hidden = !isProfile;
         document.getElementById("panel_header").hidden = id !== "header";
         document.getElementById("panel_phrases").hidden = id !== "phrases";
+        document.getElementById("panel_backup").hidden = id !== "backup";
         if (id === "phrases") {
           OfficePhrases.renderManager(document.getElementById("phraseManager"));
         }
@@ -2269,7 +2409,7 @@
         });
       }
 
-      // Older code opens/closes "the profile form"; that is now the panel.
+      // Older code opens/closes "the profile form"; that is now the Settings tab.
       function setProfileOpen(open) {
         if (open) {
           openSettings(currentProfileTab === "rti" ? "rti" : "office");
@@ -2282,33 +2422,178 @@
         openSettings(currentProfileTab === "rti" ? "rti" : "office");
       }
 
-      document.addEventListener("keydown", function (e) {
-        if (!isSettingsOpen()) return;
-        if (e.key === "Escape") {
-          closeSettings();
+      /* ── Tabs ──
+         App tabs show their app in an iframe, loaded the first time the tab
+         is opened and kept loaded. The tab is kept in the address (#letter),
+         so a reload or bookmark opens the same tab. */
+      var TABS = ["home", "letter", "proceedings", "circular", "rti", "guide", "settings"];
+      var APP_TABS = {
+        letter: "Letter Generator.html",
+        proceedings: "Proceedings.html",
+        circular: "Notice.html",
+        rti: "Letter Generator.html",
+      };
+      var TAB_TITLES = {
+        letter: "Letter",
+        proceedings: "Proceedings",
+        circular: "Circular / Notice",
+        rti: "RTI reply",
+      };
+      var TAB_FOR_APP = { letter: "letter", proceedings: "proceedings", notice: "circular" };
+      var currentTab = null;
+
+      function tabFromHash() {
+        var h = (location.hash || "").replace("#", "");
+        return TABS.indexOf(h) !== -1 ? h : null;
+      }
+
+      // opts: { draft: id } or { template: id } opens that in the app tab
+      function showTab(id, opts) {
+        if (TABS.indexOf(id) === -1) id = "home";
+        if (
+          APP_TABS[id] &&
+          currentTab === "settings" &&
+          profileDirty &&
+          !confirm(
+            "Your office profile changes are not saved.\n\nClick Cancel to go back and save them, or OK to open the app without them.",
+          )
+        ) {
           return;
         }
-        if (e.key !== "Tab") return;
-        // keep keyboard focus inside the panel while it is open
-        var items = Array.prototype.filter.call(
-          document
-            .getElementById("settingsPanel")
-            .querySelectorAll("button, input, textarea, select, a[href]"),
-          function (el) {
-            return !el.disabled && el.tabIndex !== -1 && el.offsetParent !== null;
-          },
-        );
-        if (!items.length) return;
-        var first = items[0];
-        var last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          last.focus();
-          e.preventDefault();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          first.focus();
-          e.preventDefault();
+        if (currentTab === "settings" && id !== "settings") closeSettings();
+        currentTab = id;
+        TABS.forEach(function (t) {
+          var on = t === id;
+          var b = document.getElementById("tab-" + t);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+          b.tabIndex = on ? 0 : -1;
+          document.getElementById("panel-" + t).hidden = !on;
+        });
+        document.body.classList.toggle("app-tab", !!APP_TABS[id]);
+        if (APP_TABS[id]) ensureAppFrame(id, opts);
+        if (id === "home") {
+          renderRecentDrafts();
+          renderCardTemplates();
         }
+        if (location.hash !== "#" + id) {
+          try {
+            history.replaceState(history.state, "", "#" + id);
+          } catch (e) {}
+        }
+        updateChromeHeight();
+      }
+
+      function appUrl(tab, opts) {
+        opts = opts || {};
+        var file = APP_TABS[tab];
+        var params = [];
+        var profile = getLaunchProfile(file, tab === "rti");
+        if (profile) {
+          try {
+            var raw = JSON.stringify(profile);
+            params.push("profile=" + encodeURIComponent(btoa(unescape(encodeURIComponent(raw)))));
+          } catch (e) {}
+        }
+        if (opts.draft) params.push("draft=" + encodeURIComponent(opts.draft));
+        else if (opts.template) params.push("template=" + encodeURIComponent(opts.template));
+        // tells the Letter app to show its "RTI only" section
+        if (tab === "rti") params.push("mode=rti");
+        return file + (params.length ? "?" + params.join("&") : "");
+      }
+
+      function frameOf(tab) {
+        return document.querySelector("#panel-" + tab + " iframe");
+      }
+
+      function ensureAppFrame(tab, opts) {
+        var panel = document.getElementById("panel-" + tab);
+        if (tab === "rti" && !readStoredProfile("rti")) {
+          panel.innerHTML =
+            '<div class="rti-missing"><h2>📨 RTI replies</h2>' +
+            "<p>Fill in the <strong>RTI Profile</strong> in Settings first (Name of S.P.I.O., " +
+            "From Address, Designation, Appellate Authority). RTI replies then open here with those details.</p>" +
+            '<button type="button" class="btn-sm btn-sample" onclick="openSettings(\'rti\')">Open RTI Profile</button></div>';
+          return;
+        }
+        var frame = frameOf(tab);
+        if (frame && !opts) return; // already open: keep it as it is
+        if (!frame) {
+          panel.innerHTML = "";
+          frame = document.createElement("iframe");
+          frame.title = TAB_TITLES[tab];
+          frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen");
+          frame.setAttribute("allowfullscreen", "");
+          panel.appendChild(frame);
+          frame.src = appUrl(tab, opts);
+          return;
+        }
+        // another draft or template in an open app: let it save first
+        saveFrame(frame).then(function () {
+          frame.src = appUrl(tab, opts);
+        });
+      }
+
+      function saveFrame(frame) {
+        try {
+          var w = frame.contentWindow;
+          if (w && w.OfficeDrafts && w.OfficeDrafts.saveNow) {
+            return w.OfficeDrafts.saveNow().catch(function () {});
+          }
+        } catch (e) {}
+        return Promise.resolve();
+      }
+
+      // The profile changed: reload open apps with it (each saves its draft first)
+      function refreshAppFrames() {
+        Object.keys(APP_TABS).forEach(function (tab) {
+          var panel = document.getElementById("panel-" + tab);
+          var frame = frameOf(tab);
+          if (!frame) {
+            if (panel.querySelector(".rti-missing")) {
+              panel.innerHTML = "";
+              if (currentTab === tab) ensureAppFrame(tab);
+            }
+            return;
+          }
+          saveFrame(frame).then(function () {
+            if (tab === "rti" && !readStoredProfile("rti")) {
+              panel.innerHTML = "";
+              if (currentTab === tab) ensureAppFrame(tab);
+              return;
+            }
+            var draft = null;
+            try {
+              draft = new URLSearchParams(frame.contentWindow.location.search).get("draft");
+            } catch (e) {}
+            frame.src = appUrl(tab, draft ? { draft: draft } : null);
+          });
+        });
+      }
+
+      function updateChromeHeight() {
+        var h =
+          document.querySelector("header.app-header").offsetHeight +
+          document.getElementById("tabbar").offsetHeight;
+        document.documentElement.style.setProperty("--chrome-h", h + "px");
+      }
+
+      document.getElementById("tabbar").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-tab]");
+        if (b) showTab(b.getAttribute("data-tab"));
       });
+      document.getElementById("tabbar").addEventListener("keydown", function (e) {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        var i = TABS.indexOf(currentTab);
+        var next = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+        showTab(next);
+        document.getElementById("tab-" + next).focus();
+        e.preventDefault();
+      });
+      window.addEventListener("hashchange", function () {
+        var tab = tabFromHash();
+        if (tab && tab !== currentTab) showTab(tab);
+      });
+      window.addEventListener("resize", updateChromeHeight);
 
       function showProfileTab(id) {
         currentProfileTab = id;
@@ -2360,6 +2645,7 @@
       }
 
       function renderDraftSwitch() {
+        if (!document.getElementById("draftAs")) return; // RTI is a tab now
         var active = getActiveProfile();
         var hasRti = !!readStoredProfile("rti");
         document.querySelectorAll("#draftAs .idx-mode-btn").forEach(function (b) {
@@ -2419,6 +2705,9 @@
           badge.className = "profile-badge inactive";
         }
         document.getElementById("rtiDot").hidden = !rti;
+        document.getElementById("brandOffice").textContent = p
+          ? p.officeNameEn || p.officeName || ""
+          : "";
         renderClearButton();
         renderDraftSwitch();
       }
@@ -2472,7 +2761,8 @@
         takeProfileSnapshot();
         setProfileStatus("");
         renderProfileStatus("✓ Saved. All apps will now use these details.");
-        setProfileOpen(false);
+        setProfileStatus("✓ Saved. All apps will now use these details.", "ok");
+        refreshAppFrames();
         return true;
       }
 
@@ -2498,7 +2788,7 @@
         fillProfileForm(otherId, readStoredProfile(otherId));
         profileSnapshot = formState();
         fillProfileForm(otherId, pending);
-        if (isRti) setActiveProfile("office");
+        refreshAppFrames();
         setProfileStatus("");
         updateProfileDirty();
         renderProfileStatus();
@@ -2673,12 +2963,10 @@
          pair the RTI profile leaves empty keeps the office value. */
       var RTI_APPS = ["Letter Generator.html"];
 
-      function getLaunchProfile(url) {
+      function getLaunchProfile(url, useRti) {
         var office = readStoredProfile("office");
         if (!office) return null;
         var out = JSON.parse(JSON.stringify(office));
-        var useRti =
-          RTI_APPS.indexOf(url) !== -1 && getActiveProfile() === "rti";
         var rti = useRti ? readStoredProfile("rti") : null;
         if (!rti) return out;
         RTI_FIELDS.forEach(function (f) {
@@ -2754,15 +3042,21 @@
 
       function openDraftFromHome(id) {
         OfficeDrafts.get(id).then(function (d) {
-          if (d) launchApp(OfficeDrafts.APP_FILES[d.app], d.id);
+          if (d) showTab(TAB_FOR_APP[d.app] || "letter", { draft: d.id });
         });
+      }
+
+      function setBackupNote(text, kind) {
+        var el = document.getElementById("backupNote");
+        el.textContent = text || "";
+        el.className = "rd-note" + (kind ? " " + kind : "");
       }
 
       function backupDrafts() {
         OfficeDrafts.exportAll().then(
           function (c) {
             var any = c.drafts || c.templates || c.phrases;
-            setDraftNote(
+            setBackupNote(
               any
                 ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.phrases ? " and " + c.phrases + " phrase(s)" : "") + " to a file."
                 : "There are no drafts to back up yet.",
@@ -2770,7 +3064,7 @@
             );
           },
           function (e) {
-            setDraftNote("Could not back up drafts. " + e.message, "error");
+            setBackupNote("Could not back up drafts. " + e.message, "error");
           },
         );
       }
@@ -2783,7 +3077,7 @@
           function (c) {
             renderRecentDrafts();
             setTimeout(function () {
-              setDraftNote(
+              setBackupNote(
                 "Restored: " + c.added + " new, " + c.updated + " updated" +
                   (c.skipped ? ", " + c.skipped + " already up to date" : "") +
                   (c.templates ? ", " + c.templates + " template(s)" : "") +
@@ -2793,7 +3087,7 @@
             }, 50);
           },
           function (e) {
-            setDraftNote(e.message, "error");
+            setBackupNote(e.message, "error");
           },
         );
       }
@@ -2823,37 +3117,15 @@
       function startFromTemplate(sel) {
         var id = sel.value;
         var app = sel.getAttribute("data-app");
+        var tab = sel.getAttribute("data-tab") || TAB_FOR_APP[app];
         sel.value = "";
-        if (id) launchApp(OfficeDrafts.APP_FILES[app], null, id);
+        if (id) showTab(tab, { template: id });
       }
 
+      // Kept for older links: opens the app in its tab
       function launchApp(url, draftId, templateId) {
-        if (
-          profileDirty &&
-          !confirm(
-            "Your office profile changes are not saved.\n\nClick Cancel to go back and save them, or OK to open the app without them.",
-          )
-        ) {
-          setProfileOpen(true);
-          return false;
-        }
-        skipUnloadPrompt = true;
-        var params = [];
-        var profile = getLaunchProfile(url);
-        if (profile) {
-          try {
-            var raw = JSON.stringify(profile);
-            var b64 = btoa(unescape(encodeURIComponent(raw)));
-            params.push("profile=" + encodeURIComponent(b64));
-          } catch (e) {}
-        }
-        if (draftId) params.push("draft=" + encodeURIComponent(draftId));
-        else if (templateId) params.push("template=" + encodeURIComponent(templateId));
-        // Tells the Letter app to show its "RTI only" section.
-        if (RTI_APPS.indexOf(url) !== -1 && getActiveProfile() === "rti") {
-          params.push("mode=rti");
-        }
-        window.location.href = url + (params.length ? "?" + params.join("&") : "");
+        var tab = url === "Proceedings.html" ? "proceedings" : url === "Notice.html" ? "circular" : "letter";
+        showTab(tab, draftId ? { draft: draftId } : templateId ? { template: templateId } : null);
         return false;
       }
 
@@ -2876,7 +3148,6 @@
         takeProfileSnapshot();
         showSettingsTab("office");
         renderProfileStatus();
-        if (!stored) openSettings("office");
       })();
       window.addEventListener("pageshow", function () {
         skipUnloadPrompt = false;
@@ -2885,6 +3156,12 @@
       });
       document.addEventListener("officetemplates:changed", renderCardTemplates);
       idxInitHeaderSettings();
+      (function initTabs() {
+        var stored = readStoredProfile("office");
+        var tab = tabFromHash() || (stored ? "home" : "settings");
+        showTab(tab);
+        if (tab === "settings") showSettingsTab(stored ? currentSettingsTab : "office");
+      })();
     </script>
   </body>
 </html>

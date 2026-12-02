@@ -1,9 +1,16 @@
 # e-Office Suite 2.1 — release notes (20 November 2026)
 
+## New: tabs
+
+- The home page is now a row of tabs: **Home, Letter, Proceedings, Circular, RTI, Quick Guide, Settings**. Each app opens inside its tab and stays open, so you can switch between a letter and a proceedings without losing anything. The address remembers the tab (`#letter`), so reload or a bookmark opens the same tab.
+- **Home** shows the office profile, **Start a draft** (with the template lists) and the recent drafts; **Open** on a draft takes you to its app's tab.
+- **RTI** has its own tab: it opens Letter with the RTI profile and the Appellate Authority section. Without an RTI profile it shows a button to fill one in.
+- **Settings** is a tab, with a new **Backup** sub-tab for backing up and restoring drafts and templates. Saving the profile reloads the open apps with the new details (each saves its draft first).
+
 ## New: templates with placeholders + mail merge
 
 - **💾 Save as template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name, optionally with the link to its Google Sheet tab.
-- **Start from…** opens a new draft from a template — in the app, or from the **Start from template…** list on the home page cards. The draft you were working on stays saved.
+- **Start from…** opens a new draft from a template — in the app, or from the **Start from template…** list under **Start a draft** on the Home tab. The draft you were working on stays saved.
 - **📑 Templates** window: Use, Rename / link, Update with current form, Delete, Download templates / Upload templates (to share with colleagues).
 - **Mail merge check**: after uploading the CSV, the app lists any placeholder that has no matching column (with a "did you mean…" hint) and the columns that are not used. Capital letters are ignored (`{name}` = `Name`).
 - **Save every row as a draft**: one finished draft per row of the sheet, named after the row.
