@@ -2,11 +2,21 @@
 
 ## New: tabs
 
-- The home page is now a row of tabs: **Home, Letter, Proceedings, Circular, RTI, Drafts, Quick Guide, Settings**. Each app opens inside its tab and stays open, so you can switch between a letter and a proceedings without losing anything. The address remembers the tab (`#letter`), so reload or a bookmark opens the same tab.
+- The home page is now a row of tabs: **Home, Letter, Proceedings, Circular, RTI, Notes, Drafts, Quick Guide, Settings**. Each app opens inside its tab and stays open, so you can switch between a letter and a proceedings without losing anything. The address remembers the tab (`#letter`), so reload or a bookmark opens the same tab.
 - **Home** shows the schedules. The office profile is the 🏢 button at the top right (a red dot when it is not set up or has unsaved changes).
 - **📂 Drafts** tab lists every draft, newest first, with a search box (any word in the title or the text, Malayalam or English) and Letter / Proceedings / Circular filters. **Open** takes you to the draft's app tab; 🗑 deletes it.
 - **RTI** has its own tab: it opens Letter with the RTI profile and the Appellate Authority section. Without an RTI profile it shows a button to fill one in.
 - **Settings** is a tab, with a new **Backup** sub-tab for backing up and restoring drafts and templates. Saving the profile reloads the open apps with the new details (each saves its draft first).
+
+## New: notes for drafts
+
+- **📝 Notes** tab: a short note on each draft for the officers, to paste in the eOffice note sheet. Each draft has its own note (not numbered); it is saved as you type.
+- Above the note, a panel of common words in groups (സമർപ്പണം, പരിശോധന, നിർദ്ദേശം, വാക്കുകൾ, English). Click one to add it at the cursor.
+- **Settings → Note words**: change the word list (one per line, `# Name` starts a group), or go back to the starter list.
+- **📋 Copy for eOffice** copies the note, ready to paste.
+- **📝 Note** in each app's draft bar (inside the suite) and in the Drafts tab opens that draft's note. Drafts with a note are marked in the Drafts tab; deleting a draft deletes its note.
+- Notes and your note words are in the backup file.
+- The suite now opens the apps with its version stamp, so after an update the apps never show an old cached page.
 
 ## New: schedules on the Home tab
 

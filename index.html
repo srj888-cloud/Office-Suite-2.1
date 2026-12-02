@@ -4,9 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261202"></script>
-    <script src="common/phrases.js?v=20261202"></script>
-    <script src="common/schedules.js?v=20261202"></script>
+    <script src="common/drafts.js?v=20261203"></script>
+    <script src="common/phrases.js?v=20261203"></script>
+    <script src="common/schedules.js?v=20261203"></script>
+    <script src="common/notes.js?v=20261203"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1476,6 +1477,168 @@
           grid-template-columns: 1fr;
         }
       }
+
+      /* ── Notes tab ── */
+      .notes-page {
+        margin-top: 1.25rem;
+        background: white;
+        border-radius: 15px;
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+      }
+
+      .nt-head h2 {
+        font-size: 1.1rem;
+        color: var(--primary);
+      }
+
+      .nt-hint,
+      .nt-tip {
+        font-size: 0.82rem;
+        color: #7f8c8d;
+        margin: 0.25rem 0 0.9rem;
+      }
+
+      .nt-tip {
+        margin: 0.6rem 0 0;
+      }
+
+      .nt-for {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.9rem;
+      }
+
+      .nt-for[hidden],
+      .nt-editor[hidden],
+      .nt-empty[hidden] {
+        display: none;
+      }
+
+      .nt-for label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--dark);
+      }
+
+      .nt-for select {
+        flex: 1 1 280px;
+        max-width: 560px;
+        font: inherit;
+        font-size: 0.92rem;
+        padding: 0.45rem 0.6rem;
+        border: 1px solid #ccd6dd;
+        border-radius: 8px;
+        background: white;
+      }
+
+      .nt-empty {
+        padding: 1rem;
+        background: #f7f9fa;
+        border-radius: 10px;
+        color: #5d6d7e;
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
+
+      .nt-words {
+        border: 1px solid #e3e9ed;
+        border-bottom: none;
+        border-radius: 10px 10px 0 0;
+        background: #f7f9fa;
+        padding: 0.6rem 0.7rem;
+      }
+
+      .nt-groups {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+
+      .nt-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        max-height: 9.5rem;
+        overflow-y: auto;
+      }
+
+      .nt-word {
+        border: 1px solid #b9d7ee;
+        background: #eaf4fc;
+        color: #1f5f8b;
+        border-radius: 6px;
+        padding: 0.3rem 0.6rem;
+        font: inherit;
+        font-size: 0.86rem;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .nt-word:hover,
+      .nt-word:focus-visible {
+        background: #d6eaf8;
+        border-color: var(--secondary);
+      }
+
+      #ntBody {
+        display: block;
+        width: 100%;
+        min-height: 14rem;
+        resize: vertical;
+        font: inherit;
+        font-size: 1rem;
+        line-height: 1.7;
+        padding: 0.8rem 0.9rem;
+        border: 1px solid #ccd6dd;
+        border-radius: 0 0 10px 10px;
+      }
+
+      #ntBody:focus {
+        outline: 2px solid var(--secondary);
+        outline-offset: -1px;
+      }
+
+      .nt-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        margin-top: 0.75rem;
+      }
+
+      .nt-actions .rd-note {
+        margin: 0;
+      }
+
+      .nw-text {
+        display: block;
+        width: 100%;
+        font: inherit;
+        font-size: 0.92rem;
+        line-height: 1.6;
+        padding: 0.6rem 0.75rem;
+        border: 1px solid #ccd6dd;
+        border-radius: 8px;
+        margin-top: 0.5rem;
+      }
+
+      #panel_notewords {
+        padding-bottom: 1.5rem;
+      }
+
+      #panel_notewords[hidden] {
+        display: none;
+      }
+
+      @media (max-width: 560px) {
+        .notes-page {
+          padding: 1rem;
+        }
+      }
     </style>
   </head>
 
@@ -1556,6 +1719,17 @@
       <button
         type="button"
         role="tab"
+        id="tab-notes"
+        data-tab="notes"
+        aria-controls="panel-notes"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        📝 Notes
+      </button>
+      <button
+        type="button"
+        role="tab"
         id="tab-drafts"
         data-tab="drafts"
         aria-controls="panel-drafts"
@@ -1607,6 +1781,12 @@
       <section class="tab-panel app-panel" id="panel-proceedings" role="tabpanel" aria-labelledby="tab-proceedings" hidden></section>
       <section class="tab-panel app-panel" id="panel-circular" role="tabpanel" aria-labelledby="tab-circular" hidden></section>
       <section class="tab-panel app-panel" id="panel-rti" role="tabpanel" aria-labelledby="tab-rti" hidden></section>
+
+      <section class="tab-panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+        <div class="page-wrap">
+          <section class="notes-page" id="notes" aria-labelledby="ntTitle"></section>
+        </div>
+      </section>
 
       <section class="tab-panel" id="panel-drafts" role="tabpanel" aria-labelledby="tab-drafts" hidden>
         <div class="page-wrap">
@@ -1816,6 +1996,19 @@
               onkeydown="onProfileTabKey(event)"
             >
               Phrases
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="pf-tab"
+              id="tab_notewords"
+              aria-selected="false"
+              aria-controls="panel_notewords"
+              tabindex="-1"
+              onclick="showSettingsTab('notewords')"
+              onkeydown="onProfileTabKey(event)"
+            >
+              Note words
             </button>
             <button
               type="button"
@@ -2063,6 +2256,14 @@
             </div>
             <div
               role="tabpanel"
+              id="panel_notewords"
+              aria-labelledby="tab_notewords"
+              hidden
+            >
+              <div id="noteWordsEditor"></div>
+            </div>
+            <div
+              role="tabpanel"
               id="panel_phrases"
               aria-labelledby="tab_phrases"
               hidden
@@ -2084,7 +2285,7 @@
               hidden
             >
               <p class="pf-note">
-                Drafts, templates, phrases and schedules are kept in this browser. Back them up
+                Drafts, notes, templates, phrases and schedules are kept in this browser. Back them up
                 now and then, and before clearing browser data or moving to another
                 computer. Restore adds the drafts and templates from a backup file
                 (newer copies win; nothing is duplicated).
@@ -2580,7 +2781,7 @@
       /* ── Settings panel ──
          The Office Profile / RTI Profile tabs show the profile form (one
          Save button saves both); Header & Logo shows the header settings. */
-      var SETTINGS_TABS = ["office", "rti", "header", "phrases", "backup"];
+      var SETTINGS_TABS = ["office", "rti", "header", "phrases", "notewords", "backup"];
       var currentSettingsTab = "office";
 
       function isSettingsOpen() {
@@ -2609,6 +2810,8 @@
         document.getElementById("profileForm").hidden = !isProfile;
         document.getElementById("panel_header").hidden = id !== "header";
         document.getElementById("panel_phrases").hidden = id !== "phrases";
+        document.getElementById("panel_notewords").hidden = id !== "notewords";
+        if (id === "notewords") OfficeNotes.renderWordsEditor(document.getElementById("noteWordsEditor"));
         document.getElementById("panel_backup").hidden = id !== "backup";
         if (id === "phrases") {
           OfficePhrases.renderManager(document.getElementById("phraseManager"));
@@ -2639,7 +2842,7 @@
          App tabs show their app in an iframe, loaded the first time the tab
          is opened and kept loaded. The tab is kept in the address (#letter),
          so a reload or bookmark opens the same tab. */
-      var TABS = ["home", "letter", "proceedings", "circular", "rti", "drafts", "guide", "settings"];
+      var TABS = ["home", "letter", "proceedings", "circular", "rti", "notes", "drafts", "guide", "settings"];
       var APP_TABS = {
         letter: "Letter Generator.html",
         proceedings: "Proceedings.html",
@@ -2654,6 +2857,33 @@
       };
       var TAB_FOR_APP = { letter: "letter", proceedings: "proceedings", notice: "circular" };
       var currentTab = null;
+      var lastAppTab = null;
+
+      // the draft open in an app tab (null when it has none yet)
+      function draftInFrame(tab) {
+        var frame = tab && frameOf(tab);
+        if (!frame) return null;
+        try {
+          return new URLSearchParams(frame.contentWindow.location.search).get("draft");
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function draftInLastApp() {
+        return draftInFrame(lastAppTab);
+      }
+
+      // "📝 Note" in an app's draft bar
+      window.addEventListener("message", function (e) {
+        var m = e.data;
+        if (!m || m.type !== "officesuite:note" || typeof m.draft !== "string") return;
+        var fromOurs = Object.keys(APP_TABS).some(function (tab) {
+          var f = frameOf(tab);
+          return f && f.contentWindow === e.source;
+        });
+        if (fromOurs) showTab("notes", { draft: m.draft });
+      });
 
       function tabFromHash() {
         var h = (location.hash || "").replace("#", "");
@@ -2683,9 +2913,14 @@
           document.getElementById("panel-" + t).hidden = !on;
         });
         document.body.classList.toggle("app-tab", !!APP_TABS[id]);
-        if (APP_TABS[id]) ensureAppFrame(id, opts);
+        if (APP_TABS[id]) {
+          lastAppTab = id;
+          ensureAppFrame(id, opts);
+        }
         if (id === "home") OfficeSchedules.render();
         if (id === "drafts") renderRecentDrafts();
+        if (id === "notes") OfficeNotes.show((opts && opts.draft) || draftInLastApp());
+        else OfficeNotes.flush();
         if (location.hash !== "#" + id) {
           try {
             history.replaceState(history.state, "", "#" + id);
@@ -2709,6 +2944,10 @@
         else if (opts.template) params.push("template=" + encodeURIComponent(opts.template));
         // tells the Letter app to show its "RTI only" section
         if (tab === "rti") params.push("mode=rti");
+        // the shared files' version stamp: a new version never shows a cached app page
+        var shared = document.querySelector('script[src*="drafts.js"]');
+        var stamp = shared && /[?&]v=([^&]+)/.exec(shared.getAttribute("src"));
+        if (stamp) params.push("v=" + stamp[1]);
         return file + (params.length ? "?" + params.join("&") : "");
       }
 
@@ -3269,8 +3508,11 @@
               '<li class="rd-item">' +
               '<span class="rd-icon" aria-hidden="true">' + (D.APP_ICONS[d.app] || "") + "</span>" +
               '<span class="rd-info"><strong>' + D.esc(d.title) + "</strong>" +
-              "<small>" + D.esc(DRAFT_APPS[d.app] || d.app) + " · " + D.esc(D.when(d.updated)) + "</small></span>" +
+              "<small>" + D.esc(DRAFT_APPS[d.app] || d.app) + " · " + D.esc(D.when(d.updated)) +
+              (OfficeNotes.hasNote(d.id) ? " · 📝 has a note" : "") + "</small></span>" +
               '<button type="button" class="btn-sm btn-upload" onclick="openDraftFromHome(\'' + id + "')\">Open</button>" +
+              '<button type="button" class="btn-sm btn-outline" title="Write the note for this draft" onclick="showTab(\'notes\', { draft: \'' +
+              id + "' })\">📝 Note</button>" +
               '<button type="button" class="btn-sm btn-outline" title="Delete" aria-label="Delete ' + D.esc(d.title) +
               '" onclick="deleteDraftFromTab(\'' + id + "')\">🗑</button>" +
               "</li>"
@@ -3296,7 +3538,15 @@
         draftCache.forEach(function (x) {
           if (x.id === id) d = x;
         });
-        if (!d || !confirm('Delete the draft "' + d.title + '"?\n\nIt cannot be brought back, unless you have a backup file.')) return;
+        if (
+          !d ||
+          !confirm(
+            'Delete the draft "' + d.title + '"' + (OfficeNotes.hasNote(id) ? " and its note" : "") +
+              "?\n\nIt cannot be brought back, unless you have a backup file.",
+          )
+        ) {
+          return;
+        }
         // an app showing this draft lets go of it first, so it is not saved again
         Object.keys(APP_TABS).forEach(function (tab) {
           var frame = frameOf(tab);
@@ -3320,7 +3570,11 @@
 
       function openDraftFromHome(id) {
         OfficeDrafts.get(id).then(function (d) {
-          if (d) showTab(TAB_FOR_APP[d.app] || "letter", { draft: d.id });
+          if (!d) return;
+          var tab = TAB_FOR_APP[d.app] || "letter";
+          // already open there (or in the RTI tab): just go to it
+          if (d.app === "letter" && draftInFrame("rti") === id) return showTab("rti");
+          showTab(tab, draftInFrame(tab) === id ? null : { draft: d.id });
         });
       }
 
@@ -3333,10 +3587,10 @@
       function backupDrafts() {
         OfficeDrafts.exportAll().then(
           function (c) {
-            var any = c.drafts || c.templates || c.phrases || c.schedules;
+            var any = c.drafts || c.templates || c.phrases || c.schedules || c.notes;
             setBackupNote(
               any
-                ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.phrases ? ", " + c.phrases + " phrase(s)" : "") + (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + " to a file."
+                ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.notes ? ", " + c.notes + " note(s)" : "") + (c.phrases ? ", " + c.phrases + " phrase(s)" : "") + (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + " to a file."
                 : "There are no drafts to back up yet.",
               any ? "ok" : "error",
             );
@@ -3360,6 +3614,7 @@
                   (c.skipped ? ", " + c.skipped + " already up to date" : "") +
                   (c.templates ? ", " + c.templates + " template(s)" : "") +
                   (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") +
+                  (c.notes ? ", " + c.notes + " note(s)" : "") +
                   (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
                 "ok",
               );
@@ -3413,6 +3668,9 @@
           el.hidden = !n;
           el.title = n + " schedule(s) due or overdue";
         },
+      });
+      OfficeNotes.mount(document.getElementById("notes"), {
+        openDraft: openDraftFromHome,
       });
       (function initTabs() {
         var stored = readStoredProfile("office");

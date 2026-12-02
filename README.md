@@ -13,6 +13,7 @@ No installation, no server, no login. Everything runs in your browser and stays 
   - **Header & Logo** — upload a logo and/or a full header image, and choose per app: *Text only*, *Logo with text* or *Header image*.
   - **Phrases** — manage the phrase list, **Download phrases** / **Upload phrases** as an Excel CSV file.
 - **Schedules** — on the Home tab, list the work that comes round every year, half-year, quarter, month or week (Annual Stock Verification, Professional Tax, Income Tax filing…) and one-time work, with the next due date. Overdue and due-soon work is highlighted and counted on the Home tab. **✓ Done** moves recurring work to its next date; **✍ Draft** opens a new draft from a linked template; **📆 Calendar file** adds the dates, with reminders, to Google Calendar or Outlook.
+- **Notes** — the **📝 Notes** tab holds a short note for each draft, for the eOffice note sheet. Click the common words above the note to add them (change the list in **Settings → Note words**), then **📋 Copy for eOffice**. Open it from **📝 Note** in an app's draft bar or in the Drafts tab.
 - **Drafts saved automatically** — every draft is saved in the browser as you type. Reopen it from **📂 Drafts** in the app or from the **📂 Drafts** tab, which lists every draft and finds them by any word in the title or text. **Back up everything** (Settings → Backup) keeps a copy of all drafts, templates, phrases and schedules in one file.
 - **Templates with placeholders** — write a draft with `{Column name}` placeholders and **💾 Save as template**. **Start from…** in the app opens a new draft from it; **📑 Templates** to rename, update, delete, download or upload them.
 - **Phrase suggestions** — type the first few letters of a common office phrase (Malayalam with InScript or any keyboard, or English) and press **Tab** to insert it. **Ctrl+Space** shows all phrases. Select text in a form and click **★ Save as phrase** to add your own.
@@ -35,11 +36,11 @@ Note: uploading Excel files (tables, mail merge, data sheets) uses the SheetJS l
 
 ## Your data
 
-Profile, drafts, templates, phrases and schedules are kept in this browser on this computer. Clearing the browser's data removes them, so use **Back up everything** (Settings → Backup) and **Download filled profile** now and then, and before moving to another computer.
+Profile, drafts, notes, templates, phrases and schedules are kept in this browser on this computer. Clearing the browser's data removes them, so use **Back up everything** (Settings → Backup) and **Download filled profile** now and then, and before moving to another computer.
 
 ## For maintainers
 
-- Shared code is in `common/` (`office-core.js`, `drafts.js`, `templates.js`, `phrases.js`, `schedules.js` (Home tab only), `office.css`); each app sets its own details in an `APP` object at the top of its script.
+- Shared code is in `common/` (`office-core.js`, `drafts.js`, `templates.js`, `phrases.js`, `schedules.js` and `notes.js` (index.html only), `office.css`); each app sets its own details in an `APP` object at the top of its script.
 - The pages link the shared files with a version stamp (`common/office-core.js?v=…`). After changing anything in `common/`, raise that number in all four HTML pages so browsers load the new files.
 - `phrases/starter-phrases.csv` is the starter phrase list (also built into `phrases.js`).
 

@@ -265,6 +265,15 @@ var OfficeDrafts = (function () {
   function remove(id) {
     return run("readwrite", function (s) {
       return s.delete(id);
+    }).then(function (r) {
+      try {
+        var notes = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
+        if (notes && notes[id]) {
+          delete notes[id];
+          localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+        }
+      } catch (e) {}
+      return r;
     });
   }
   // newest first; app is optional
@@ -335,6 +344,31 @@ var OfficeDrafts = (function () {
   // Schedules (Home tab, common/schedules.js) are kept in localStorage; the
   // backup reads and merges them here so an app's Drafts window backs them up too.
   var SCHED_KEY = "os21_schedules";
+  // Notes (Notes tab, common/notes.js): { draftId: { text, updated } }, and
+  // the word panel's list (only when changed from the starter list)
+  var NOTES_KEY = "os21_notes";
+  var NOTE_WORDS_KEY = "os21_note_words";
+  function readNotes() {
+    try {
+      var o = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
+      return o && typeof o === "object" && !Array.isArray(o) ? o : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function mergeNotes(incoming) {
+    var have = readNotes();
+    var n = 0;
+    Object.keys(incoming || {}).forEach(function (id) {
+      var x = incoming[id];
+      if (!x || typeof x.text !== "string") return;
+      if (have[id] && (have[id].updated || 0) >= (x.updated || 0)) return;
+      have[id] = { text: x.text, updated: x.updated || Date.now() };
+      n++;
+    });
+    if (n) localStorage.setItem(NOTES_KEY, JSON.stringify(have));
+    return n;
+  }
   function readSchedules() {
     try {
       var l = JSON.parse(localStorage.getItem(SCHED_KEY) || "[]");
@@ -374,9 +408,12 @@ var OfficeDrafts = (function () {
       var drafts = both[0];
       var templates = both[1];
       var schedules = readSchedules();
+      var notes = readNotes();
+      var noteCount = Object.keys(notes).length;
+      var noteWords = localStorage.getItem(NOTE_WORDS_KEY);
       var hasPhrases = window.OfficePhrases && OfficePhrases.isCustom();
-      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length) {
-        return { drafts: 0, templates: 0, phrases: 0, schedules: 0 };
+      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length && !noteCount && noteWords == null) {
+        return { drafts: 0, templates: 0, phrases: 0, schedules: 0, notes: 0 };
       }
       var out = {
         type: "office-suite-drafts",
@@ -386,6 +423,8 @@ var OfficeDrafts = (function () {
         templates: templates,
       };
       if (schedules.length) out.schedules = schedules;
+      if (noteCount) out.notes = notes;
+      if (noteWords != null) out.noteWords = noteWords;
       // the phrase list travels with the drafts (only when it was changed)
       if (window.OfficePhrases && OfficePhrases.isCustom()) {
         out.phrases = OfficePhrases.getList();
@@ -407,6 +446,7 @@ var OfficeDrafts = (function () {
         templates: templates.length,
         phrases: out.phrases ? out.phrases.length : 0,
         schedules: schedules.length,
+        notes: noteCount,
       };
     });
   }
@@ -428,7 +468,18 @@ var OfficeDrafts = (function () {
           reject(new Error("This is not an Office Suite drafts backup file."));
           return;
         }
-        var counts = { added: 0, updated: 0, skipped: 0, phrases: 0, templates: 0, schedules: 0 };
+        var counts = { added: 0, updated: 0, skipped: 0, phrases: 0, templates: 0, schedules: 0, notes: 0 };
+        if (json.notes && typeof json.notes === "object") {
+          try {
+            counts.notes = mergeNotes(json.notes);
+          } catch (e) {}
+        }
+        // your own word list stays; the backup's is used when you have none
+        if (typeof json.noteWords === "string" && localStorage.getItem(NOTE_WORDS_KEY) == null) {
+          try {
+            localStorage.setItem(NOTE_WORDS_KEY, json.noteWords);
+          } catch (e) {}
+        }
         if (Array.isArray(json.schedules)) {
           try {
             counts.schedules = mergeSchedules(json.schedules);
@@ -723,7 +774,7 @@ var OfficeDrafts = (function () {
           '<button type="button" class="btn btn-small" onclick="OfficeDrafts.backup()">Back up drafts &amp; templates</button>' +
           '<button type="button" class="btn btn-small" onclick="document.getElementById(\'draftRestoreInput\').click()">Restore backup</button>' +
           '<input type="file" id="draftRestoreInput" accept=".json,application/json" hidden onchange="OfficeDrafts.restore(this)">' +
-          '<span class="draft-hint">One file with the drafts, templates and phrases of all three apps, and the schedules. Keep a copy before clearing browser data or changing computers.</span>' +
+          '<span class="draft-hint">One file with the drafts, notes, templates and phrases of all three apps, and the schedules. Keep a copy before clearing browser data or changing computers.</span>' +
           "</div>";
         showModal("My Drafts · " + (APP_NAMES[APP.draftApp] || ""), html);
       },
@@ -738,7 +789,7 @@ var OfficeDrafts = (function () {
       .then(exportAll)
       .then(
         function (c) {
-          if (!c.drafts && !c.templates && !c.phrases && !c.schedules) {
+          if (!c.drafts && !c.templates && !c.phrases && !c.schedules && !c.notes) {
             showToast("There is nothing to back up yet.", "error");
             return;
           }
@@ -746,6 +797,7 @@ var OfficeDrafts = (function () {
             "Backed up " + c.drafts + " draft(s)" +
               (c.templates ? ", " + c.templates + " template(s)" : "") +
               (c.phrases ? ", " + c.phrases + " phrase(s)" : "") +
+              (c.notes ? ", " + c.notes + " note(s)" : "") +
               (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
           );
         },
@@ -766,6 +818,7 @@ var OfficeDrafts = (function () {
             (c.skipped ? ", " + c.skipped + " already up to date" : "") +
             (c.templates ? ", " + c.templates + " template(s)" : "") +
             (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") +
+            (c.notes ? ", " + c.notes + " note(s)" : "") +
             (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
         );
         if (document.getElementById("draftRestoreInput")) showWindow();
@@ -776,6 +829,20 @@ var OfficeDrafts = (function () {
     );
   }
 
+  // Inside the e-Office Suite tabs: ask the suite to open this draft's note
+  // (postMessage also works when the pages are opened from disk).
+  function openNote() {
+    saveNow().then(function () {
+      if (!current) {
+        showToast("Type something in the draft first: the note belongs to a saved draft.", "error");
+        return;
+      }
+      try {
+        window.parent.postMessage({ type: "officesuite:note", draft: current.id }, "*");
+      } catch (e) {}
+    });
+  }
+
   function addBar() {
     var header = document.querySelector("#formPanel .panel-header");
     if (!header || document.getElementById("draftStatus")) return;
@@ -783,7 +850,10 @@ var OfficeDrafts = (function () {
     bar.className = "draft-bar";
     bar.innerHTML =
       '<span id="draftStatus" class="draft-status"></span>' +
-      '<button type="button" class="draft-btn" onclick="OfficeDrafts.showWindow()" title="Saved drafts in this browser">📂 Drafts</button>';
+      '<button type="button" class="draft-btn" onclick="OfficeDrafts.showWindow()" title="Saved drafts in this browser">📂 Drafts</button>' +
+      (window.parent !== window
+        ? '<button type="button" class="draft-btn" onclick="OfficeDrafts.openNote()" title="Write the eOffice note for this draft">📝 Note</button>'
+        : "");
     var fsBtn = document.getElementById("formFsBtn");
     header.insertBefore(bar, fsBtn || null);
   }
@@ -914,6 +984,7 @@ var OfficeDrafts = (function () {
     deleteDraft: deleteDraft,
     backup: backup,
     restore: restore,
+    openNote: openNote,
     // templates
     tplGet: tplGet,
     tplPut: tplPut,
