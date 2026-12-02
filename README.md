@@ -12,6 +12,7 @@ No installation, no server, no login. Everything runs in your browser and stays 
   - **RTI Profile** — a separate Name of S.P.I.O., From Address, Designation and Appellate Authority for RTI replies (RTI replies open in the **RTI** tab).
   - **Header & Logo** — upload a logo and/or a full header image, and choose per app: *Text only*, *Logo with text* or *Header image*.
   - **Phrases** — manage the phrase list, **Download phrases** / **Upload phrases** as an Excel CSV file.
+- **Schedules** — on the Home tab, list the work that comes round every year, half-year, quarter, month or week (Annual Stock Verification, Professional Tax, Income Tax filing…) and one-time work, with the next due date. Overdue and due-soon work is highlighted and counted on the Home tab. **✓ Done** moves recurring work to its next date; **✍ Draft** opens a new draft from a linked template; **📆 Calendar file** adds the dates, with reminders, to Google Calendar or Outlook.
 - **Drafts saved automatically** — every draft is saved in the browser as you type. Reopen it from **📂 Drafts** in the app or from **Recent drafts** on the home page. **Back up drafts & templates** keeps a copy of all drafts, templates and phrases in one file.
 - **Templates with placeholders** — write a draft with `{Column name}` placeholders and **💾 Save as template**. **Start from…** (in the app or under **Start a draft** on the Home tab) opens a new draft from it; **📑 Templates** to rename, update, delete, download or upload them.
 - **Phrase suggestions** — type the first few letters of a common office phrase (Malayalam with InScript or any keyboard, or English) and press **Tab** to insert it. **Ctrl+Space** shows all phrases. Select text in a form and click **★ Save as phrase** to add your own.
@@ -34,11 +35,11 @@ Note: uploading Excel files (tables, mail merge, data sheets) uses the SheetJS l
 
 ## Your data
 
-Profile, drafts, templates and phrases are kept in this browser on this computer. Clearing the browser's data removes them, so use **Back up drafts & templates** and **Download filled profile** now and then, and before moving to another computer.
+Profile, drafts, templates, phrases and schedules are kept in this browser on this computer. Clearing the browser's data removes them, so use **Back up everything** (Settings → Backup) and **Download filled profile** now and then, and before moving to another computer.
 
 ## For maintainers
 
-- Shared code is in `common/` (`office-core.js`, `drafts.js`, `templates.js`, `phrases.js`, `office.css`); each app sets its own details in an `APP` object at the top of its script.
+- Shared code is in `common/` (`office-core.js`, `drafts.js`, `templates.js`, `phrases.js`, `schedules.js` (Home tab only), `office.css`); each app sets its own details in an `APP` object at the top of its script.
 - The pages link the shared files with a version stamp (`common/office-core.js?v=…`). After changing anything in `common/`, raise that number in all four HTML pages so browsers load the new files.
 - `phrases/starter-phrases.csv` is the starter phrase list (also built into `phrases.js`).
 

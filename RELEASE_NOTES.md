@@ -7,6 +7,15 @@
 - **RTI** has its own tab: it opens Letter with the RTI profile and the Appellate Authority section. Without an RTI profile it shows a button to fill one in.
 - **Settings** is a tab, with a new **Backup** sub-tab for backing up and restoring drafts and templates. Saving the profile reloads the open apps with the new details (each saves its draft first).
 
+## New: schedules on the Home tab
+
+- List recurring work (Yearly, Half-yearly, Quarterly, Monthly, Weekly) and one-time work, each with its next due date. Suggestions to start with: Annual Stock Verification, Constitution of various committees, Professional Tax, Income Tax filing, Non-Plan allotment.
+- Sorted by date. **Overdue** work is red; work due today or within its reminder days (set per item) is amber. The Home tab shows how many need attention.
+- **✓ Done** moves recurring work to its next date (a date on the 31st stays on the month's last day) and one-time work to **Completed**; **Undo** right after.
+- Link a template: **✍ Draft** opens a new draft from it in the right tab.
+- **📆 Calendar file** downloads an `.ics` file with all the dates, repeats and reminders for Google Calendar or Outlook.
+- Schedules are in the backup file (**Settings → Backup → Back up everything**, or the Drafts window in any app).
+
 ## New: templates with placeholders + mail merge
 
 - **💾 Save as template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name, optionally with the link to its Google Sheet tab.

@@ -332,14 +332,51 @@ var OfficeDrafts = (function () {
   }
 
   /* ── backup ── */
+  // Schedules (Home tab, common/schedules.js) are kept in localStorage; the
+  // backup reads and merges them here so an app's Drafts window backs them up too.
+  var SCHED_KEY = "os21_schedules";
+  function readSchedules() {
+    try {
+      var l = JSON.parse(localStorage.getItem(SCHED_KEY) || "[]");
+      return Array.isArray(l) ? l : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  // newer copies win; resolves nothing, returns how many were added or updated
+  function mergeSchedules(incoming) {
+    var have = readSchedules();
+    var n = 0;
+    incoming.forEach(function (s) {
+      if (!s || !s.id || !s.title || !/^\d{4}-\d{2}-\d{2}$/.test(s.due || "")) return;
+      for (var i = 0; i < have.length; i++) {
+        if (have[i].id === s.id) {
+          if ((s.updated || 0) > (have[i].updated || 0)) {
+            have[i] = s;
+            n++;
+          }
+          return;
+        }
+      }
+      have.push(s);
+      n++;
+    });
+    if (n) {
+      localStorage.setItem(SCHED_KEY, JSON.stringify(have));
+      document.dispatchEvent(new CustomEvent("officeschedules:changed"));
+    }
+    return n;
+  }
+
   function exportAll() {
-    // resolves to { drafts, templates, phrases } counts (zeros when nothing was saved)
+    // resolves to { drafts, templates, phrases, schedules } counts (zeros when nothing was saved)
     return Promise.all([list(), tplList()]).then(function (both) {
       var drafts = both[0];
       var templates = both[1];
+      var schedules = readSchedules();
       var hasPhrases = window.OfficePhrases && OfficePhrases.isCustom();
-      if (!drafts.length && !templates.length && !hasPhrases) {
-        return { drafts: 0, templates: 0, phrases: 0 };
+      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length) {
+        return { drafts: 0, templates: 0, phrases: 0, schedules: 0 };
       }
       var out = {
         type: "office-suite-drafts",
@@ -348,6 +385,7 @@ var OfficeDrafts = (function () {
         drafts: drafts,
         templates: templates,
       };
+      if (schedules.length) out.schedules = schedules;
       // the phrase list travels with the drafts (only when it was changed)
       if (window.OfficePhrases && OfficePhrases.isCustom()) {
         out.phrases = OfficePhrases.getList();
@@ -368,6 +406,7 @@ var OfficeDrafts = (function () {
         drafts: drafts.length,
         templates: templates.length,
         phrases: out.phrases ? out.phrases.length : 0,
+        schedules: schedules.length,
       };
     });
   }
@@ -389,7 +428,12 @@ var OfficeDrafts = (function () {
           reject(new Error("This is not an Office Suite drafts backup file."));
           return;
         }
-        var counts = { added: 0, updated: 0, skipped: 0, phrases: 0, templates: 0 };
+        var counts = { added: 0, updated: 0, skipped: 0, phrases: 0, templates: 0, schedules: 0 };
+        if (Array.isArray(json.schedules)) {
+          try {
+            counts.schedules = mergeSchedules(json.schedules);
+          } catch (e) {}
+        }
         if (Array.isArray(json.phrases) && window.OfficePhrases) {
           try {
             counts.phrases = OfficePhrases.mergeList(json.phrases);
@@ -679,7 +723,7 @@ var OfficeDrafts = (function () {
           '<button type="button" class="btn btn-small" onclick="OfficeDrafts.backup()">Back up drafts &amp; templates</button>' +
           '<button type="button" class="btn btn-small" onclick="document.getElementById(\'draftRestoreInput\').click()">Restore backup</button>' +
           '<input type="file" id="draftRestoreInput" accept=".json,application/json" hidden onchange="OfficeDrafts.restore(this)">' +
-          '<span class="draft-hint">One file with the drafts, templates and phrases of all three apps. Keep a copy before clearing browser data or changing computers.</span>' +
+          '<span class="draft-hint">One file with the drafts, templates and phrases of all three apps, and the schedules. Keep a copy before clearing browser data or changing computers.</span>' +
           "</div>";
         showModal("My Drafts · " + (APP_NAMES[APP.draftApp] || ""), html);
       },
@@ -694,14 +738,15 @@ var OfficeDrafts = (function () {
       .then(exportAll)
       .then(
         function (c) {
-          if (!c.drafts && !c.templates && !c.phrases) {
+          if (!c.drafts && !c.templates && !c.phrases && !c.schedules) {
             showToast("There is nothing to back up yet.", "error");
             return;
           }
           showToast(
             "Backed up " + c.drafts + " draft(s)" +
               (c.templates ? ", " + c.templates + " template(s)" : "") +
-              (c.phrases ? " and " + c.phrases + " phrase(s)" : "") + ".",
+              (c.phrases ? ", " + c.phrases + " phrase(s)" : "") +
+              (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
           );
         },
         function (err) {
@@ -720,7 +765,8 @@ var OfficeDrafts = (function () {
           "Restored: " + c.added + " new, " + c.updated + " updated" +
             (c.skipped ? ", " + c.skipped + " already up to date" : "") +
             (c.templates ? ", " + c.templates + " template(s)" : "") +
-            (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") + ".",
+            (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") +
+            (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
         );
         if (document.getElementById("draftRestoreInput")) showWindow();
       },

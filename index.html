@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261128"></script>
-    <script src="common/phrases.js?v=20261128"></script>
+    <script src="common/drafts.js?v=20261202"></script>
+    <script src="common/phrases.js?v=20261202"></script>
+    <script src="common/schedules.js?v=20261202"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1218,6 +1219,250 @@
           padding: 1rem;
         }
       }
+
+      /* ── Schedules (Home tab) ── */
+      .tab-count {
+        min-width: 1.25rem;
+        padding: 0 0.35rem;
+        border-radius: 10px;
+        background: var(--accent);
+        color: white;
+        font-size: 0.72rem;
+        line-height: 1.25rem;
+        text-align: center;
+      }
+
+      .tab-count[hidden] {
+        display: none;
+      }
+
+      .schedules {
+        margin-top: 1.25rem;
+        background: white;
+        border-radius: 15px;
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+      }
+
+      .sc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.6rem;
+      }
+
+      .sc-head h2 {
+        font-size: 1.1rem;
+        color: var(--primary);
+      }
+
+      .sc-tools,
+      .sc-filters,
+      .sc-suggest,
+      .sc-form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .sc-filters {
+        margin-bottom: 0.5rem;
+      }
+
+      .sc-chip {
+        border: 1px solid #d5dde3;
+        background: white;
+        color: var(--primary);
+        border-radius: 50px;
+        padding: 0.3rem 0.8rem;
+        font-size: 0.8rem;
+        cursor: pointer;
+      }
+
+      .sc-chip span {
+        color: #7f8c8d;
+        margin-left: 0.2rem;
+      }
+
+      .sc-chip[aria-pressed="true"] {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: white;
+      }
+
+      .sc-chip[aria-pressed="true"] span {
+        color: rgba(255, 255, 255, 0.75);
+      }
+
+      .sc-form {
+        background: #f7f9fa;
+        border: 1px solid #e3e9ed;
+        border-radius: 12px;
+        padding: 1rem;
+        margin: 0.5rem 0 0.75rem;
+      }
+
+      .sc-form[hidden] {
+        display: none;
+      }
+
+      .sc-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .sc-grid label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--dark);
+      }
+
+      .sc-grid .sc-wide {
+        grid-column: 1 / -1;
+      }
+
+      .sc-grid input,
+      .sc-grid select {
+        font: inherit;
+        font-weight: normal;
+        font-size: 0.92rem;
+        padding: 0.5rem 0.6rem;
+        border: 1px solid #ccd6dd;
+        border-radius: 8px;
+        background: white;
+      }
+
+      .sc-list {
+        list-style: none;
+      }
+
+      .sc-item {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.65rem 0.6rem;
+        border-top: 1px solid #ecf0f1;
+        border-left: 4px solid #d5dde3;
+      }
+
+      .sc-item.is-overdue {
+        border-left-color: var(--accent);
+        background: #fdf2f1;
+      }
+
+      .sc-item.is-today,
+      .sc-item.is-soon {
+        border-left-color: #f39c12;
+        background: #fef8ec;
+      }
+
+      .sc-item.is-done {
+        opacity: 0.6;
+      }
+
+      .sc-when {
+        width: 7.5rem;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        font-size: 0.85rem;
+        color: var(--primary);
+      }
+
+      .sc-item.is-overdue .sc-when strong {
+        color: var(--accent);
+      }
+
+      .sc-item.is-today .sc-when strong,
+      .sc-item.is-soon .sc-when strong {
+        color: #b9770e;
+      }
+
+      .sc-when small,
+      .sc-info small {
+        color: #7f8c8d;
+        font-size: 0.78rem;
+      }
+
+      .sc-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .sc-info strong {
+        color: var(--primary);
+        font-size: 0.95rem;
+      }
+
+      .sc-freq {
+        font-weight: 600;
+        color: var(--dark);
+      }
+
+      .sc-acts {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.4rem;
+      }
+
+      .sc-acts .btn-sm {
+        padding: 0.35rem 0.8rem;
+        font-size: 0.8rem;
+      }
+
+      .sc-empty {
+        padding: 0.75rem 0.25rem;
+        font-size: 0.88rem;
+        color: #5d6d7e;
+        line-height: 1.6;
+      }
+
+      .sc-suggest {
+        margin-top: 0.6rem;
+      }
+
+      .sc-link {
+        border: none;
+        background: none;
+        color: var(--secondary);
+        font: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+        cursor: pointer;
+        padding: 0 0.2rem;
+      }
+
+      @media (max-width: 700px) {
+        .sc-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .sc-item {
+          flex-wrap: wrap;
+        }
+        .sc-acts {
+          width: 100%;
+          justify-content: flex-start;
+        }
+        .schedules {
+          padding: 1rem;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .sc-grid {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
   </head>
 
@@ -1240,6 +1485,7 @@
         tabindex="-1"
       >
         🏠 Home
+        <span class="tab-count" id="homeDueCount" title="Schedules due" hidden></span>
       </button>
       <button
         type="button"
@@ -1341,6 +1587,9 @@
             </button>
           </div>
         </div>
+
+          <!-- Recurring and one-time office work (common/schedules.js) -->
+          <section class="schedules" id="schedules" aria-labelledby="scTitle"></section>
 
           <section class="home-start" aria-labelledby="startTitle">
             <h2 id="startTitle">Start a draft</h2>
@@ -1872,14 +2121,14 @@
               hidden
             >
               <p class="pf-note">
-                Drafts, templates and phrases are kept in this browser. Back them up
+                Drafts, templates, phrases and schedules are kept in this browser. Back them up
                 now and then, and before clearing browser data or moving to another
                 computer. Restore adds the drafts and templates from a backup file
                 (newer copies win; nothing is duplicated).
               </p>
               <div class="backup-actions">
                 <button type="button" class="btn-sm btn-sample" onclick="backupDrafts()">
-                  Back up drafts &amp; templates
+                  Back up everything
                 </button>
                 <button
                   type="button"
@@ -2472,6 +2721,7 @@
         document.body.classList.toggle("app-tab", !!APP_TABS[id]);
         if (APP_TABS[id]) ensureAppFrame(id, opts);
         if (id === "home") {
+          OfficeSchedules.render();
           renderRecentDrafts();
           renderCardTemplates();
         }
@@ -3055,10 +3305,10 @@
       function backupDrafts() {
         OfficeDrafts.exportAll().then(
           function (c) {
-            var any = c.drafts || c.templates || c.phrases;
+            var any = c.drafts || c.templates || c.phrases || c.schedules;
             setBackupNote(
               any
-                ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.phrases ? " and " + c.phrases + " phrase(s)" : "") + " to a file."
+                ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.phrases ? ", " + c.phrases + " phrase(s)" : "") + (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + " to a file."
                 : "There are no drafts to back up yet.",
               any ? "ok" : "error",
             );
@@ -3081,7 +3331,8 @@
                 "Restored: " + c.added + " new, " + c.updated + " updated" +
                   (c.skipped ? ", " + c.skipped + " already up to date" : "") +
                   (c.templates ? ", " + c.templates + " template(s)" : "") +
-                  (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") + ".",
+                  (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") +
+                  (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
                 "ok",
               );
             }, 50);
@@ -3156,6 +3407,17 @@
       });
       document.addEventListener("officetemplates:changed", renderCardTemplates);
       idxInitHeaderSettings();
+      OfficeSchedules.mount(document.getElementById("schedules"), {
+        openTemplate: function (tpl) {
+          showTab(TAB_FOR_APP[tpl.app] || "letter", { template: tpl.id });
+        },
+        onCount: function (n) {
+          var el = document.getElementById("homeDueCount");
+          el.textContent = n;
+          el.hidden = !n;
+          el.title = n + " schedule(s) due or overdue";
+        },
+      });
       (function initTabs() {
         var stored = readStoredProfile("office");
         var tab = tabFromHash() || (stored ? "home" : "settings");
