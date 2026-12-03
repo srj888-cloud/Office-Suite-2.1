@@ -218,6 +218,119 @@
     margin: 0 0 14px;
   }
 
+  /* ── the preview bar: Copy for eOffice (common/app-bar.js) ── */
+  .preview-panel {
+    position: relative;
+  }
+
+  .ab-preview-bar {
+    justify-content: space-between;
+    padding: 8px 10px 8px 16px;
+  }
+
+  .ab-pacts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ab-copy-group {
+    display: inline-flex;
+  }
+
+  .ab-copy {
+    border: none;
+    background: var(--app-accent);
+    color: white;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .ab-copy:hover,
+  .ab-copy:focus-visible {
+    filter: brightness(1.1);
+  }
+
+  .ab-copy-group .ab-copy:first-child {
+    border-radius: 6px 0 0 6px;
+  }
+
+  .ab-copy-more {
+    border-radius: 0 6px 6px 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 6px 9px;
+  }
+
+  .ab-pop-right {
+    left: auto;
+    right: 10px;
+    width: 300px;
+    max-width: calc(100% - 20px);
+  }
+
+  .ab-pop-title {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .ab-copy-opts {
+    border: none !important;
+    background: none !important;
+    padding: 0 !important;
+    font-size: 0.85rem !important;
+  }
+
+  .ab-pop .ab-download {
+    width: 100%;
+    margin: 12px 0 0 !important;
+    padding: 9px !important;
+    font-size: 0.9rem !important;
+  }
+
+  /* the form's copy block is replaced by the preview bar */
+  .ab-when-hidden {
+    display: none !important;
+  }
+
+  html.preview-hidden .ab-when-hidden {
+    display: inline-flex !important;
+  }
+
+  html.preview-hidden .ab-copy.ab-when-hidden {
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+  }
+
+  html.preview-hidden .container {
+    grid-template-columns: 1fr;
+  }
+
+  /* form above the preview (narrower windows): Copy stays in sight too */
+  @media (max-width: 1200px) {
+    .ab-copy.ab-when-hidden {
+      display: inline-flex !important;
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+    }
+  }
+
+  html.preview-hidden .preview-panel {
+    display: none;
+  }
+
+  html.preview-hidden .form-panel {
+    border-right: none;
+  }
+
   /* ── the form ── */
   .form-panel .panel-body {
     padding: 20px 22px 28px;

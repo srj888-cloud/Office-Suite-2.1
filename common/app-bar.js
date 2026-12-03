@@ -181,9 +181,163 @@
     });
   }
 
+  /* ── Copy for eOffice at the top of the preview ──
+     The preview bar gets the main action:
+       Letter Preview              [Hide ⟩] [📋 Copy for eOffice] [▾]
+     "▾" opens the "include sections" ticks and Download Draft, moved from
+     the bottom of the form (that block goes away). Alt+C copies from
+     anywhere in the app (Ctrl+Shift+C belongs to the browser).
+     "Hide ⟩" gives the form the full width; the form bar then shows
+     "📋 Copy for eOffice" and "⟨ Preview" (remembered in this browser). */
+  var HIDE_KEY = "os21_preview_hidden";
+  var origCopy = null;
+  var copyPop = null;
+  var moreBtn = null;
+
+  function copyNow() {
+    if (origCopy) origCopy.click(); // each app's own copy, unchanged
+  }
+
+  function setCopyPop(open) {
+    if (!copyPop) return;
+    var pp = el("previewPanel");
+    var ph = pp.querySelector(".panel-header");
+    if (open) copyPop.style.top = ph.offsetTop + ph.offsetHeight + 6 + "px";
+    copyPop.hidden = !open;
+    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function setPreviewHidden(hidden) {
+    document.documentElement.classList.toggle("preview-hidden", hidden);
+    try {
+      if (hidden) localStorage.setItem(HIDE_KEY, "1");
+      else localStorage.removeItem(HIDE_KEY);
+    } catch (e) {}
+    if (hidden) setCopyPop(false);
+  }
+
+  function copyButton(cls) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "ab-copy " + (cls || "");
+    b.textContent = "📋 Copy for eOffice";
+    b.title = "Copy the draft, ready to paste in eOffice (Alt+C)";
+    b.addEventListener("click", copyNow);
+    return b;
+  }
+
+  function buildPreview() {
+    var pp = el("previewPanel");
+    var opts = el("copyOptionsPanel");
+    if (!pp || !opts || pp.querySelector(".ab-pacts")) return;
+    var ph = pp.querySelector(".panel-header");
+    var block = opts.parentNode;
+    var kids = Array.prototype.slice.call(block.children);
+    origCopy = kids.filter(function (b) {
+      return b.tagName === "BUTTON" && /Copy Draft/.test(b.textContent);
+    })[0];
+    var download = kids.filter(function (b) {
+      return b.tagName === "BUTTON" && /Download Draft/.test(b.textContent);
+    })[0];
+    if (!ph || !origCopy) return;
+
+    // the preview bar: its title on the left, the actions on the right
+    var title = document.createElement("span");
+    title.className = "ab-ptitle";
+    title.textContent = ph.textContent.trim();
+    ph.textContent = "";
+    ph.classList.add("ab-preview-bar");
+    ph.appendChild(title);
+    var acts = document.createElement("div");
+    acts.className = "ab-pacts";
+    var hideBtn = barButton("Hide ⟩", "Hide the preview: the form gets the full width");
+    hideBtn.addEventListener("click", function () {
+      setPreviewHidden(true);
+    });
+    moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "ab-copy ab-copy-more";
+    moreBtn.textContent = "▾";
+    moreBtn.title = "What to include in the copy, and Download Draft";
+    moreBtn.setAttribute("aria-label", "Copy options and Download Draft");
+    moreBtn.setAttribute("aria-haspopup", "true");
+    moreBtn.setAttribute("aria-expanded", "false");
+    moreBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setCopyPop(copyPop.hidden);
+    });
+    acts.appendChild(hideBtn);
+    var group = document.createElement("span");
+    group.className = "ab-copy-group";
+    group.appendChild(copyButton());
+    group.appendChild(moreBtn);
+    acts.appendChild(group);
+    ph.appendChild(acts);
+
+    // the menu: section ticks (always open here) and Download Draft
+    copyPop = document.createElement("div");
+    copyPop.className = "ab-pop ab-pop-right";
+    copyPop.hidden = true;
+    copyPop.setAttribute("role", "dialog");
+    copyPop.setAttribute("aria-label", "Copy options");
+    var head = document.createElement("strong");
+    head.className = "ab-pop-title";
+    head.textContent = "Include in the copy";
+    copyPop.appendChild(head);
+    var optsHead = opts.firstElementChild;
+    if (optsHead && optsHead.id !== "body-copyOptions") optsHead.classList.add("ab-hide");
+    var optsBody = el("body-copyOptions");
+    if (optsBody) optsBody.style.display = "block";
+    opts.classList.add("ab-copy-opts");
+    copyPop.appendChild(opts);
+    if (download) {
+      download.classList.add("ab-download");
+      copyPop.appendChild(download);
+    }
+    pp.insertBefore(copyPop, ph.nextSibling);
+    origCopy.classList.add("ab-hide");
+    block.classList.add("ab-hide");
+
+    // with the preview hidden, the form bar offers Copy and Preview
+    if (header) {
+      var show = barButton("⟨ Preview", "Show the preview again");
+      show.classList.add("ab-when-hidden");
+      show.addEventListener("click", function () {
+        setPreviewHidden(false);
+      });
+      var formCopy = copyButton("ab-when-hidden");
+      var bar = header.querySelector(".ab-left");
+      if (bar) {
+        bar.appendChild(formCopy);
+        bar.appendChild(show);
+      }
+    }
+    try {
+      if (localStorage.getItem(HIDE_KEY)) setPreviewHidden(true);
+    } catch (e) {}
+
+    document.addEventListener("click", function (e) {
+      if (!copyPop.hidden && !copyPop.contains(e.target) && !moreBtn.contains(e.target)) setCopyPop(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !copyPop.hidden) {
+        setCopyPop(false);
+        moreBtn.focus();
+      }
+      // Alt+C: Copy for eOffice (e.code: works with Malayalam keyboards too)
+      if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && e.code === "KeyC") {
+        e.preventDefault();
+        copyNow();
+      }
+    });
+  }
+
   // after the drafts bar (common/drafts.js) is in place
   window.addEventListener("load", function () {
-    setTimeout(build, 0);
+    setTimeout(function () {
+      build();
+      buildPreview();
+    }, 0);
   });
   // the template bar and its placeholder line come when the drafts are ready
   document.addEventListener("officedrafts:ready", function () {
