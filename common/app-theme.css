@@ -1,0 +1,202 @@
+/* e-Office Suite 2.1 - one look for the Letter, Proceedings and Circular apps,
+   matching the suite (light grey page, dark navy bars, white work areas).
+
+   Loaded LAST in each app, after the app's own <style>, so these rules win
+   over the older per-app ones without touching them. Screen only: printing
+   keeps each app's own print rules, and the eOffice copy uses inline
+   styles, so neither changes.
+
+   Each app's own colour (--secondary: blue Letter, green Proceedings,
+   purple Circular; red for RTI replies) is kept as an accent only. */
+
+@media screen {
+  :root {
+    --app-accent: var(--secondary);
+    --suite-bg: #ecf0f1;
+    --suite-bar: #34495e;
+    --suite-line: #d5dde3;
+    --field-line: #ccd6dd;
+  }
+
+  html.rti-mode {
+    --app-accent: #c0392b;
+  }
+
+  /* ── page: the two panels side by side, edge to edge ── */
+  body {
+    background: var(--suite-bg);
+    padding: 0;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: none;
+    margin: 0;
+    gap: 0;
+    height: 100vh;
+    align-items: stretch;
+  }
+
+  .panel {
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .panel:hover {
+    transform: none;
+  }
+
+  .form-panel,
+  .preview-panel {
+    height: 100vh;
+    max-height: none;
+    resize: none;
+  }
+
+  .form-panel {
+    border-right: 1px solid var(--suite-line);
+  }
+
+  /* the drag bars were for resizing floating panels */
+  .resize-handle {
+    display: none;
+  }
+
+  /* ── title bars: dark navy like the suite, with the app's colour on top ── */
+  .panel-header {
+    background: var(--suite-bar);
+    border-top: 3px solid var(--app-accent);
+    padding: 10px 16px;
+    min-height: 50px;
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-header::before,
+  .preview-panel .panel-header::before {
+    content: none;
+  }
+
+  /* ── the form ── */
+  .form-panel .panel-body {
+    padding: 20px 22px 28px;
+    background: white;
+  }
+
+  .form-panel .panel-body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),
+  .form-panel .panel-body textarea,
+  .form-panel .panel-body select {
+    border: 1px solid var(--field-line);
+    border-radius: 8px;
+    padding: 9px 11px;
+    background: white;
+  }
+
+  .form-panel .panel-body input:focus,
+  .form-panel .panel-body textarea:focus,
+  .form-panel .panel-body select:focus {
+    border-color: var(--app-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 15%, transparent);
+    outline: none;
+  }
+
+  .form-group label {
+    font-size: 0.9rem;
+    color: var(--primary);
+  }
+
+  /* language switch: a small two-part button */
+  .lang-switch {
+    border: 1px solid var(--field-line);
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+
+  .lang-btn {
+    padding: 7px 14px;
+    font-size: 0.9rem;
+  }
+
+  .lang-btn.lang-active {
+    background: var(--suite-bar);
+    color: white;
+  }
+
+  .merge-section {
+    background: #f7f9fa;
+    border: 1px solid #e3e9ed;
+  }
+
+  .merge-section > .merge-label {
+    color: var(--primary);
+  }
+
+  /* buttons: flat colours, no jumping on hover */
+  .btn {
+    border-radius: 8px;
+  }
+
+  .btn:hover {
+    transform: none;
+    filter: brightness(0.95);
+  }
+
+  .btn-success {
+    background: var(--success);
+  }
+
+  .btn-danger {
+    background: var(--danger);
+  }
+
+  .btn-import {
+    background: var(--secondary);
+  }
+
+  .btn-export {
+    background: #5d6d7e;
+  }
+
+  /* ── the preview: a grey desk with the A4 page on it ── */
+  .zoom-controls {
+    background: white;
+    border-bottom: 1px solid var(--suite-line);
+    padding: 6px 12px;
+  }
+
+  .zoom-btn {
+    border-color: var(--field-line);
+    border-radius: 6px;
+  }
+
+  .letter-preview,
+  .preview-document {
+    background: #dfe4e8;
+    padding: 18px 10px;
+  }
+
+  .page-container {
+    border-radius: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 6px 18px rgba(0, 0, 0, 0.08);
+  }
+
+  /* ── narrower windows: form above the preview, the page scrolls ── */
+  @media (max-width: 1200px) {
+    .container {
+      height: auto;
+    }
+    .form-panel,
+    .preview-panel {
+      height: auto;
+      max-height: 100vh;
+    }
+    .form-panel {
+      border-right: none;
+      border-bottom: 1px solid var(--suite-line);
+    }
+  }
+}

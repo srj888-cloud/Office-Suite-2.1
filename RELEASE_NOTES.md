@@ -8,6 +8,10 @@
 - **RTI** has its own tab: it opens Letter with the RTI profile and the Appellate Authority section. Without an RTI profile it shows a button to fill one in.
 - **Settings** is a tab, with a new **Backup** sub-tab for backing up and restoring drafts and templates. Saving the profile reloads the open apps with the new details (each saves its draft first).
 
+## New: one look for all the apps
+
+- Letter, Proceedings, Circular and RTI now match the suite: a light page, dark navy title bars, and the form and preview side by side, edge to edge, with no purple background. Each app keeps its colour as a thin line on top of its bars (blue, green, purple; red for RTI replies). The preview shows the A4 page on a grey desk. Printing and the eOffice copy are unchanged.
+
 ## New: notes for drafts
 
 - **📝 Notes** tab: a short note on each draft for the officers, to paste in the eOffice note sheet. Each draft has its own note (not numbered); it is saved as you type.
