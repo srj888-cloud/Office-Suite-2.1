@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Circular/Notice</title>
-    <link rel="stylesheet" href="common/office.css?v=20261207" />
+    <link rel="stylesheet" href="common/office.css?v=20261208" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -938,13 +938,13 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261207" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261208" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/office-core.js?v=20261207"></script>
-    <script src="common/drafts.js?v=20261207"></script>
-    <script src="common/phrases.js?v=20261207"></script>
-    <script src="common/templates.js?v=20261207"></script>
-    <script src="common/app-bar.js?v=20261207"></script>
+    <script src="common/office-core.js?v=20261208"></script>
+    <script src="common/drafts.js?v=20261208"></script>
+    <script src="common/phrases.js?v=20261208"></script>
+    <script src="common/templates.js?v=20261208"></script>
+    <script src="common/app-bar.js?v=20261208"></script>
   </head>
 
   <body>
@@ -1107,7 +1107,6 @@
               id="refNumber"
               value=""
               oninput="updatePreview()"
-              placeholder="Enter reference number"
             />
           </div>
 
@@ -1119,7 +1118,6 @@
               id="noticeTitle"
               oninput="updatePreview()"
               style="text-decoration: underline"
-              placeholder="Enter title (e.g., Notice, Circular, Important Note)"
             />
           </div>
 
@@ -1134,7 +1132,6 @@
                 autoExpand(this);
                 updatePreview();
               "
-              placeholder="Enter subject (leave blank if not needed)"
             ></textarea>
           </div>
 
@@ -1151,7 +1148,6 @@
                     autoExpand(this);
                     updatePreview();
                   "
-                  placeholder="Enter reference"
                 ></textarea>
                 <button
                   type="button"
@@ -1274,7 +1270,6 @@
               id="letterBody"
               style="min-height: 200px"
               oninput="updatePreview()"
-              placeholder="Enter notice/circular body content"
             ></textarea>
             <div
               style="
@@ -1343,7 +1338,6 @@
                     class="to-input"
                     rows="2"
                     style="resize: none; overflow: hidden; min-height: 40px;"
-                    placeholder="Enter recipient..."
                     oninput="autoExpand(this); updatePreview();"
                   ></textarea>
                 </div>
@@ -2462,7 +2456,7 @@
                                 <select class="address-dropdown" onchange="loadAddress(this, 'to')">
                                     <option value="">Select saved address...</option>
                                 </select>
-                                <textarea class="address-textarea" onchange="updatePreview()" placeholder="Enter recipient address"></textarea>
+                                <textarea class="address-textarea" onchange="updatePreview()"></textarea>
                             </div>
                             <button type="button" class="btn btn-danger btn-small" onclick="removeField(this, '${containerId}')">×</button>
                         </div>
@@ -2475,7 +2469,7 @@
                                 <select class="copy-dropdown" onchange="loadAddress(this, 'copy')" style="height: 36px; padding: 0 4px; font-size: 12px;">
                                     <option value="">Select saved copy address...</option>
                                 </select>
-                                <textarea class="copy-input" rows="2" style="resize: none; overflow: hidden; min-height: 40px;" oninput="autoExpand(this); updatePreview();" placeholder="Enter copy recipient"></textarea>
+                                <textarea class="copy-input" rows="2" style="resize: none; overflow: hidden; min-height: 40px;" oninput="autoExpand(this); updatePreview();"></textarea>
                             </div>
                             <button type="button" class="icon-btn" title="Remove" onclick="removeField(this, '${containerId}')" style="font-size: 18px; color: #e74c3c; font-weight: 700;">×</button>
                         </div>
@@ -2484,7 +2478,7 @@
           case "ref":
             template = `
                         <div class="dynamic-item">
-                            <textarea class="reference-input" rows="1" style="resize:none;overflow:hidden;min-height:36px;" oninput="autoExpand(this);updatePreview()" placeholder="Enter reference"></textarea>
+                            <textarea class="reference-input" rows="1" style="resize:none;overflow:hidden;min-height:36px;" oninput="autoExpand(this);updatePreview()"></textarea>
                             <button type="button" class="icon-btn" title="Remove" onclick="removeField(this, '${containerId}')" style="font-size: 18px; color: #e74c3c; font-weight: 700;">×</button>
                         </div>
                     `;
@@ -2531,7 +2525,7 @@
                     <select class="address-dropdown" onchange="loadAddress(this, 'address')" style="height: 36px; padding: 0 4px; font-size: 12px;">
                         <option value="">Select saved address...</option>
                     </select>
-                    <textarea id="to-text-${toCount}" class="to-input" rows="2" style="resize: none; overflow: hidden; min-height: 40px;" placeholder="Enter recipient..." oninput="autoExpand(this); updatePreview();"></textarea>
+                    <textarea id="to-text-${toCount}" class="to-input" rows="2" style="resize: none; overflow: hidden; min-height: 40px;" oninput="autoExpand(this); updatePreview();"></textarea>
                 </div>
                 <button type="button" class="icon-btn" title="Remove" onclick="removeTo(${toCount})" style="font-size: 18px; color: #e74c3c; font-weight: 700;">×</button>
             `;

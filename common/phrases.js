@@ -1046,5 +1046,6 @@ var OfficePhrases = (function () {
     chilluStyle: chilluStyle,
     noteChilluStyle: noteChilluStyle,
     matchChillu: matchChillu,
+    toNewChillu: toNewChillu,
   };
 })();

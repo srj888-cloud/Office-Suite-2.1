@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Letter</title>
-    <link rel="stylesheet" href="common/office.css?v=20261207" />
+    <link rel="stylesheet" href="common/office.css?v=20261208" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -842,17 +842,17 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261207" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261208" />
     <script>
       // RTI replies (opened from the RTI tab) get the RTI colour
       if (/[?&]mode=rti(&|$)/.test(location.search)) document.documentElement.classList.add("rti-mode");
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/office-core.js?v=20261207"></script>
-    <script src="common/drafts.js?v=20261207"></script>
-    <script src="common/phrases.js?v=20261207"></script>
-    <script src="common/templates.js?v=20261207"></script>
-    <script src="common/app-bar.js?v=20261207"></script>
+    <script src="common/office-core.js?v=20261208"></script>
+    <script src="common/drafts.js?v=20261208"></script>
+    <script src="common/phrases.js?v=20261208"></script>
+    <script src="common/templates.js?v=20261208"></script>
+    <script src="common/app-bar.js?v=20261208"></script>
   </head>
 
   <body>
@@ -1084,7 +1084,6 @@
                 autoExpand(this);
                 updatePreview();
               "
-              placeholder="Enter subject"
             ></textarea>
           </div>
 
@@ -1100,7 +1099,6 @@
                     autoExpand(this);
                     updatePreview();
                   "
-                  placeholder="Enter reference"
                 ></textarea>
                 <button
                   type="button"
@@ -1263,7 +1261,6 @@
                     type="text"
                     class="enclosure-input"
                     oninput="updatePreview()"
-                    placeholder="Enter enclosure..."
                   />
                 </div>
                 <button
@@ -1379,10 +1376,21 @@
                 </label>
               </div>
             </div>
+            <label for="appealIntroText" style="font-size: 0.85rem; font-weight: 400; margin-bottom: 4px;"
+              >Paragraph before it (empty = none):</label
+            >
+            <textarea
+              id="appealIntroText"
+              oninput="autoExpand(this); updatePreview()"
+              rows="2"
+              style="min-height: 52px; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; margin-bottom: 8px;"
+            ></textarea>
+            <label for="appellateAuthorityText" style="font-size: 0.85rem; font-weight: 400; margin-bottom: 4px;"
+              >Address of the Appellate Authority:</label
+            >
             <textarea
               id="appellateAuthorityText"
               oninput="autoExpand(this); updatePreview()"
-              placeholder="Save the Appellate Authority in the RTI tab of Office Profile on the home page, or type it here..."
               style="min-height: 80px; width: 100%; box-sizing: border-box; resize: none; overflow: hidden;"
             ></textarea>
             <div style="font-size: 11px; color: #888; margin-top: 4px;">
@@ -1895,6 +1903,8 @@
           enclosure: "ഉള്ളടക്കം",
           principal: "",
           appellateAuthority: "അപ്പീൽ അധികാരിയുടെ വിലാസം",
+          appealIntro:
+            "ഈ മറുപടിയിൽ തൃപ്തനല്ലെങ്കിൽ 30 ദിവസത്തിനകം താഴെ പറയുന്ന അപ്പീൽ അധികാരിക്ക് അപ്പീൽ സമർപ്പിക്കാവുന്നതാണ്.",
         },
         en: {
           font: "'Times New Roman', Times, serif",
@@ -1910,6 +1920,8 @@
           enclosure: "Enclosure",
           principal: "",
           appellateAuthority: "Address of Appellate Authority",
+          appealIntro:
+            "If you are not satisfied with this reply, you may file an appeal before the Appellate Authority given below within 30 days.",
         },
       };
 
@@ -1925,6 +1937,7 @@
           labels[lang].font;
         loadOfficeProfile();
         fillAppellateFromProfile();
+        fillAppealIntro(false);
         updatePreview();
       }
 
@@ -2149,6 +2162,7 @@
         if (isRtiMode()) {
           applyAppellatePositionPreference();
           fillAppellateFromProfile();
+          fillAppealIntro(!document.getElementById("appealIntroText").value);
         }
         updateDropdowns();
         updatePreview();
@@ -2499,6 +2513,10 @@
       function applyAppellateAuthorityData(aa) {
         aa = aa || {};
         document.getElementById("appellateAuthorityText").value = aa.text || "";
+        // a saved paragraph (even an empty one) is kept; older drafts get the default
+        document.getElementById("appealIntroText").value =
+          typeof aa.intro === "string" ? aa.intro : "";
+        fillAppealIntro(typeof aa.intro !== "string");
         if (aa.position) {
           setAppellatePosition(
             aa.position === "afterClosing" ? "afterClosing" : "afterBody",
@@ -2507,6 +2525,39 @@
           applyAppellatePositionPreference();
         }
         fillAppellateFromProfile();
+      }
+
+      /* The paragraph printed just above the Appellate Authority. It starts
+         with the default sentence in the letter's language (and chillu
+         spelling); switching the language swaps it while it is still a
+         default. Emptied by the user, it stays empty: no paragraph. */
+      function defaultAppealIntro(lang) {
+        var text = labels[lang || currentLang].appealIntro;
+        var P = window.OfficePhrases;
+        if (P && P.matchChillu) {
+          text = P.matchChillu(text, document.getElementById("letterBody").value);
+        }
+        return text;
+      }
+
+      function isDefaultAppealIntro(text) {
+        var P = window.OfficePhrases;
+        var norm = function (s) {
+          return P && P.toNewChillu ? P.toNewChillu(s) : s;
+        };
+        return (
+          norm(text) === norm(labels.ml.appealIntro) ||
+          text === labels.en.appealIntro
+        );
+      }
+
+      function fillAppealIntro(force) {
+        if (!isRtiMode()) return;
+        var el = document.getElementById("appealIntroText");
+        if (force || isDefaultAppealIntro(el.value.trim())) {
+          el.value = defaultAppealIntro();
+        }
+        autoExpand(el);
       }
 
       function saveAppellatePositionPreference(value) {
@@ -2519,7 +2570,13 @@
           'input[name="appellateAuthorityPosition"]:checked',
         );
         var position = posEl ? posEl.value : "afterBody";
-        return { enabled: isRtiMode() && !!text, text: text, position: position };
+        var intro = document.getElementById("appealIntroText").value.trim();
+        return {
+          enabled: isRtiMode() && !!text,
+          text: text,
+          intro: intro,
+          position: position,
+        };
       }
 
       // True when opened from index.html with the RTI profile chosen.
@@ -2542,6 +2599,13 @@
           "px 0; padding: 0; font-size: " +
           fontSize +
           'pt;">' +
+          (aa.intro
+            ? '<p style="margin: 0 0 10px 0; padding: 0; font-size: ' +
+              fontSize +
+              'pt; line-height: 1.5; text-align: justify;">' +
+              escapeHtml(aa.intro).replace(/\n/g, "<br>") +
+              "</p>"
+            : "") +
           '<div style="font-size: ' +
           fontSize +
           'pt; font-weight: bold; text-decoration: underline; margin: 0; padding: 0;">' +
@@ -2560,6 +2624,7 @@
         var aa = getAppellateAuthorityData();
         if (!isRtiMode() || !aa.enabled || !aa.text) return "";
         return (
+          (aa.intro ? aa.intro + "\n\n" : "") +
           L.appellateAuthority +
           ":\n" +
           aa.text
@@ -2966,12 +3031,12 @@
             '\')" style="font-size: 18px; color: #e74c3c; font-weight: 700;">×</button></div>';
         } else if (type === "enclosure") {
           template =
-            '<div class="dynamic-item"><div class="dynamic-item-content"><input type="text" class="enclosure-input" oninput="updatePreview()" placeholder="Enter enclosure..."></div><button type="button" class="icon-btn" title="Remove" onclick="removeField(this, \'' +
+            '<div class="dynamic-item"><div class="dynamic-item-content"><input type="text" class="enclosure-input" oninput="updatePreview()"></div><button type="button" class="icon-btn" title="Remove" onclick="removeField(this, \'' +
             containerId +
             '\')" style="font-size: 18px; color: #e74c3c; font-weight: 700;">×</button></div>';
         } else {
           template =
-            '<div class="dynamic-item"><textarea class="reference-input" rows="1" style="resize:none;overflow:hidden;min-height:36px;" oninput="autoExpand(this);updatePreview()" placeholder="Enter reference"></textarea><button type="button" class="icon-btn" title="Remove" onclick="removeField(this, \'' +
+            '<div class="dynamic-item"><textarea class="reference-input" rows="1" style="resize:none;overflow:hidden;min-height:36px;" oninput="autoExpand(this);updatePreview()"></textarea><button type="button" class="icon-btn" title="Remove" onclick="removeField(this, \'' +
             containerId +
             '\')" style="font-size: 18px; color: #e74c3c; font-weight: 700;">×</button></div>';
         }
