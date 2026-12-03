@@ -369,6 +369,40 @@ var OfficeDrafts = (function () {
     if (n) localStorage.setItem(NOTES_KEY, JSON.stringify(have));
     return n;
   }
+  // Files (Files tab, common/files.js): [{ key, fileNo, description, status, ... }]
+  var FILES_KEY = "os21_files";
+  function readFiles() {
+    try {
+      var l = JSON.parse(localStorage.getItem(FILES_KEY) || "[]");
+      return Array.isArray(l) ? l : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  // the newer copy of a file wins
+  function mergeFiles(incoming) {
+    var have = readFiles();
+    var n = 0;
+    incoming.forEach(function (f) {
+      if (!f || typeof f.key !== "string" || !f.key) return;
+      for (var i = 0; i < have.length; i++) {
+        if (have[i].key === f.key) {
+          if ((f.updated || 0) > (have[i].updated || 0)) {
+            have[i] = f;
+            n++;
+          }
+          return;
+        }
+      }
+      have.push(f);
+      n++;
+    });
+    if (n) {
+      localStorage.setItem(FILES_KEY, JSON.stringify(have));
+      document.dispatchEvent(new CustomEvent("officefiles:changed"));
+    }
+    return n;
+  }
   function readSchedules() {
     try {
       var l = JSON.parse(localStorage.getItem(SCHED_KEY) || "[]");
@@ -408,12 +442,13 @@ var OfficeDrafts = (function () {
       var drafts = both[0];
       var templates = both[1];
       var schedules = readSchedules();
+      var files = readFiles();
       var notes = readNotes();
       var noteCount = Object.keys(notes).length;
       var noteWords = localStorage.getItem(NOTE_WORDS_KEY);
       var hasPhrases = window.OfficePhrases && OfficePhrases.isCustom();
-      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length && !noteCount && noteWords == null) {
-        return { drafts: 0, templates: 0, phrases: 0, schedules: 0, notes: 0 };
+      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length && !files.length && !noteCount && noteWords == null) {
+        return { drafts: 0, templates: 0, phrases: 0, schedules: 0, notes: 0, files: 0 };
       }
       var out = {
         type: "office-suite-drafts",
@@ -423,6 +458,7 @@ var OfficeDrafts = (function () {
         templates: templates,
       };
       if (schedules.length) out.schedules = schedules;
+      if (files.length) out.files = files;
       if (noteCount) out.notes = notes;
       if (noteWords != null) out.noteWords = noteWords;
       // the phrase list travels with the drafts (only when it was changed)
@@ -447,6 +483,7 @@ var OfficeDrafts = (function () {
         phrases: out.phrases ? out.phrases.length : 0,
         schedules: schedules.length,
         notes: noteCount,
+        files: files.length,
       };
     });
   }
@@ -468,7 +505,12 @@ var OfficeDrafts = (function () {
           reject(new Error("This is not an Office Suite drafts backup file."));
           return;
         }
-        var counts = { added: 0, updated: 0, skipped: 0, phrases: 0, templates: 0, schedules: 0, notes: 0 };
+        var counts = { added: 0, updated: 0, skipped: 0, phrases: 0, templates: 0, schedules: 0, notes: 0, files: 0 };
+        if (Array.isArray(json.files)) {
+          try {
+            counts.files = mergeFiles(json.files);
+          } catch (e) {}
+        }
         if (json.notes && typeof json.notes === "object") {
           try {
             counts.notes = mergeNotes(json.notes);
@@ -791,7 +833,7 @@ var OfficeDrafts = (function () {
       .then(exportAll)
       .then(
         function (c) {
-          if (!c.drafts && !c.templates && !c.phrases && !c.schedules && !c.notes) {
+          if (!c.drafts && !c.templates && !c.phrases && !c.schedules && !c.notes && !c.files) {
             showToast("There is nothing to back up yet.", "error");
             return;
           }
@@ -800,7 +842,8 @@ var OfficeDrafts = (function () {
               (c.templates ? ", " + c.templates + " template(s)" : "") +
               (c.phrases ? ", " + c.phrases + " phrase(s)" : "") +
               (c.notes ? ", " + c.notes + " note(s)" : "") +
-              (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
+              (c.schedules ? ", " + c.schedules + " schedule(s)" : "") +
+              (c.files ? ", " + c.files + " file description(s)" : "") + ".",
           );
         },
         function (err) {
@@ -821,7 +864,8 @@ var OfficeDrafts = (function () {
             (c.templates ? ", " + c.templates + " template(s)" : "") +
             (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") +
             (c.notes ? ", " + c.notes + " note(s)" : "") +
-            (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
+            (c.schedules ? ", " + c.schedules + " schedule(s)" : "") +
+              (c.files ? ", " + c.files + " file description(s)" : "") + ".",
         );
         if (document.getElementById("draftRestoreInput")) showWindow();
       },

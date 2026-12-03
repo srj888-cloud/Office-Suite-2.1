@@ -2,9 +2,10 @@
 
 ## New: tabs
 
-- The home page is now a row of tabs: **Home, Letter, Proceedings, Circular, RTI, Notes, Drafts, Quick Guide, Settings**. Each app opens inside its tab and stays open, so you can switch between a letter and a proceedings without losing anything. The address remembers the tab (`#letter`), so reload or a bookmark opens the same tab.
+- The home page is now a row of tabs: **Home, Letter, Proceedings, Circular, RTI, Notes, Drafts, Files, Quick Guide, Settings**. Each app opens inside its tab and stays open, so you can switch between a letter and a proceedings without losing anything. The address remembers the tab (`#letter`), so reload or a bookmark opens the same tab.
 - **Home** shows the schedules. The office profile is the 🏢 button at the top right (a red dot when it is not set up or has unsaved changes).
 - **📂 Drafts** tab lists every draft, newest first, with a search box (any word in the title or the text, Malayalam or English) and Letter / Proceedings / Circular filters. **Open** takes you to the draft's app tab; 🗑 deletes it.
+- **📁 Files** tab groups the drafts by their **File No.** (`GCUDM/100/2026-A1`); spaces, capitals and leading zeros don't matter, and text after the number is ignored. Each file has a **description** and an **Open / Closed** status. Filter by Open / Closed and by section (A1, A2…), and search by file number, description or draft title. **+ New file** starts a file before any draft exists. Deleting a draft never deletes a file; file descriptions are in the backup file.
 - **RTI** has its own tab: it opens Letter with the RTI profile and the Appellate Authority section. Without an RTI profile it shows a button to fill one in.
 - **Settings** is a tab, with a new **Backup** sub-tab for backing up and restoring drafts and templates. Saving the profile reloads the open apps with the new details (each saves its draft first).
 

@@ -4,10 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261208"></script>
-    <script src="common/phrases.js?v=20261208"></script>
-    <script src="common/schedules.js?v=20261208"></script>
-    <script src="common/notes.js?v=20261208"></script>
+    <script src="common/drafts.js?v=20261209"></script>
+    <script src="common/phrases.js?v=20261209"></script>
+    <script src="common/schedules.js?v=20261209"></script>
+    <script src="common/notes.js?v=20261209"></script>
+    <script src="common/files.js?v=20261209"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1639,6 +1640,224 @@
           padding: 1rem;
         }
       }
+
+      /* ── Files tab ── */
+      .files-page {
+        margin-top: 1.25rem;
+        background: white;
+        border-radius: 15px;
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+      }
+
+      .files-page .sc-tools {
+        flex: 1 1 380px;
+        justify-content: flex-end;
+        align-items: center;
+      }
+
+      .fl-hint {
+        font-size: 0.82rem;
+        color: #7f8c8d;
+        margin: 0.1rem 0 0.8rem;
+      }
+
+      .fl-sep {
+        width: 1px;
+        background: #d5dde3;
+        margin: 0 0.2rem;
+      }
+
+      .fl-form {
+        display: grid;
+        gap: 0.35rem;
+        max-width: 640px;
+      }
+
+      .fl-form label,
+      .fl-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--dark);
+      }
+
+      .fl-form label small {
+        font-weight: 400;
+        color: #7f8c8d;
+      }
+
+      .fl-form input,
+      .fl-form textarea,
+      .fl-desc-input {
+        font: inherit;
+        font-size: 0.95rem;
+        padding: 0.5rem 0.7rem;
+        border: 1px solid #ccd6dd;
+        border-radius: 8px;
+        width: 100%;
+        resize: none;
+        line-height: 1.5;
+      }
+
+      .fl-form .sc-form-actions {
+        align-items: center;
+        margin-top: 0.4rem;
+      }
+
+      .fl-form .rd-note {
+        margin: 0;
+      }
+
+      .fl-list {
+        list-style: none;
+      }
+
+      .fl-row {
+        display: grid;
+        grid-template-columns: minmax(11rem, 14rem) 1fr auto;
+        align-items: center;
+        gap: 0.4rem 1rem;
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: none;
+        border-top: 1px solid #ecf0f1;
+        padding: 0.7rem 0.4rem;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .fl-row:hover,
+      .fl-row:focus-visible {
+        background: #f4f8fb;
+      }
+
+      .fl-no {
+        font-weight: 700;
+        color: var(--primary);
+        font-size: 0.95rem;
+        word-break: break-word;
+      }
+
+      .fl-desc {
+        color: var(--dark);
+        font-size: 0.92rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .fl-muted {
+        color: #95a5a6;
+        font-style: italic;
+      }
+
+      .fl-meta {
+        color: #7f8c8d;
+        font-size: 0.8rem;
+        white-space: nowrap;
+      }
+
+      .fl-closed .fl-no,
+      .fl-closed .fl-desc {
+        color: #95a5a6;
+      }
+
+      .fl-none .fl-no {
+        color: #7f8c8d;
+        font-weight: 600;
+      }
+
+      .fl-back {
+        background: none;
+        border: none;
+        color: var(--secondary);
+        font: inherit;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0.2rem 0;
+        margin-bottom: 0.5rem;
+      }
+
+      .fl-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.9rem;
+      }
+
+      .fl-top h2 {
+        font-size: 1.25rem;
+        color: var(--primary);
+        word-break: break-word;
+      }
+
+      .fl-top-acts {
+        display: flex;
+        gap: 0.5rem;
+        margin-left: auto;
+      }
+
+      .fl-top-acts .btn-sm {
+        padding: 0.35rem 0.9rem;
+        font-size: 0.8rem;
+      }
+
+      .fl-badge {
+        background: #e8f6ee;
+        color: #1e8449;
+        border-radius: 50px;
+        padding: 0.15rem 0.65rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .fl-badge-closed {
+        background: #eef1f3;
+        color: #7f8c8d;
+      }
+
+      .fl-desc-input {
+        display: block;
+        margin-top: 0.3rem;
+        max-width: 760px;
+      }
+
+      #flSaved {
+        min-height: 1.1rem;
+        margin: 0.25rem 0 0.6rem;
+      }
+
+      .fl-h3 {
+        font-size: 1rem;
+        color: var(--primary);
+        margin: 0.4rem 0 0.3rem;
+      }
+
+      .fl-h3 span {
+        color: #7f8c8d;
+        font-weight: 400;
+        font-size: 0.85rem;
+      }
+
+      @media (max-width: 760px) {
+        .fl-row {
+          grid-template-columns: 1fr auto;
+        }
+        .fl-desc {
+          grid-column: 1 / -1;
+          grid-row: 2;
+          white-space: normal;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .files-page {
+          padding: 1rem;
+        }
+      }
     </style>
   </head>
 
@@ -1741,6 +1960,17 @@
       <button
         type="button"
         role="tab"
+        id="tab-files"
+        data-tab="files"
+        aria-controls="panel-files"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        📁 Files
+      </button>
+      <button
+        type="button"
+        role="tab"
         id="tab-guide"
         data-tab="guide"
         aria-controls="panel-guide"
@@ -1807,6 +2037,13 @@
             <ul class="rd-list" id="recentDraftList"></ul>
             <p class="rd-note" id="recentDraftNote" role="status"></p>
           </section>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden>
+        <div class="page-wrap">
+          <!-- Drafts grouped by file number, with a description (common/files.js) -->
+          <section class="files-page" id="files" aria-labelledby="flTitle"></section>
         </div>
       </section>
 
@@ -2842,7 +3079,7 @@
          App tabs show their app in an iframe, loaded the first time the tab
          is opened and kept loaded. The tab is kept in the address (#letter),
          so a reload or bookmark opens the same tab. */
-      var TABS = ["home", "letter", "proceedings", "circular", "rti", "notes", "drafts", "guide", "settings"];
+      var TABS = ["home", "letter", "proceedings", "circular", "rti", "notes", "drafts", "files", "guide", "settings"];
       var APP_TABS = {
         letter: "Letter Generator.html",
         proceedings: "Proceedings.html",
@@ -2919,6 +3156,8 @@
         }
         if (id === "home") OfficeSchedules.render();
         if (id === "drafts") renderRecentDrafts();
+        if (id === "files") OfficeFiles.show(opts && opts.file);
+        else OfficeFiles.flush();
         if (id === "notes") OfficeNotes.show((opts && opts.draft) || draftInLastApp());
         else OfficeNotes.flush();
         if (location.hash !== "#" + id) {
@@ -3587,10 +3826,10 @@
       function backupDrafts() {
         OfficeDrafts.exportAll().then(
           function (c) {
-            var any = c.drafts || c.templates || c.phrases || c.schedules || c.notes;
+            var any = c.drafts || c.templates || c.phrases || c.schedules || c.notes || c.files;
             setBackupNote(
               any
-                ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.notes ? ", " + c.notes + " note(s)" : "") + (c.phrases ? ", " + c.phrases + " phrase(s)" : "") + (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + " to a file."
+                ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.notes ? ", " + c.notes + " note(s)" : "") + (c.phrases ? ", " + c.phrases + " phrase(s)" : "") + (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + (c.files ? ", " + c.files + " file description(s)" : "") + " to a file."
                 : "There are no drafts to back up yet.",
               any ? "ok" : "error",
             );
@@ -3615,7 +3854,8 @@
                   (c.templates ? ", " + c.templates + " template(s)" : "") +
                   (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") +
                   (c.notes ? ", " + c.notes + " note(s)" : "") +
-                  (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + ".",
+                  (c.schedules ? ", " + c.schedules + " schedule(s)" : "") +
+                  (c.files ? ", " + c.files + " file description(s)" : "") + ".",
                 "ok",
               );
             }, 50);
@@ -3656,6 +3896,7 @@
       window.addEventListener("pageshow", function () {
         skipUnloadPrompt = false;
         if (currentTab === "drafts") renderRecentDrafts(); // also when coming back with the Back button
+        if (currentTab === "files") OfficeFiles.show();
       });
       idxInitHeaderSettings();
       OfficeSchedules.mount(document.getElementById("schedules"), {
@@ -3671,6 +3912,12 @@
       });
       OfficeNotes.mount(document.getElementById("notes"), {
         openDraft: openDraftFromHome,
+      });
+      OfficeFiles.mount(document.getElementById("files"), {
+        openDraft: openDraftFromHome,
+        openNote: function (id) {
+          showTab("notes", { draft: id });
+        },
       });
       (function initTabs() {
         var stored = readStoredProfile("office");
