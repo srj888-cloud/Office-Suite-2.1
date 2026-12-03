@@ -81,6 +81,143 @@
     content: none;
   }
 
+  /* ── the compact title bar of the form (common/app-bar.js) ── */
+  .form-panel {
+    position: relative;
+  }
+
+  .has-app-bar .form-panel .panel-header {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 8px 10px;
+  }
+
+  .has-app-bar .draft-bar {
+    gap: 6px;
+  }
+
+  .draft-status:empty {
+    display: none;
+  }
+
+  /* a long status ("New draft from ...") is cut short rather than wrapping the bar */
+  .has-app-bar .draft-status {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #formFsBtn {
+    padding: 2px 4px !important;
+  }
+
+  .ab-title,
+  .ab-hide {
+    display: none !important;
+  }
+
+  .ab-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-right: auto;
+  }
+
+  .panel-header .lang-switch {
+    display: inline-flex;
+    margin: 0;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .panel-header .lang-btn {
+    flex: none;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .panel-header .lang-btn.lang-active {
+    background: white;
+    color: var(--suite-bar);
+  }
+
+  .ab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: transparent;
+    color: white;
+    border-radius: 6px;
+    padding: 4px 9px;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .has-app-bar .draft-btn {
+    padding: 4px 9px;
+  }
+
+  .ab-btn:hover,
+  .ab-btn:focus-visible,
+  .ab-btn[aria-expanded="true"],
+  .ab-btn.ab-on {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .ab-note {
+    font-weight: 400;
+    opacity: 0.85;
+  }
+
+  .ab-note:empty {
+    display: none;
+  }
+
+  .draft-btn {
+    border-color: rgba(255, 255, 255, 0.4);
+    background: transparent;
+  }
+
+  .ab-pop {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    max-width: 620px;
+    z-index: 40;
+    background: white;
+    border: 1px solid var(--suite-line);
+    border-top: 3px solid var(--app-accent);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    padding: 14px 16px;
+  }
+
+  .ab-pop[hidden],
+  .ab-merge[hidden] {
+    display: none;
+  }
+
+  .ab-pop .form-group {
+    margin: 0;
+  }
+
+  .ab-merge {
+    margin-bottom: 16px;
+  }
+
+  .ab-info {
+    margin: 0 0 14px;
+  }
+
   /* ── the form ── */
   .form-panel .panel-body {
     padding: 20px 22px 28px;

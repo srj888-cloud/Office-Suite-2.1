@@ -11,6 +11,7 @@
 ## New: one look for all the apps
 
 - Letter, Proceedings, Circular and RTI now match the suite: a light page, dark navy title bars, and the form and preview side by side, edge to edge, with no purple background. Each app keeps its colour as a thin line on top of its bars (blue, green, purple; red for RTI replies). The preview shows the A4 page on a grey desk. Printing and the eOffice copy are unchanged.
+- **One compact title bar** on the form: `[മലയാളം|English] [Template ▾] [Mail merge]   ✓ 10:19 am · 📂 Drafts · 📝 Note · ⛶`. The "Letter Details" title is gone and the form starts at File No. **Template ▾** opens a small menu (start from a template, Save as template, Templates, Upload file). **Mail merge** opens the merge box only when needed; while a sheet is loaded the button shows the row ("Row 2 of 3"). The placeholder line stays at the top of the form.
 
 ## New: notes for drafts
 

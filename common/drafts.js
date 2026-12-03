@@ -558,10 +558,11 @@ var OfficeDrafts = (function () {
   var timer = null;
   var saving = null;
 
-  function setStatus(text, kind) {
+  function setStatus(text, kind, tip) {
     var el = document.getElementById("draftStatus");
     if (!el) return;
     el.textContent = text;
+    el.title = tip || text || ""; // the bar may cut a long status short
     el.className = "draft-status" + (kind ? " " + kind : "");
   }
 
@@ -608,7 +609,8 @@ var OfficeDrafts = (function () {
         current = draft;
         lastJson = json;
         saving = null;
-        setStatus("Saved " + new Date(now).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }), "ok");
+        var at = new Date(now).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        setStatus("✓ " + at, "ok", "Saved in this browser at " + at);
         if (isNew) {
           askPersist();
           // a reload now reopens this draft
