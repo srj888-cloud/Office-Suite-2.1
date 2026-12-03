@@ -371,6 +371,7 @@ var OfficeDrafts = (function () {
   }
   // Files (Files tab, common/files.js): [{ key, fileNo, description, status, ... }]
   var FILES_KEY = "os21_files";
+  var FILE_PLANS_KEY = "os21_file_plans";
   function readFiles() {
     try {
       var l = JSON.parse(localStorage.getItem(FILES_KEY) || "[]");
@@ -446,8 +447,9 @@ var OfficeDrafts = (function () {
       var notes = readNotes();
       var noteCount = Object.keys(notes).length;
       var noteWords = localStorage.getItem(NOTE_WORDS_KEY);
+      var filePlans = localStorage.getItem(FILE_PLANS_KEY);
       var hasPhrases = window.OfficePhrases && OfficePhrases.isCustom();
-      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length && !files.length && !noteCount && noteWords == null) {
+      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length && !files.length && !noteCount && noteWords == null && filePlans == null) {
         return { drafts: 0, templates: 0, phrases: 0, schedules: 0, notes: 0, files: 0 };
       }
       var out = {
@@ -461,6 +463,7 @@ var OfficeDrafts = (function () {
       if (files.length) out.files = files;
       if (noteCount) out.notes = notes;
       if (noteWords != null) out.noteWords = noteWords;
+      if (filePlans != null) out.filePlans = filePlans;
       // the phrase list travels with the drafts (only when it was changed)
       if (window.OfficePhrases && OfficePhrases.isCustom()) {
         out.phrases = OfficePhrases.getList();
@@ -520,6 +523,12 @@ var OfficeDrafts = (function () {
         if (typeof json.noteWords === "string" && localStorage.getItem(NOTE_WORDS_KEY) == null) {
           try {
             localStorage.setItem(NOTE_WORDS_KEY, json.noteWords);
+          } catch (e) {}
+        }
+        // your own file plans stay; the backup's are used when you have none
+        if (typeof json.filePlans === "string" && localStorage.getItem(FILE_PLANS_KEY) == null) {
+          try {
+            localStorage.setItem(FILE_PLANS_KEY, json.filePlans);
           } catch (e) {}
         }
         if (Array.isArray(json.schedules)) {
@@ -599,6 +608,7 @@ var OfficeDrafts = (function () {
   var lastJson = null; // what was last saved (or loaded)
   var timer = null;
   var saving = null;
+  var pendingStep = null; // "fileKey|stepId": the planner step a new draft is for
 
   function setStatus(text, kind, tip) {
     var el = document.getElementById("draftStatus");
@@ -613,6 +623,9 @@ var OfficeDrafts = (function () {
     if (id) params.set("draft", id);
     else params.delete("draft");
     params.delete("template");
+    // a File No. / planner step given by the Files tab is for the first draft only
+    params.delete("fileNo");
+    params.delete("fstep");
     var q = params.toString();
     return location.pathname + (q ? "?" + q : "");
   }
@@ -655,6 +668,8 @@ var OfficeDrafts = (function () {
         setStatus("✓ " + at, "ok", "Saved in this browser at " + at);
         if (isNew) {
           askPersist();
+          if (pendingStep) linkToStep(pendingStep, draft.id);
+          pendingStep = null;
           // a reload now reopens this draft
           try {
             history.replaceState(history.state, "", urlWithDraft(draft.id));
@@ -904,12 +919,46 @@ var OfficeDrafts = (function () {
     header.insertBefore(bar, fsBtn || null);
   }
 
+  // The Files tab's "✍ Draft" (common/files.js): the new draft is linked to
+  // its planner step once it is saved.
+  function linkToStep(ref, draftId) {
+    var bar = ref.lastIndexOf("|");
+    if (bar < 1) return;
+    var key = ref.slice(0, bar);
+    var stepId = ref.slice(bar + 1);
+    try {
+      var list = JSON.parse(localStorage.getItem(FILES_KEY) || "[]");
+      var changed = false;
+      list.forEach(function (f) {
+        if (f.key !== key || !Array.isArray(f.steps)) return;
+        f.steps.forEach(function (s) {
+          if (s.id === stepId && !s.draftId) {
+            s.draftId = draftId;
+            changed = true;
+          }
+        });
+        if (changed) f.updated = Date.now();
+      });
+      if (changed) localStorage.setItem(FILES_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  // Fill the File No. of a new draft (Letter / Circular: refNumber, Proceedings: orderNumber)
+  function fillFileNo(fileNo) {
+    var el = document.getElementById("refNumber") || document.getElementById("orderNumber");
+    if (!el) return;
+    el.value = fileNo;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
   function initApp() {
     if (typeof APP === "undefined" || !APP.draftApp) return;
     addBar();
     var params = new URLSearchParams(location.search);
     var id = params.get("draft");
     var templateId = !id && params.get("template");
+    var fileNo = !id && params.get("fileNo");
+    pendingStep = (!id && params.get("fstep")) || null;
     var ready = templateId
       ? tplGet(templateId).then(
           function (tpl) {
@@ -946,6 +995,7 @@ var OfficeDrafts = (function () {
         )
       : Promise.resolve();
     ready.then(function () {
+      if (fileNo) fillFileNo(fileNo);
       try {
         lastJson = JSON.stringify(APP.getDraftData()); // starting point: no save until something changes
       } catch (e) {}

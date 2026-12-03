@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261209"></script>
-    <script src="common/phrases.js?v=20261209"></script>
-    <script src="common/schedules.js?v=20261209"></script>
-    <script src="common/notes.js?v=20261209"></script>
-    <script src="common/files.js?v=20261209"></script>
+    <script src="common/drafts.js?v=20261211"></script>
+    <script src="common/phrases.js?v=20261211"></script>
+    <script src="common/schedules.js?v=20261211"></script>
+    <script src="common/notes.js?v=20261211"></script>
+    <script src="common/files.js?v=20261211"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1627,11 +1627,13 @@
         margin-top: 0.5rem;
       }
 
-      #panel_notewords {
+      #panel_notewords,
+      #panel_fileplans {
         padding-bottom: 1.5rem;
       }
 
-      #panel_notewords[hidden] {
+      #panel_notewords[hidden],
+      #panel_fileplans[hidden] {
         display: none;
       }
 
@@ -1739,12 +1741,32 @@
         word-break: break-word;
       }
 
+      .fl-mid {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+
       .fl-desc {
         color: var(--dark);
         font-size: 0.92rem;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+
+      .fl-plan {
+        font-size: 0.78rem;
+        color: #5d6d7e;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .fl-dots {
+        color: var(--success);
+        letter-spacing: 1px;
       }
 
       .fl-muted {
@@ -1842,14 +1864,388 @@
         font-size: 0.85rem;
       }
 
+      .fl-planner {
+        margin: 0.4rem 0 1.4rem;
+        padding: 1rem 1.1rem;
+        border: 1px solid #e3e9ed;
+        border-radius: 12px;
+        background: #fbfcfd;
+      }
+
+      .fl-plan-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .fl-plan-head .fl-h3 {
+        margin: 0;
+      }
+
+      .fl-plan-head .btn-sm,
+      .fl-step-acts .btn-sm,
+      .fl-addrow .btn-sm {
+        padding: 0.35rem 0.9rem;
+        font-size: 0.8rem;
+      }
+
+      .fl-bar {
+        height: 6px;
+        border-radius: 3px;
+        background: #e3e9ed;
+        margin: 0.6rem 0 0.4rem;
+        overflow: hidden;
+      }
+
+      .fl-bar span {
+        display: block;
+        height: 100%;
+        background: var(--success);
+      }
+
+      .fl-noplan p {
+        font-size: 0.9rem;
+        color: #5d6d7e;
+        margin: 0.5rem 0;
+      }
+
+      .fl-addrow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.6rem;
+      }
+
+      .fl-addrow input,
+      .fl-addrow select,
+      .fl-step select,
+      .fl-step-input {
+        font: inherit;
+        font-size: 0.88rem;
+        padding: 0.4rem 0.55rem;
+        border: 1px solid #ccd6dd;
+        border-radius: 8px;
+        background: white;
+      }
+
+      .fl-addrow input {
+        flex: 1 1 260px;
+      }
+
+      .fl-steps {
+        list-style: none;
+        margin-top: 0.4rem;
+      }
+
+      .fl-step {
+        display: grid;
+        grid-template-columns: 2rem 1fr auto;
+        align-items: center;
+        gap: 0.4rem 0.75rem;
+        padding: 0.55rem 0;
+        border-top: 1px solid #ecf0f1;
+      }
+
+      .fl-steps .fl-step:first-child {
+        border-top: none;
+      }
+
+      .fl-tick {
+        width: 1.6rem;
+        height: 1.6rem;
+        border-radius: 50%;
+        border: 2px solid #bdc3c7;
+        background: white;
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+        line-height: 1;
+      }
+
+      .fl-next .fl-tick {
+        border-color: var(--secondary);
+      }
+
+      .fl-done .fl-tick {
+        background: var(--success);
+        border-color: var(--success);
+      }
+
+      .fl-step-main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+
+      .fl-step-title {
+        font-size: 0.95rem;
+        color: var(--dark);
+      }
+
+      .fl-done .fl-step-title {
+        color: #7f8c8d;
+      }
+
+      .fl-next .fl-step-title {
+        font-weight: 700;
+        color: var(--primary);
+      }
+
+      .fl-next {
+        background: #f0f7fd;
+        border-radius: 8px;
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
+      }
+
+      .fl-step-meta {
+        font-size: 0.78rem;
+        color: #7f8c8d;
+      }
+
+      .fl-next .fl-step-meta strong {
+        color: var(--secondary);
+      }
+
+      .fl-linked {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.2rem;
+        max-width: 100%;
+      }
+
+      .fl-link {
+        border: none;
+        background: none;
+        color: var(--secondary);
+        font: inherit;
+        font-size: 0.82rem;
+        cursor: pointer;
+        padding: 0;
+        text-align: left;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .fl-link:hover {
+        text-decoration: underline;
+      }
+
+      .fl-unlink,
+      .fl-icon {
+        border: 1px solid transparent;
+        background: none;
+        color: #7f8c8d;
+        cursor: pointer;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        padding: 0.1rem 0.4rem;
+      }
+
+      .fl-unlink:hover,
+      .fl-icon:hover:not(:disabled) {
+        border-color: #d5dde3;
+        background: white;
+      }
+
+      .fl-icon:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      .fl-step-acts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.4rem;
+      }
+
+      .fl-step .fl-linksel {
+        max-width: 11rem;
+        border-color: transparent;
+        background: transparent;
+        color: #7f8c8d;
+        font-size: 0.8rem;
+        cursor: pointer;
+      }
+
+      .fl-step .fl-linksel:hover,
+      .fl-step .fl-linksel:focus {
+        border-color: #ccd6dd;
+        background: white;
+        color: var(--dark);
+      }
+
+      .fl-write {
+        grid-column: 2 / -1;
+        background: white;
+        border: 1px solid #d5dde3;
+        border-top: 3px solid var(--secondary);
+        border-radius: 10px;
+        padding: 0.7rem 0.8rem;
+      }
+
+      .fl-write-apps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .fl-write-list {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.2rem;
+      }
+
+      .fl-write-list .fl-hint {
+        margin: 0.4rem 0 0;
+      }
+
+      .fl-write-opt {
+        border: none;
+        background: none;
+        font: inherit;
+        font-size: 0.9rem;
+        color: var(--primary);
+        cursor: pointer;
+        padding: 0.3rem 0.4rem;
+        border-radius: 6px;
+        text-align: left;
+      }
+
+      .fl-write-opt:hover,
+      .fl-write-opt:focus-visible {
+        background: #eaf4fc;
+      }
+
+      .fl-editing .fl-step {
+        grid-template-columns: 1fr auto auto;
+      }
+
+      .fl-step-input {
+        width: 100%;
+      }
+
+      .fl-move {
+        display: flex;
+        gap: 0.1rem;
+      }
+
+      .home-reminders[hidden] {
+        display: none;
+      }
+
+      .sc-item.is-later .sc-when strong {
+        color: var(--primary);
+      }
+
+      .fl-due {
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .fl-diary .sc-item {
+        background: white;
+      }
+
+      .fl-diary .sc-item.is-overdue {
+        background: #fdf2f1;
+      }
+
+      .fl-diary .sc-item.is-today,
+      .fl-diary .sc-item.is-soon {
+        background: #fef8ec;
+      }
+
+      .fl-rems {
+        margin-top: 0.6rem;
+      }
+
+      .fl-rem-empty {
+        margin: 0.6rem 0 0;
+      }
+
+      .fl-rem-toggle {
+        margin: 0.6rem 0 0;
+        font-size: 0.82rem;
+      }
+
+      .fl-remform {
+        margin-top: 0.7rem;
+      }
+
+      .fl-remdates {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        margin-top: 0.3rem;
+      }
+
+      .fl-remdates label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .fl-remdates input {
+        width: auto;
+      }
+
+      .fl-remdays {
+        margin-top: 0.2rem;
+      }
+
+      .fl-remdays span {
+        font-size: 0.82rem;
+        color: #7f8c8d;
+      }
+
+      .fl-form select {
+        font: inherit;
+        font-size: 0.95rem;
+        padding: 0.5rem 0.6rem;
+        border: 1px solid #ccd6dd;
+        border-radius: 8px;
+        background: white;
+      }
+
+      .rd-item .btn-sm.btn-outline[data-act="despatch"] {
+        white-space: nowrap;
+      }
+
       @media (max-width: 760px) {
+        .rd-item {
+          flex-wrap: wrap;
+        }
         .fl-row {
           grid-template-columns: 1fr auto;
         }
-        .fl-desc {
+        .fl-mid {
           grid-column: 1 / -1;
           grid-row: 2;
+        }
+        .fl-desc {
           white-space: normal;
+        }
+        .fl-step {
+          grid-template-columns: 2rem 1fr;
+        }
+        .fl-step-acts {
+          grid-column: 2;
+          justify-content: flex-start;
+        }
+        .fl-editing .fl-step {
+          grid-template-columns: 1fr auto;
+        }
+        .fl-editing .fl-step-input {
+          grid-column: 1 / -1;
         }
       }
 
@@ -2001,6 +2397,8 @@
     <main>
       <section class="tab-panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
         <div class="home-wrap">
+          <!-- Reminders due in the files' reminder diaries (common/files.js) -->
+          <section class="schedules home-reminders" id="homeReminders" aria-labelledby="hrTitle" hidden></section>
           <!-- Recurring and one-time office work (common/schedules.js) -->
           <section class="schedules" id="schedules" aria-labelledby="scTitle"></section>
 
@@ -2246,6 +2644,19 @@
               onkeydown="onProfileTabKey(event)"
             >
               Note words
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="pf-tab"
+              id="tab_fileplans"
+              aria-selected="false"
+              aria-controls="panel_fileplans"
+              tabindex="-1"
+              onclick="showSettingsTab('fileplans')"
+              onkeydown="onProfileTabKey(event)"
+            >
+              File plans
             </button>
             <button
               type="button"
@@ -2498,6 +2909,14 @@
               hidden
             >
               <div id="noteWordsEditor"></div>
+            </div>
+            <div
+              role="tabpanel"
+              id="panel_fileplans"
+              aria-labelledby="tab_fileplans"
+              hidden
+            >
+              <div id="filePlansEditor"></div>
             </div>
             <div
               role="tabpanel"
@@ -3018,7 +3437,7 @@
       /* ── Settings panel ──
          The Office Profile / RTI Profile tabs show the profile form (one
          Save button saves both); Header & Logo shows the header settings. */
-      var SETTINGS_TABS = ["office", "rti", "header", "phrases", "notewords", "backup"];
+      var SETTINGS_TABS = ["office", "rti", "header", "phrases", "notewords", "fileplans", "backup"];
       var currentSettingsTab = "office";
 
       function isSettingsOpen() {
@@ -3049,6 +3468,8 @@
         document.getElementById("panel_phrases").hidden = id !== "phrases";
         document.getElementById("panel_notewords").hidden = id !== "notewords";
         if (id === "notewords") OfficeNotes.renderWordsEditor(document.getElementById("noteWordsEditor"));
+        document.getElementById("panel_fileplans").hidden = id !== "fileplans";
+        if (id === "fileplans") OfficeFiles.renderPlansEditor(document.getElementById("filePlansEditor"));
         document.getElementById("panel_backup").hidden = id !== "backup";
         if (id === "phrases") {
           OfficePhrases.renderManager(document.getElementById("phraseManager"));
@@ -3127,7 +3548,8 @@
         return TABS.indexOf(h) !== -1 ? h : null;
       }
 
-      // opts: { draft: id } or { template: id } opens that in the app tab
+      // opts: { draft: id } or { template: id } opens that in the app tab;
+      // { fileNo, fileStep } (with or without a template) starts a draft for a file
       function showTab(id, opts) {
         if (TABS.indexOf(id) === -1) id = "home";
         if (
@@ -3154,7 +3576,10 @@
           lastAppTab = id;
           ensureAppFrame(id, opts);
         }
-        if (id === "home") OfficeSchedules.render();
+        if (id === "home") {
+          OfficeSchedules.render();
+          OfficeFiles.renderHome();
+        }
         if (id === "drafts") renderRecentDrafts();
         if (id === "files") OfficeFiles.show(opts && opts.file);
         else OfficeFiles.flush();
@@ -3181,6 +3606,11 @@
         }
         if (opts.draft) params.push("draft=" + encodeURIComponent(opts.draft));
         else if (opts.template) params.push("template=" + encodeURIComponent(opts.template));
+        // a new draft from a file's planner: its File No. and step (common/files.js)
+        if (!opts.draft && opts.fileNo) {
+          params.push("fileNo=" + encodeURIComponent(opts.fileNo));
+          if (opts.fileStep) params.push("fstep=" + encodeURIComponent(opts.fileStep));
+        }
         // tells the Letter app to show its "RTI only" section
         if (tab === "rti") params.push("mode=rti");
         // the shared files' version stamp: a new version never shows a cached app page
@@ -3899,22 +4329,44 @@
         if (currentTab === "files") OfficeFiles.show();
       });
       idxInitHeaderSettings();
+      // the Home tab's badge: schedules and file reminders due or overdue
+      var homeCounts = { schedules: 0, reminders: 0 };
+      function showHomeCount() {
+        var el = document.getElementById("homeDueCount");
+        var n = homeCounts.schedules + homeCounts.reminders;
+        el.textContent = n;
+        el.hidden = !n;
+        var parts = [];
+        if (homeCounts.schedules) parts.push(homeCounts.schedules + " schedule(s)");
+        if (homeCounts.reminders) parts.push(homeCounts.reminders + " reminder(s)");
+        el.title = parts.join(" and ") + " due or overdue";
+      }
       OfficeSchedules.mount(document.getElementById("schedules"), {
         openTemplate: function (tpl) {
           showTab(TAB_FOR_APP[tpl.app] || "letter", { template: tpl.id });
         },
         onCount: function (n) {
-          var el = document.getElementById("homeDueCount");
-          el.textContent = n;
-          el.hidden = !n;
-          el.title = n + " schedule(s) due or overdue";
+          homeCounts.schedules = n;
+          showHomeCount();
         },
       });
       OfficeNotes.mount(document.getElementById("notes"), {
         openDraft: openDraftFromHome,
       });
+      OfficeFiles.mountHome(document.getElementById("homeReminders"), {
+        openFile: function (key) {
+          showTab("files", { file: key });
+        },
+        onCount: function (n) {
+          homeCounts.reminders = n;
+          showHomeCount();
+        },
+      });
       OfficeFiles.mount(document.getElementById("files"), {
         openDraft: openDraftFromHome,
+        newDraft: function (o) {
+          showTab(o.tab, { template: o.template || null, fileNo: o.fileNo, fileStep: o.fileStep });
+        },
         openNote: function (id) {
           showTab("notes", { draft: id });
         },

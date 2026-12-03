@@ -607,6 +607,8 @@ var OfficeSchedules = (function () {
 
   return {
     KEY: KEY,
+    icsText: icsText,
+    fold: fold,
     mount: mount,
     render: render,
     load: load,
