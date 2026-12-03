@@ -395,6 +395,10 @@ var OfficeFiles = (function () {
 
   function paint() {
     if (!root) return;
+    // opened by its number (an app's "📁 File") before it has a saved draft or a record
+    if (view.file && view.file !== NONE && !findGroup(view.file)) {
+      groups.unshift({ key: view.file, fileNo: view.file, rec: null, drafts: [], last: 0 });
+    }
     if (view.file && (view.file === NONE || findGroup(view.file))) paintFile();
     else {
       view.file = null;

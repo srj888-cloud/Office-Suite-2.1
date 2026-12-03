@@ -10,6 +10,8 @@
 - **Ready-made plans** (Purchase of equipment, Fund received, Constitution of a committee, RTI application), chosen when you make a file or added later. Change them in **Settings → File plans**: `# Name` starts a plan, one step per line, `| Letter` / `| Proceedings` / `| Circular` / `| RTI` says where its draft is written. Plans are in the backup file.
 - **⏰ Reminder diary** on each file page: when a letter goes out and a reply is needed, add a reminder (what to follow up, the draft, despatched on, remind on; quick 7 / 15 / 30 days). **📮 Despatched** on any of the file's drafts fills it in for you. **✓ Reply received** closes it, **+7 days** moves it on, ✎ edits; closed reminders stay under *Show closed*. The Files list shows `⏰ 1 due` on a file with a reminder due.
 - **Home → ⏰ Reminders** lists the reminders that are overdue, due today or due within 3 days, with Reply received, +7 days and 📁 Open file; the Home badge now counts schedules and reminders. **📆 Calendar file** downloads the reminder dates for Google Calendar or Outlook.
+- **📁 File** in each app's draft bar opens the draft's file (by its File No.) in the Files tab. The **📂 Drafts** tab shows each draft's file number; click it to open the file. When the form is narrow, the draft bar shows 📂 and 📝 without their words so it stays on one line.
+- The **Quick Guide** has sections on Files, the Planner and the Reminder diary.
 - **RTI** has its own tab: it opens Letter with the RTI profile and the Appellate Authority section. Without an RTI profile it shows a button to fill one in.
 - **Settings** is a tab, with a new **Backup** sub-tab for backing up and restoring drafts and templates. Saving the profile reloads the open apps with the new details (each saves its draft first).
 

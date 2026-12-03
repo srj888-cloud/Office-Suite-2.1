@@ -904,6 +904,21 @@ var OfficeDrafts = (function () {
     });
   }
 
+  // "📁 File" in the draft bar: the suite opens this draft's file (by its File No.)
+  function openFile() {
+    var el = document.getElementById("refNumber") || document.getElementById("orderNumber");
+    var no = el ? el.value.trim() : "";
+    if (!no) {
+      showToast("Type the File No. first: a draft's file is found by its number.", "error");
+      return;
+    }
+    saveNow().then(function () {
+      try {
+        window.parent.postMessage({ type: "officesuite:file", fileNo: no }, "*");
+      } catch (e) {}
+    });
+  }
+
   function addBar() {
     var header = document.querySelector("#formPanel .panel-header");
     if (!header || document.getElementById("draftStatus")) return;
@@ -911,9 +926,10 @@ var OfficeDrafts = (function () {
     bar.className = "draft-bar";
     bar.innerHTML =
       '<span id="draftStatus" class="draft-status"></span>' +
-      '<button type="button" class="draft-btn" onclick="OfficeDrafts.showWindow()" title="Saved drafts in this browser">📂 Drafts</button>' +
+      '<button type="button" class="draft-btn" onclick="OfficeDrafts.showWindow()" title="Saved drafts in this browser">📂<span class="db-lbl"> Drafts</span></button>' +
       (window.parent !== window
-        ? '<button type="button" class="draft-btn" onclick="OfficeDrafts.openNote()" title="Write the eOffice note for this draft">📝 Note</button>'
+        ? '<button type="button" class="draft-btn" onclick="OfficeDrafts.openFile()" title="Open this draft\'s file: its planner, reminders and other drafts">📁 File</button>' +
+          '<button type="button" class="draft-btn" onclick="OfficeDrafts.openNote()" title="Write the eOffice note for this draft">📝<span class="db-lbl"> Note</span></button>'
         : "");
     var fsBtn = document.getElementById("formFsBtn");
     header.insertBefore(bar, fsBtn || null);
@@ -1081,6 +1097,7 @@ var OfficeDrafts = (function () {
     backup: backup,
     restore: restore,
     openNote: openNote,
+    openFile: openFile,
     // templates
     tplGet: tplGet,
     tplPut: tplPut,

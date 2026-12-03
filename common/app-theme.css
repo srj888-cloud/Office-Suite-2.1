@@ -96,6 +96,17 @@
     gap: 6px;
   }
 
+  /* a narrow form: the draft bar's buttons show only their icons (the title says what they do) */
+  .has-app-bar .form-panel .panel-header {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 700px) {
+    .db-lbl {
+      display: none;
+    }
+  }
+
   .draft-status:empty {
     display: none;
   }

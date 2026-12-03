@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261211"></script>
-    <script src="common/phrases.js?v=20261211"></script>
-    <script src="common/schedules.js?v=20261211"></script>
-    <script src="common/notes.js?v=20261211"></script>
-    <script src="common/files.js?v=20261211"></script>
+    <script src="common/drafts.js?v=20261212"></script>
+    <script src="common/phrases.js?v=20261212"></script>
+    <script src="common/schedules.js?v=20261212"></script>
+    <script src="common/notes.js?v=20261212"></script>
+    <script src="common/files.js?v=20261212"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1233,6 +1233,19 @@
       .rd-item .btn-sm {
         padding: 0.35rem 0.9rem;
         font-size: 0.8rem;
+      }
+
+      .rd-file {
+        border: none;
+        background: none;
+        padding: 0;
+        font: inherit;
+        color: var(--secondary);
+        cursor: pointer;
+      }
+
+      .rd-file:hover {
+        text-decoration: underline;
       }
 
       /* ── Schedules (Home tab) ── */
@@ -2567,6 +2580,26 @@
                   Mail Merge ലെ മുഴുവന്‍ കരടുകളും ഒരുമിച്ച് PDF ആയി കാണാന്‍
                   <em>📄 All Drafts</em> ബട്ടണിൽ click ചെയ്യുക
                 </li>
+                <li>
+                  <strong>📁 Files — ഫയലുകൾ</strong><br />
+                  ഓരോ ഡ്രാഫ്റ്റിലെയും File No. (ഉദാ: GCUDM/100/2026-A1) അനുസരിച്ച് ഡ്രാഫ്റ്റുകൾ
+                  <em>Files</em> ടാബിൽ ഫയൽ തിരിച്ച് കാണാം. ഓരോ ഫയലിനും Description ചേർക്കാം; ജോലി
+                  പൂർത്തിയായാൽ <em>Close file</em> ചെയ്യാം. ഡ്രാഫ്റ്റ് ഇല്ലാതെ ഫയൽ തുടങ്ങാൻ
+                  <em>+ New file</em>. ഓരോ ആപ്പിലെയും <em>📁 File</em> ബട്ടൺ ആ ഡ്രാഫ്റ്റിന്റെ ഫയൽ തുറക്കും.
+                </li>
+                <li>
+                  <strong>Planner</strong><br />
+                  ഫയലിൽ ചെയ്യേണ്ട കാര്യങ്ങൾ ക്രമത്തിൽ (ഉദാ: Purchase committee → Administrative Sanction →
+                  Tender/Quotation Notice → Purchase Sanction → Supply Order → Payment). പൂർത്തിയായവ ✓ ചെയ്യുക;
+                  അടുത്തത് <em>Next</em> ആയി കാണിക്കും. <em>✍ Draft</em> ക്ലിക്ക് ചെയ്താൽ File No. ചേർത്ത
+                  പുതിയ ഡ്രാഫ്റ്റ് തുറക്കും. തയ്യാറാക്കിയ Plan കൾ <em>Settings → File plans</em> ൽ മാറ്റാം.
+                </li>
+                <li>
+                  <strong>Reminder diary</strong><br />
+                  കത്ത് അയച്ച ശേഷം മറുപടി ലഭിക്കേണ്ടതുണ്ടെങ്കിൽ ഫയലിലെ ഡ്രാഫ്റ്റിനു നേരെയുള്ള
+                  <em>📮 Despatched</em> ക്ലിക്ക് ചെയ്ത് ഓർമ്മപ്പെടുത്തേണ്ട തീയതി നൽകുക. ആ തീയതി ആകുമ്പോൾ
+                  Home ടാബിലെ <em>⏰ Reminders</em> ൽ കാണിക്കും. മറുപടി ലഭിച്ചാൽ <em>✓ Reply received</em>.
+                </li>
             
               </ol>
             </div>
@@ -3532,15 +3565,19 @@
         return draftInFrame(lastAppTab);
       }
 
-      // "📝 Note" in an app's draft bar
+      // "📝 Note" and "📁 File" in an app's draft bar
       window.addEventListener("message", function (e) {
         var m = e.data;
-        if (!m || m.type !== "officesuite:note" || typeof m.draft !== "string") return;
+        if (!m) return;
         var fromOurs = Object.keys(APP_TABS).some(function (tab) {
           var f = frameOf(tab);
           return f && f.contentWindow === e.source;
         });
-        if (fromOurs) showTab("notes", { draft: m.draft });
+        if (!fromOurs) return;
+        if (m.type === "officesuite:note" && typeof m.draft === "string") showTab("notes", { draft: m.draft });
+        if (m.type === "officesuite:file" && typeof m.fileNo === "string" && OfficeFiles.normalize(m.fileNo)) {
+          showTab("files", { file: OfficeFiles.normalize(m.fileNo) });
+        }
       });
 
       function tabFromHash() {
@@ -4178,7 +4215,7 @@
               '<span class="rd-icon" aria-hidden="true">' + (D.APP_ICONS[d.app] || "") + "</span>" +
               '<span class="rd-info"><strong>' + D.esc(d.title) + "</strong>" +
               "<small>" + D.esc(DRAFT_APPS[d.app] || d.app) + " · " + D.esc(D.when(d.updated)) +
-              (OfficeNotes.hasNote(d.id) ? " · 📝 has a note" : "") + "</small></span>" +
+              (OfficeNotes.hasNote(d.id) ? " · 📝 has a note" : "") + fileLink(d) + "</small></span>" +
               '<button type="button" class="btn-sm btn-upload" onclick="openDraftFromHome(\'' + id + "')\">Open</button>" +
               '<button type="button" class="btn-sm btn-outline" title="Write the note for this draft" onclick="showTab(\'notes\', { draft: \'' +
               id + "' })\">📝 Note</button>" +
@@ -4200,6 +4237,16 @@
               ". Saved automatically in this browser; back them up in Settings → Backup.",
           );
         }
+      }
+
+      // the draft's file, a link to its page in the Files tab
+      function fileLink(d) {
+        var key = OfficeFiles.normalize(OfficeFiles.fileNoOfDraft(d));
+        if (!key) return "";
+        return (
+          ' · <button type="button" class="rd-file" title="Open this file" data-file="' + OfficeDrafts.esc(key) +
+          '" onclick="showTab(\'files\', { file: this.getAttribute(\'data-file\') })">📁 ' + OfficeDrafts.esc(key) + "</button>"
+        );
       }
 
       function deleteDraftFromTab(id) {
