@@ -19,6 +19,8 @@ var OfficeNotes = (function () {
   "use strict";
 
   var KEY = "os21_notes";
+  // the note written with no draft selected ("--- Select ---")
+  var FREE = "_free";
   var WORDS_KEY = "os21_note_words";
 
   var STARTER_WORDS = [
@@ -147,7 +149,7 @@ var OfficeNotes = (function () {
   var root = null;
   var opts = {};
   var drafts = [];
-  var draftId = null; // the draft whose note is shown
+  var draftId = ""; // the draft whose note is shown ("" = no draft: the note on its own)
   var group = 0;
   var timer = null;
   var inserting = false; // a word button is adding text (not the user typing)
@@ -163,13 +165,14 @@ var OfficeNotes = (function () {
     root.innerHTML =
       '<div class="nt-head">' +
       '<h2 id="ntTitle">📝 Notes</h2>' +
-      '<p class="nt-hint">A short note on the draft for the officers, to paste in the eOffice note sheet. ' +
-      "Each draft has its own note; it is saved as you type.</p>" +
+      '<p class="nt-hint">A short note for the officers, to paste in the eOffice note sheet. ' +
+      "Select the draft it is for, if any: each draft has its own note. It is saved as you type.</p>" +
       "</div>" +
       '<div class="nt-for">' +
       '<label for="ntDraft">Note for the draft</label>' +
       '<select id="ntDraft"></select>' +
       '<button type="button" class="btn-sm btn-outline" data-act="open" title="Open this draft in its app">Open draft</button>' +
+      '<span class="nt-for-hint"></span>' +
       "</div>" +
       '<div class="nt-empty" hidden></div>' +
       '<div class="nt-editor">' +
@@ -219,18 +222,19 @@ var OfficeNotes = (function () {
   function flush() {
     clearTimeout(timer);
     timer = null;
-    if (!root || !draftId) return;
+    if (!root) return;
+    var key = draftId || FREE;
     var text = $("#ntBody").value;
-    var had = getNote(draftId);
+    var had = getNote(key);
     if ((had ? had.text : "") === text) return;
     try {
-      setNote(draftId, text);
+      setNote(key, text);
     } catch (e) {
       status("Could not save the note in this browser. " + e.message, "error");
       return;
     }
     status("Saved " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }), "ok");
-    markOption(draftId);
+    if (draftId) markOption(draftId);
     document.dispatchEvent(new CustomEvent("officenotes:changed"));
   }
 
@@ -254,40 +258,31 @@ var OfficeNotes = (function () {
     }
   }
 
-  // Show the Notes tab: wanted = the draft to open (or null for the last one)
+  // Show the Notes tab: wanted = the draft to open (a 📝 Note button). Without
+  // one, the tab keeps what the user chose; it starts at "--- Select ---".
   function show(wanted) {
     if (!root) return;
     flush();
     OfficeDrafts.list().then(
       function (list) {
         drafts = list;
-        var empty = $(".nt-empty");
         var sel = $("#ntDraft");
-        if (!list.length) {
-          draftId = null;
-          sel.innerHTML = "";
-          root.querySelector(".nt-for").hidden = true;
-          $(".nt-editor").hidden = true;
-          empty.hidden = false;
-          empty.textContent =
-            "A note belongs to a draft. Start a draft in the Letter, Proceedings, Circular or RTI tab " +
-            "(it is saved as you type), then come back here to write its note.";
-          return;
-        }
         root.querySelector(".nt-for").hidden = false;
         $(".nt-editor").hidden = false;
-        empty.hidden = true;
-        sel.innerHTML = list
-          .map(function (d) {
-            return '<option value="' + esc(d.id) + '">' + esc(optionLabel(d)) + "</option>";
-          })
-          .join("");
+        $(".nt-empty").hidden = true;
+        sel.innerHTML =
+          '<option value="">--- Select ---</option>' +
+          list
+            .map(function (d) {
+              return '<option value="' + esc(d.id) + '">' + esc(optionLabel(d)) + "</option>";
+            })
+            .join("");
         var ids = list.map(function (d) {
           return d.id;
         });
         var pick = [wanted, draftId].filter(function (id) {
           return id && ids.indexOf(id) !== -1;
-        })[0] || ids[0];
+        })[0] || "";
         select(pick);
       },
       function () {
@@ -299,11 +294,17 @@ var OfficeNotes = (function () {
   }
 
   function select(id) {
-    draftId = id;
-    $("#ntDraft").value = id;
-    var n = getNote(id);
+    draftId = id || "";
+    $("#ntDraft").value = draftId;
+    var n = getNote(draftId || FREE);
     $("#ntBody").value = n ? n.text : "";
     status(n ? "Saved " + (window.OfficeDrafts ? OfficeDrafts.when(n.updated) : "") : "");
+    $('[data-act="open"]').style.display = draftId ? "" : "none";
+    $(".nt-for-hint").textContent = draftId
+      ? ""
+      : drafts.length
+        ? "Select a draft if the note is for one (not required)."
+        : "No drafts yet: this note is kept on its own.";
   }
 
   function renderWords() {

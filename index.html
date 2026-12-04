@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261212"></script>
-    <script src="common/phrases.js?v=20261212"></script>
-    <script src="common/schedules.js?v=20261212"></script>
-    <script src="common/notes.js?v=20261212"></script>
-    <script src="common/files.js?v=20261212"></script>
+    <script src="common/drafts.js?v=20261213"></script>
+    <script src="common/phrases.js?v=20261213"></script>
+    <script src="common/schedules.js?v=20261213"></script>
+    <script src="common/notes.js?v=20261213"></script>
+    <script src="common/files.js?v=20261213"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1535,6 +1535,11 @@
         font-size: 0.85rem;
         font-weight: 600;
         color: var(--dark);
+      }
+
+      .nt-for-hint {
+        font-size: 0.82rem;
+        color: #7f8c8d;
       }
 
       .nt-for select {
@@ -3548,7 +3553,6 @@
       };
       var TAB_FOR_APP = { letter: "letter", proceedings: "proceedings", notice: "circular" };
       var currentTab = null;
-      var lastAppTab = null;
 
       // the draft open in an app tab (null when it has none yet)
       function draftInFrame(tab) {
@@ -3559,10 +3563,6 @@
         } catch (e) {
           return null;
         }
-      }
-
-      function draftInLastApp() {
-        return draftInFrame(lastAppTab);
       }
 
       // "📝 Note" and "📁 File" in an app's draft bar
@@ -3610,7 +3610,6 @@
         });
         document.body.classList.toggle("app-tab", !!APP_TABS[id]);
         if (APP_TABS[id]) {
-          lastAppTab = id;
           ensureAppFrame(id, opts);
         }
         if (id === "home") {
@@ -3620,7 +3619,7 @@
         if (id === "drafts") renderRecentDrafts();
         if (id === "files") OfficeFiles.show(opts && opts.file);
         else OfficeFiles.flush();
-        if (id === "notes") OfficeNotes.show((opts && opts.draft) || draftInLastApp());
+        if (id === "notes") OfficeNotes.show(opts && opts.draft);
         else OfficeNotes.flush();
         if (location.hash !== "#" + id) {
           try {

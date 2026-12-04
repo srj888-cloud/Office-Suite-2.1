@@ -30,6 +30,7 @@
 - Above the note, a panel of common words in groups (സമർപ്പണം, പരിശോധന, നിർദ്ദേശം, വാക്കുകൾ, English). Click one to add it at the cursor.
 - **Settings → Note words**: change the word list (one per line, `# Name` starts a group), or go back to the starter list.
 - **📋 Copy for eOffice** copies the note, ready to paste.
+- The draft list starts at **--- Select ---**: choose the draft the note is for, or write a note without a draft (kept on its own). The 📝 Note buttons open their draft's note directly.
 - **📝 Note** in each app's draft bar (inside the suite) and in the Drafts tab opens that draft's note. Drafts with a note are marked in the Drafts tab; deleting a draft deletes its note.
 - Notes and your note words are in the backup file.
 - **Chillu spelling**: Malayalam chillu letters can be stored two ways — the atomic letters (ർ ൽ ൾ ൻ ൺ) or the older ര്‍ ല്‍ ള്‍ (letter + ് + an invisible joiner), which Windows InScript types. Note words and phrase suggestions now follow your spelling: the field's own, or the one you last typed, so a note never mixes the two.
