@@ -13,8 +13,11 @@
    and in the Mail Merge panel:
      a check of the form's {placeholders} against the sheet's columns,
      Save every row as a draft,
-     Open data sheet (the Google Sheet saved with the template; download it
-     as CSV there and upload it with Mail Merge).
+     Open data sheet (an older template's Google Sheet link).
+   A template can link a saved data sheet (Settings -> Data sheets,
+   common/datasheets.js): {wb, wbName, sheet} in tpl.dataSheet. A draft
+   started from it loads that sheet in Mail Merge by itself. Download
+   templates puts the linked sheets in the file; Upload templates saves them.
 
    Placeholders match column headers ignoring capital letters
    ({name} = "Name"); spelling and spaces must match. Near misses are
@@ -138,7 +141,9 @@ var OfficeTemplates = (function () {
     ".merge-check .muted{color:#7f8c8d}" +
     ".merge-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}" +
     ".sheet-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}" +
-    ".sheet-row small{flex-basis:100%;color:#7f8c8d;font-size:11.5px}";
+    ".sheet-row small{flex-basis:100%;color:#7f8c8d;font-size:11.5px}" +
+    ".tpl-form select{width:100%;padding:8px 10px;border:1px solid #cfd8dc;border-radius:7px;font-size:14px;font-family:inherit;background:#fff}" +
+    ".merge-source{display:block;margin-bottom:4px;font-weight:600}";
   function addStyles() {
     if (document.getElementById("tplStyles")) return;
     var st = document.createElement("style");
@@ -235,6 +240,35 @@ var OfficeTemplates = (function () {
     renderBar();
   }
 
+  /* ── the saved data sheet a template uses ── */
+  var DS = window.OfficeData || null;
+  var sheetsCache = []; // the saved workbooks, as last listed
+
+  function dataSelectHtml(id, attr) {
+    if (!DS) return "";
+    return '<select id="' + id + '"' + (attr || "") + '><option value="">Loading…</option></select>';
+  }
+
+  // fill a select with the saved sheets, the link given selected
+  function fillDataSelect(sel, ref) {
+    if (!DS || !sel) return Promise.resolve();
+    return DS.list().then(
+      function (all) {
+        sheetsCache = all;
+        sel.innerHTML = DS.optionsHtml(all, ref, all.length ? "None" : "None (upload a workbook in Settings → Data sheets)");
+      },
+      function (err) {
+        sel.innerHTML =
+          '<option value="">Saved data sheets could not be read: ' + esc(err && err.message ? err.message : "unknown error") + "</option>";
+      },
+    );
+  }
+
+  function selectedRef(sel, fallback) {
+    if (!DS || !sel) return fallback || null;
+    return DS.refFromValue(sel.value, sheetsCache, fallback);
+  }
+
   /* ── Save as template ── */
   function saveDialog() {
     var data = APP.getDraftData();
@@ -246,8 +280,10 @@ var OfficeTemplates = (function () {
       '<div class="tpl-form">' +
         '<label for="tplName">Template name</label>' +
         '<input id="tplName" value="' + esc(defName) + '" placeholder="e.g. Guest lecturer salary">' +
-        '<label for="tplSheet">Google Sheet link (optional)</label>' +
-        '<input id="tplSheet" value="' + esc(o.sheetUrl || "") + '" placeholder="Link to the sheet tab with the data for this template">' +
+        (DS
+          ? '<label for="tplData">Data sheet for mail merge (optional)</label>' + dataSelectHtml("tplData") +
+            "<p>A draft started from the template loads this sheet in Mail merge by itself.</p>"
+          : "") +
         "<p>" +
         (ph.length
           ? "Placeholders in this form: " + ph.map(function (p) {
@@ -261,9 +297,12 @@ var OfficeTemplates = (function () {
     var nameEl = document.getElementById("tplName");
     nameEl.focus();
     nameEl.select();
+    var startRef = (typeof mergeState !== "undefined" && mergeState.source) || o.dataSheet || null;
+    var dataEl = document.getElementById("tplData");
+    fillDataSelect(dataEl, startRef);
     document.getElementById("tplSaveBtn").onclick = function () {
       var name = nameEl.value.trim();
-      var sheet = document.getElementById("tplSheet").value.trim();
+      var ref = dataEl ? selectedRef(dataEl, startRef) : startRef;
       if (!name) {
         showToast("Enter a name for the template.", "error");
         nameEl.focus();
@@ -276,8 +315,10 @@ var OfficeTemplates = (function () {
         if (same && !confirm('A template called "' + same.name + '" already exists. Replace it with this form?')) return;
         var now = Date.now();
         var tpl = same
-          ? Object.assign({}, same, { name: name, data: data, sheetUrl: sheet, updated: now })
-          : { id: D.newId(), app: APP.draftApp, name: name, data: data, sheetUrl: sheet, created: now, updated: now };
+          ? Object.assign({}, same, { name: name, data: data, dataSheet: ref, updated: now })
+          : { id: D.newId(), app: APP.draftApp, name: name, data: data, sheetUrl: "", dataSheet: ref, created: now, updated: now };
+        // a saved sheet takes the place of an older Google Sheet link
+        if (ref) tpl.sheetUrl = "";
         return D.tplPut(tpl).then(function () {
           closeModal();
           showToast((same ? "Template updated: " : "Template saved: ") + name);
@@ -307,7 +348,11 @@ var OfficeTemplates = (function () {
             html +=
               '<li class="tpl-item tpl-form" data-id="' + esc(t.id) + '">' +
               '<label>Template name</label><input data-f="name" value="' + esc(t.name) + '">' +
-              '<label>Google Sheet link (optional)</label><input data-f="sheet" value="' + esc(t.sheetUrl || "") + '">' +
+              (DS ? "<label>Data sheet for mail merge</label>" + dataSelectHtml("tplEditData", ' data-f="data"') : "") +
+              (t.sheetUrl
+                ? "<p>Google Sheet link saved earlier: " + esc(t.sheetUrl) +
+                  ". It is kept until you choose a saved data sheet here.</p>"
+                : "") +
               '<div class="tpl-btns"><button type="button" class="btn btn-success btn-small" data-act="saveedit">Save</button>' +
               '<button type="button" class="btn btn-small" data-act="canceledit">Cancel</button></div></li>';
             return;
@@ -319,6 +364,7 @@ var OfficeTemplates = (function () {
               return '<span class="tpl-chip">{' + esc(p) + "}</span>";
             }).join("") : "No placeholders") +
             "</small>" +
+            (t.dataSheet ? "<small>📚 " + esc(DS ? DS.refLabel(t.dataSheet) : t.dataSheet.sheet) + "</small>" : "") +
             (t.sheetUrl ? "<small>📊 " + esc(t.sheetUrl) + "</small>" : "") +
             "<small>Saved " + esc(D.when(t.updated)) + "</small>" +
             '<div class="tpl-btns">' +
@@ -340,6 +386,13 @@ var OfficeTemplates = (function () {
       showModal("Templates · " + (D.APP_NAMES[APP.draftApp] || ""), '<div id="tplWindow">' + html + "</div>");
       var root = document.getElementById("tplWindow");
       root.onclick = onWindowClick;
+      var editSel = document.getElementById("tplEditData");
+      if (editSel) {
+        var editing = list.filter(function (x) {
+          return x.id === editingId;
+        })[0];
+        fillDataSelect(editSel, editing && editing.dataSheet);
+      }
       document.getElementById("tplUploadInput").onchange = uploadTemplates;
     });
   }
@@ -361,7 +414,7 @@ var OfficeTemplates = (function () {
       showWindow();
     } else if (act === "saveedit") {
       var name = li.querySelector('[data-f="name"]').value.trim();
-      var sheet = li.querySelector('[data-f="sheet"]').value.trim();
+      var dataSel = li.querySelector('[data-f="data"]');
       if (!name) {
         showToast("Enter a name for the template.", "error");
         return;
@@ -369,7 +422,10 @@ var OfficeTemplates = (function () {
       D.tplGet(id).then(function (t) {
         if (!t) return;
         t.name = name;
-        t.sheetUrl = sheet;
+        if (dataSel) {
+          t.dataSheet = selectedRef(dataSel, t.dataSheet);
+          if (t.dataSheet) t.sheetUrl = "";
+        }
         t.updated = Date.now();
         return D.tplPut(t);
       }).then(function () {
@@ -406,7 +462,20 @@ var OfficeTemplates = (function () {
 
   function downloadTemplates() {
     D.tplList(APP.draftApp).then(function (list) {
+      var refs = list
+        .map(function (t) {
+          return t.dataSheet;
+        })
+        .filter(Boolean);
+      var sheets = DS && refs.length ? DS.exportRefs(refs) : Promise.resolve([]);
+      return sheets.then(function (wbs) {
+        return { list: list, wbs: wbs };
+      });
+    }).then(function (res) {
+      var list = res.list;
       var out = { type: "office-suite-templates", version: 1, app: APP.draftApp, exported: new Date().toISOString(), templates: list };
+      // the data sheets the templates use, so a colleague gets them too
+      if (res.wbs.length) out.dataSheets = res.wbs;
       var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
@@ -416,7 +485,10 @@ var OfficeTemplates = (function () {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast("Downloaded " + list.length + " template(s).");
+      var nSheets = res.wbs.reduce(function (n, w) {
+        return n + w.sheets.length;
+      }, 0);
+      showToast("Downloaded " + list.length + " template(s)" + (nSheets ? " with " + nSheets + " data sheet(s)" : "") + ".");
     });
   }
 
@@ -440,23 +512,37 @@ var OfficeTemplates = (function () {
       }
       var added = 0;
       var skipped = 0;
-      Promise.all(
-        json.templates
-          .filter(function (t) {
-            return t && t.id && t.name && t.data && D.APP_FILES[t.app];
-          })
-          .map(function (t) {
-            return D.tplGet(t.id).then(function (have) {
-              if (have && (have.updated || 0) >= (t.updated || 0)) {
-                skipped++;
-                return;
+      var shared = { map: {}, added: 0, updated: 0 };
+      var sheetsIn = DS && Array.isArray(json.dataSheets) ? DS.importShared(json.dataSheets) : Promise.resolve(shared);
+      sheetsIn.catch(function () {
+        return shared;
+      }).then(function (res) {
+        shared = res;
+        return Promise.all(
+          json.templates
+            .filter(function (t) {
+              return t && t.id && t.name && t.data && D.APP_FILES[t.app];
+            })
+            .map(function (t) {
+              // the sheet may be saved here under another id
+              if (t.dataSheet && shared.map[t.dataSheet.wb]) {
+                t.dataSheet = Object.assign({}, t.dataSheet, { wb: shared.map[t.dataSheet.wb] });
               }
-              added++;
-              return D.tplPut(t);
-            });
-          }),
-      ).then(function () {
-        showToast("Templates added or updated: " + added + (skipped ? " (" + skipped + " already up to date)" : "") + ".");
+              return D.tplGet(t.id).then(function (have) {
+                if (have && (have.updated || 0) >= (t.updated || 0)) {
+                  skipped++;
+                  return;
+                }
+                added++;
+                return D.tplPut(t);
+              });
+            }),
+        );
+      }).then(function () {
+        var sheetNote = shared.added || shared.updated
+          ? " Data sheets: " + shared.added + " added" + (shared.updated ? ", " + shared.updated + " updated" : "") + " (Settings → Data sheets)."
+          : "";
+        showToast("Templates added or updated: " + added + (skipped ? " (" + skipped + " already up to date)" : "") + "." + sheetNote);
         showWindow();
         renderBar();
       });
@@ -500,6 +586,9 @@ var OfficeTemplates = (function () {
       return !used[h.toLowerCase().trim()];
     });
     var html = "";
+    if (mergeState.source) {
+      html += '<span class="merge-source">📚 ' + esc(DS ? DS.refLabel(mergeState.source) : mergeState.source.sheet) + "</span>";
+    }
     if (!ph.length) {
       html +=
         '<span class="muted">This draft has no {placeholders} yet. Write a column name in braces where its value should go: </span>' +
@@ -572,10 +661,11 @@ var OfficeTemplates = (function () {
     var row = document.getElementById("sheetRow");
     if (!row) return;
     var url = sheetUrlNow();
-    document.getElementById("sheetOpenBtn").style.display = url ? "" : "none";
+    row.style.display = url ? "" : "none";
     document.getElementById("sheetHint").textContent = url
-      ? "Data sheet: " + url
-      : "Tip: save a template with its Google Sheet link to open the sheet from here.";
+      ? "Google Sheet saved with this template: " + url +
+        ". Download it as CSV there and upload it, or upload the workbook in Settings → Data sheets and link it to the template."
+      : "";
   }
 
   function addSheetRow() {

@@ -48,12 +48,17 @@
 
 ## New: templates with placeholders + mail merge
 
-- **💾 Save as template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name, optionally with the link to its Google Sheet tab.
+- **Settings → Data sheets**: upload your Excel workbook (one table per sheet: staff list, students, suppliers…) or a CSV file (kept as one sheet) once; it is kept in this browser. Each sheet shows its rows and columns; click it to see the rows, with a search box. Dates are shown as 01-04-2026; empty rows and columns are left out. **⟳ Replace file** (or uploading a file with the same name) brings it up to date and says which sheets are no longer in the file; ✎ Rename, ⬇ Download (the Excel file back) and 🗑 Delete.
+- **📚 Saved data** in Mail merge lists *Workbook › Sheet*: choose one and its rows load at once, as an uploaded CSV would (the placeholder check, Prev / Next, All Drafts and Save every row as a draft all work the same). **⬆ Upload CSV / Excel** is unchanged. The draft remembers the sheet and loads it again when reopened.
+- **Search rows** above the mail-merge rows finds a person in a long sheet; Prev / Next then step through the matching rows only.
+- **A template links a saved sheet** (Save as template, or Templates → Rename / link): a draft started from it loads that sheet by itself. This takes the place of the Google Sheet link; links saved earlier are kept and shown until you choose a sheet. **Download templates** includes the sheets the templates use, and **Upload templates** saves them on the colleague's computer (Settings → Data sheets).
+
+- **💾 Save as template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name, optionally with the saved data sheet it uses.
 - **Start from…** opens a new draft from a template in the app. The draft you were working on stays saved.
 - **📑 Templates** window: Use, Rename / link, Update with current form, Delete, Download templates / Upload templates (to share with colleagues).
 - **Mail merge check**: after uploading the CSV, the app lists any placeholder that has no matching column (with a "did you mean…" hint) and the columns that are not used. Capital letters are ignored (`{name}` = `Name`).
 - **Save every row as a draft**: one finished draft per row of the sheet, named after the row.
-- **📊 Open data sheet** opens the template's Google Sheet, ready to download as CSV and upload in Mail Merge.
+- **📊 Open data sheet** opens the Google Sheet of a template saved with one earlier, ready to download as CSV and upload in Mail Merge.
 - Placeholders are now filled everywhere: also in Excel tables, and in Letter's Copy To and Enclosures in the preview.
 - **Back up drafts & templates**: the backup file now includes templates.
 - Templates saved by older versions are moved over automatically.

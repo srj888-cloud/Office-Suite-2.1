@@ -150,6 +150,9 @@
           if (mergeLoaded() && merge.hidden && !merge.getAttribute("data-seen")) {
             merge.setAttribute("data-seen", "1");
             merge.hidden = false;
+            // with Upload / Saved data, to change the sheet
+            var controls = el("mailMergeControls");
+            if (controls && controls.style.display === "none") controls.style.display = "flex";
           }
           if (!mergeLoaded()) merge.removeAttribute("data-seen");
           syncMergeButton();

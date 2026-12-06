@@ -167,7 +167,10 @@ function insertDataSheetValue(text) {
    Mail merge (shared state and row navigation)
    ══════════════════════════════════════ */
 
-var mergeState = { headers: [], rows: [], currentIndex: -1 };
+// source: {wb, wbName, sheet} when the rows come from a saved data sheet
+// (common/datasheets.js), null for an uploaded CSV / Excel file.
+// filter: the text in the Search rows box.
+var mergeState = { headers: [], rows: [], currentIndex: -1, source: null, filter: "" };
 
 function mergeSubstitute(text) {
   if (mergeState.currentIndex < 0 || !mergeState.rows.length) return text;
@@ -202,18 +205,40 @@ function updateMergeIndicator() {
         mergeState.rows.length;
 }
 
+// does a row match the Search rows box?
+function mergeRowMatches(row) {
+  var f = String(mergeState.filter || "").toLowerCase().trim();
+  if (!f) return true;
+  return mergeState.headers.some(function (h) {
+    return String(row[h] || "").toLowerCase().indexOf(f) !== -1;
+  });
+}
+
+// the row indexes shown (all, or those matching the search)
+function mergeVisible() {
+  var out = [];
+  mergeState.rows.forEach(function (row, i) {
+    if (mergeRowMatches(row)) out.push(i);
+  });
+  return out;
+}
+
 function nextMergeRow() {
-  if (!mergeState.rows.length) return;
-  var next = mergeState.currentIndex + 1;
-  if (next >= mergeState.rows.length) next = 0;
-  applyMergeRow(next);
+  var vis = mergeVisible();
+  if (!vis.length) return;
+  for (var i = 0; i < vis.length; i++) {
+    if (vis[i] > mergeState.currentIndex) return applyMergeRow(vis[i]);
+  }
+  applyMergeRow(vis[0]);
 }
 
 function prevMergeRow() {
-  if (!mergeState.rows.length) return;
-  var prev = mergeState.currentIndex - 1;
-  if (prev < 0) prev = mergeState.rows.length - 1;
-  applyMergeRow(prev);
+  var vis = mergeVisible();
+  if (!vis.length) return;
+  for (var i = vis.length - 1; i >= 0; i--) {
+    if (vis[i] < mergeState.currentIndex) return applyMergeRow(vis[i]);
+  }
+  applyMergeRow(vis[vis.length - 1]);
 }
 
 
@@ -864,26 +889,59 @@ function processMergeData(raw) {
     showToast("No data rows found.", "error");
     return;
   }
+  loadMergeRows(headers, rows, null);
+}
+
+// Put rows in the Mail Merge panel. source: {wb, wbName, sheet} for a saved
+// data sheet (datasheets.js), null for an uploaded file.
+function loadMergeRows(headers, rows, source) {
   mergeState.headers = headers;
   mergeState.rows = rows;
   mergeState.currentIndex = -1;
+  mergeState.source = source || null;
+  mergeState.filter = "";
   showMergePanel();
   showToast(
     "Loaded " +
       rows.length +
-      " row(s) with columns: " +
+      " row(s)" +
+      (source ? " from " + source.wbName + " › " + source.sheet : "") +
+      " with columns: " +
       headers.join(", "),
   );
   // placeholder check and "Save every row as a draft" (templates.js)
   if (window.OfficeTemplates) OfficeTemplates.afterMergeLoad();
+  document.dispatchEvent(new CustomEvent("officemerge:loaded", { detail: { source: mergeState.source } }));
 }
 
 function showMergePanel() {
   document.getElementById("mergePanel").style.display = "block";
   document.getElementById("mergeClearBtn").style.display = "inline-block";
   document.getElementById("allDraftsBtn").style.display = "inline-block";
+  addMergeSearch();
+  document.getElementById("mergeSearchInput").value = mergeState.filter || "";
   updateMergeIndicator();
   renderMergeTable();
+}
+
+// the Search rows box above the rows
+function addMergeSearch() {
+  if (document.getElementById("mergeSearch")) return;
+  var table = document.getElementById("mergeTableContainer");
+  if (!table) return;
+  var box = document.createElement("div");
+  box.id = "mergeSearch";
+  box.className = "merge-search";
+  box.style.cssText = "display:flex;align-items:center;gap:8px;margin:6px 0";
+  box.innerHTML =
+    '<input type="search" id="mergeSearchInput" placeholder="Search rows" aria-label="Search the rows" ' +
+    'style="flex:0 1 220px;padding:4px 8px;border:1px solid #ccd6dd;border-radius:6px;font:inherit;font-size:0.8rem">' +
+    '<small id="mergeSearchCount" style="color:#7f8c8d;font-size:0.75rem"></small>';
+  table.parentNode.insertBefore(box, table);
+  document.getElementById("mergeSearchInput").addEventListener("input", function () {
+    mergeState.filter = this.value;
+    renderMergeTable();
+  });
 }
 
 function renderMergeTable() {
@@ -907,8 +965,11 @@ APP.mergeFieldsLabel +
     html += "<td>" + escMerge(h) + "</td>";
   });
   html += "</tr></thead><tbody>";
-  // Data rows
+  // Data rows (those matching the Search rows box)
+  var shown = 0;
   mergeState.rows.forEach(function (row, index) {
+    if (!mergeRowMatches(row)) return;
+    shown++;
     var active = index === mergeState.currentIndex;
     html +=
       '<tr class="merge-data-row' +
@@ -924,6 +985,12 @@ APP.mergeFieldsLabel +
   });
   html += "</tbody></table>";
   container.innerHTML = html;
+  var count = document.getElementById("mergeSearchCount");
+  if (count) {
+    count.textContent = String(mergeState.filter || "").trim()
+      ? shown + " of " + mergeState.rows.length + " rows"
+      : mergeState.rows.length + " rows";
+  }
   if (mergeState.currentIndex >= 0) {
     var activeRow = container.querySelector("tr.active");
     if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
@@ -941,6 +1008,9 @@ function clearMergeData() {
   mergeState.headers = [];
   mergeState.rows = [];
   mergeState.currentIndex = -1;
+  mergeState.source = null;
+  mergeState.filter = "";
+  document.dispatchEvent(new Event("officemerge:cleared"));
   document.getElementById("mergePanel").style.display = "none";
   document.getElementById("mergeClearBtn").style.display = "none";
   document.getElementById("allDraftsBtn").style.display = "none";

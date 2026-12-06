@@ -4,11 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261214"></script>
-    <script src="common/phrases.js?v=20261214"></script>
-    <script src="common/schedules.js?v=20261214"></script>
-    <script src="common/notes.js?v=20261214"></script>
-    <script src="common/files.js?v=20261214"></script>
+    <script src="common/drafts.js?v=20261219"></script>
+    <script src="common/phrases.js?v=20261219"></script>
+    <script src="common/schedules.js?v=20261219"></script>
+    <script src="common/notes.js?v=20261219"></script>
+    <script src="common/files.js?v=20261219"></script>
+    <script src="common/datasheets.js?v=20261219"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1706,13 +1707,160 @@
       }
 
       #panel_notewords,
-      #panel_fileplans {
+      #panel_fileplans,
+      #panel_datasheets {
         padding-bottom: 1.5rem;
       }
 
       #panel_notewords[hidden],
-      #panel_fileplans[hidden] {
+      #panel_fileplans[hidden],
+      #panel_datasheets[hidden] {
         display: none;
+      }
+
+      /* Settings -> Data sheets (common/datasheets.js) */
+      .ds-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 0.5rem;
+      }
+
+      .ds-empty {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+      }
+
+      .ds-card {
+        border: 1px solid #dfe6e9;
+        border-radius: 8px;
+        padding: 0.7rem 0.85rem;
+        background: #fff;
+      }
+
+      .ds-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .ds-title {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .ds-title small {
+        color: #7f8c8d;
+        font-size: 0.78rem;
+      }
+
+      .ds-acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .ds-sheets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 0.6rem;
+      }
+
+      .ds-sheet {
+        border: 1px solid #ccd6dd;
+        background: #f7f9fa;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font: inherit;
+        font-size: 0.85rem;
+        cursor: pointer;
+        color: #2c3e50;
+      }
+
+      .ds-sheet small {
+        color: #7f8c8d;
+        font-size: 0.75rem;
+      }
+
+      .ds-sheet:hover {
+        border-color: #3498db;
+      }
+
+      .ds-sheet.active {
+        background: #2c3e50;
+        border-color: #2c3e50;
+        color: #fff;
+      }
+
+      .ds-sheet.active small {
+        color: #dfe6e9;
+      }
+
+      .ds-view {
+        margin-top: 0.6rem;
+      }
+
+      .ds-view-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+
+      .ds-view-bar .ds-q {
+        flex: 0 1 260px;
+        padding: 4px 8px;
+        border: 1px solid #ccd6dd;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 0.85rem;
+      }
+
+      .ds-view-bar small {
+        flex: 1;
+        color: #7f8c8d;
+      }
+
+      .ds-table-wrap {
+        max-height: 360px;
+        overflow: auto;
+        border: 1px solid #dfe6e9;
+        border-radius: 6px;
+      }
+
+      .ds-table {
+        border-collapse: collapse;
+        font-size: 0.82rem;
+        width: max-content;
+        min-width: 100%;
+      }
+
+      .ds-table th,
+      .ds-table td {
+        border-bottom: 1px solid #eef2f4;
+        padding: 4px 8px;
+        text-align: left;
+        vertical-align: top;
+        max-width: 320px;
+        white-space: pre-wrap;
+      }
+
+      .ds-table th {
+        position: sticky;
+        top: 0;
+        background: #eef2f4;
+        font-weight: 600;
+      }
+
+      .ds-table .ds-n {
+        color: #95a5a6;
+        text-align: right;
       }
 
       @media (max-width: 560px) {
@@ -2774,6 +2922,19 @@
               type="button"
               role="tab"
               class="pf-tab"
+              id="tab_datasheets"
+              aria-selected="false"
+              aria-controls="panel_datasheets"
+              tabindex="-1"
+              onclick="showSettingsTab('datasheets')"
+              onkeydown="onProfileTabKey(event)"
+            >
+              Data sheets
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="pf-tab"
               id="tab_backup"
               aria-selected="false"
               aria-controls="panel_backup"
@@ -3029,6 +3190,14 @@
               hidden
             >
               <div id="filePlansEditor"></div>
+            </div>
+            <div
+              role="tabpanel"
+              id="panel_datasheets"
+              aria-labelledby="tab_datasheets"
+              hidden
+            >
+              <div id="dataSheetsManager"></div>
             </div>
             <div
               role="tabpanel"
@@ -3549,7 +3718,7 @@
       /* ── Settings panel ──
          The Office Profile / RTI Profile tabs show the profile form (one
          Save button saves both); Header & Logo shows the header settings. */
-      var SETTINGS_TABS = ["office", "rti", "header", "phrases", "notewords", "fileplans", "backup"];
+      var SETTINGS_TABS = ["office", "rti", "header", "phrases", "notewords", "fileplans", "datasheets", "backup"];
       var currentSettingsTab = "office";
 
       function isSettingsOpen() {
@@ -3582,6 +3751,8 @@
         if (id === "notewords") OfficeNotes.renderWordsEditor(document.getElementById("noteWordsEditor"));
         document.getElementById("panel_fileplans").hidden = id !== "fileplans";
         if (id === "fileplans") OfficeFiles.renderPlansEditor(document.getElementById("filePlansEditor"));
+        document.getElementById("panel_datasheets").hidden = id !== "datasheets";
+        if (id === "datasheets") OfficeData.renderManager(document.getElementById("dataSheetsManager"));
         document.getElementById("panel_backup").hidden = id !== "backup";
         if (id === "phrases") {
           OfficePhrases.renderManager(document.getElementById("phraseManager"));

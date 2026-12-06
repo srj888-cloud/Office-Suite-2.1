@@ -13,7 +13,8 @@
    Templates (reusable starting points, saved with Save as template) live
    in a second store, "templates": { id, app, name, data, sheetUrl,
    created, updated }. A draft started from a template remembers
-   templateId / templateName / sheetUrl (used by mail merge).
+   templateId / templateName / sheetUrl (used by mail merge), and dataSheet
+   {wb, wbName, sheet}: the saved data sheet its mail merge uses.
 
    Used by the three apps (auto-save + Drafts window) and by index.html
    (Recent drafts). An app takes part by defining, in its APP settings:
@@ -605,6 +606,9 @@ var OfficeDrafts = (function () {
   /* ── inside an app: auto-save and the Drafts window ── */
   var current = null; // the draft being edited
   var origin = null; // { templateId, templateName, sheetUrl } when started from a template
+  // {wb, wbName, sheet}: the saved data sheet (datasheets.js) this draft's
+  // mail merge uses; kept with the draft so it loads again when reopened
+  var dataSheetRef = null;
   var lastJson = null; // what was last saved (or loaded)
   var timer = null;
   var saving = null;
@@ -657,6 +661,8 @@ var OfficeDrafts = (function () {
     draft.title = (APP.draftTitle(data) || "").trim() || "Untitled";
     draft.updated = now;
     draft.data = data;
+    if (dataSheetRef) draft.dataSheet = dataSheetRef;
+    else delete draft.dataSheet;
     setStatus("Saving…");
     saving = put(draft).then(
       function () {
@@ -691,7 +697,7 @@ var OfficeDrafts = (function () {
   function changed(e) {
     var t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest(".draft-bar, .draft-actions, .draft-list, .draft-backup")) return;
+    if (t.closest(".draft-bar, .draft-actions, .draft-list, .draft-backup, .merge-search, .merge-saved")) return;
     if (e.type === "input" && t.closest("#formPanel")) setStatus("Editing…");
     clearTimeout(timer);
     timer = setTimeout(saveNow, 1500);
@@ -732,11 +738,30 @@ var OfficeDrafts = (function () {
     goTo(url + (url.indexOf("?") === -1 ? "?" : "&") + "template=" + encodeURIComponent(id));
   }
 
-  // Which template (and Google Sheet link) this draft came from, if any
+  // Which template (and Google Sheet link, saved data sheet) this draft came from, if any
   function getOrigin() {
     var src = current || origin;
-    if (!src || (!src.templateId && !src.sheetUrl)) return null;
-    return { templateId: src.templateId || "", templateName: src.templateName || "", sheetUrl: src.sheetUrl || "" };
+    if ((!src || (!src.templateId && !src.sheetUrl)) && !dataSheetRef) return null;
+    src = src || {};
+    return {
+      templateId: src.templateId || "",
+      templateName: src.templateName || "",
+      sheetUrl: src.sheetUrl || "",
+      dataSheet: dataSheetRef,
+    };
+  }
+
+  // Remember the saved data sheet mail merge uses for this draft (null: none)
+  function setDataSheet(ref) {
+    ref = ref && ref.wb && ref.sheet ? { wb: ref.wb, wbName: ref.wbName || "", sheet: ref.sheet } : null;
+    if (JSON.stringify(ref) === JSON.stringify(dataSheetRef)) return;
+    dataSheetRef = ref;
+    if (!current) return; // a new draft takes it on its first save
+    var d = Object.assign({}, current);
+    if (ref) d.dataSheet = ref;
+    else delete d.dataSheet;
+    current = d;
+    put(d);
   }
 
   // Remember a Google Sheet link for this draft (and the template it came from)
@@ -775,6 +800,7 @@ var OfficeDrafts = (function () {
       draft.templateName = o.templateName;
       draft.sheetUrl = o.sheetUrl;
     }
+    if (dataSheetRef) draft.dataSheet = dataSheetRef;
     return put(draft).then(function () {
       askPersist();
       return draft;
@@ -984,6 +1010,7 @@ var OfficeDrafts = (function () {
             }
             APP.applyDraftData(tpl.data);
             origin = { templateId: tpl.id, templateName: tpl.name, sheetUrl: tpl.sheetUrl || "" };
+            dataSheetRef = tpl.dataSheet || null;
             setStatus("New draft from “" + tpl.name + "”", "ok");
           },
           function (err) {
@@ -1002,6 +1029,7 @@ var OfficeDrafts = (function () {
             }
             APP.applyDraftData(d.data);
             current = d;
+            dataSheetRef = d.dataSheet || null;
             setStatus("Opened " + when(d.updated), "ok");
           },
           function (err) {
@@ -1107,6 +1135,7 @@ var OfficeDrafts = (function () {
     openTemplate: openTemplate,
     getOrigin: getOrigin,
     setSheetUrl: setSheetUrl,
+    setDataSheet: setDataSheet,
     saveNew: saveNew,
   };
 })();
