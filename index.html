@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261219"></script>
-    <script src="common/phrases.js?v=20261219"></script>
-    <script src="common/schedules.js?v=20261219"></script>
-    <script src="common/notes.js?v=20261219"></script>
-    <script src="common/files.js?v=20261219"></script>
-    <script src="common/datasheets.js?v=20261219"></script>
+    <script src="common/drafts.js?v=20261220"></script>
+    <script src="common/phrases.js?v=20261220"></script>
+    <script src="common/schedules.js?v=20261220"></script>
+    <script src="common/notes.js?v=20261220"></script>
+    <script src="common/files.js?v=20261220"></script>
+    <script src="common/datasheets.js?v=20261220"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -2808,6 +2808,18 @@
                   <em>📄 All Drafts</em> ബട്ടണിൽ click ചെയ്യുക
                 </li>
                 <li>
+                  <strong>📚 Data sheets — Mail Merge നുള്ള Data</strong><br />
+                  Staff list, Students, Suppliers തുടങ്ങിയ വിവരങ്ങൾ ഒരു Excel workbook ൽ ഓരോ Sheet ആയി
+                  തയ്യാറാക്കുക (ഒന്നാമത്തെ വരിയിൽ Column പേരുകൾ). <em>⚙ Settings → Data sheets</em> ൽ ഒരിക്കൽ
+                  Upload ചെയ്താൽ മതി; ബ്രൗസറിൽ സൂക്ഷിക്കും. Google Sheet ലെ ഒരു Tab, CSV ആയി Download ചെയ്തും
+                  Upload ചെയ്യാം. Mail Merge ലെ <em>📚 Saved data</em> ൽ നിന്ന് Sheet തിരഞ്ഞെടുത്താൽ വിവരങ്ങൾ
+                  ഉടൻ ലഭിക്കും; <em>Search rows</em> ൽ പേര് നൽകി ആവശ്യമുള്ള വരി കണ്ടെത്താം. Template Save
+                  ചെയ്യുമ്പോൾ Data sheet കൂടി തിരഞ്ഞെടുത്താൽ, ആ Template ൽ നിന്ന് തുടങ്ങുന്ന ഡ്രാഫ്റ്റിൽ Sheet
+                  സ്വയം വരും. Excel ൽ മാറ്റം വരുത്തിയാൽ <em>⟳ Replace file</em> ചെയ്യുക. Data sheets
+                  Backup ഫയലിലും ഉണ്ടാകും. (കമ്പ്യൂട്ടറിൽ നിന്ന് നേരിട്ട് തുറക്കുമ്പോൾ Chrome / Edge ഉപയോഗിക്കുക;
+                  Firefox ൽ online site ഉപയോഗിക്കുക.)
+                </li>
+                <li>
                   <strong>📁 Files — ഫയലുകൾ</strong><br />
                   ഓരോ ഡ്രാഫ്റ്റിലെയും File No. (ഉദാ: GCUDM/100/2026-A1) അനുസരിച്ച് ഡ്രാഫ്റ്റുകൾ
                   <em>Files</em> ടാബിൽ ഫയൽ തിരിച്ച് കാണാം. ഓരോ ഫയലിനും Description ചേർക്കാം; ജോലി
@@ -3222,7 +3234,7 @@
               hidden
             >
               <p class="pf-note">
-                Drafts, notes, templates, phrases and schedules are kept in this browser. Back them up
+                Drafts, notes, templates, phrases, schedules, files and data sheets are kept in this browser. Back them up
                 now and then, and before clearing browser data or moving to another
                 computer. Restore adds the drafts and templates from a backup file
                 (newer copies win; nothing is duplicated).
@@ -4640,10 +4652,10 @@
       function backupDrafts() {
         OfficeDrafts.exportAll().then(
           function (c) {
-            var any = c.drafts || c.templates || c.phrases || c.schedules || c.notes || c.files;
+            var any = c.drafts || c.templates || c.phrases || c.schedules || c.notes || c.files || c.sheets;
             setBackupNote(
               any
-                ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.notes ? ", " + c.notes + " note(s)" : "") + (c.phrases ? ", " + c.phrases + " phrase(s)" : "") + (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + (c.files ? ", " + c.files + " file description(s)" : "") + " to a file."
+                ? "Backed up " + c.drafts + " draft(s)" + (c.templates ? ", " + c.templates + " template(s)" : "") + (c.notes ? ", " + c.notes + " note(s)" : "") + (c.phrases ? ", " + c.phrases + " phrase(s)" : "") + (c.schedules ? ", " + c.schedules + " schedule(s)" : "") + (c.files ? ", " + c.files + " file description(s)" : "") + (c.sheets ? ", " + c.sheets + " data sheet(s)" : "") + " to a file."
                 : "There are no drafts to back up yet.",
               any ? "ok" : "error",
             );
@@ -4669,7 +4681,8 @@
                   (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") +
                   (c.notes ? ", " + c.notes + " note(s)" : "") +
                   (c.schedules ? ", " + c.schedules + " schedule(s)" : "") +
-                  (c.files ? ", " + c.files + " file description(s)" : "") + ".",
+                  (c.files ? ", " + c.files + " file description(s)" : "") +
+                  (c.sheets ? ", " + c.sheets + " data sheet(s)" : "") + ".",
                 "ok",
               );
             }, 50);

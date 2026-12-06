@@ -438,11 +438,41 @@ var OfficeDrafts = (function () {
     return n;
   }
 
+  // the saved data sheets (datasheets.js) for the backup file: the values of
+  // every sheet, without the uploaded Excel file
+  function dataSheetsForBackup() {
+    if (!window.OfficeData) return Promise.resolve([]);
+    return OfficeData.list().then(
+      function (all) {
+        return all.map(function (wb) {
+          return {
+            id: wb.id,
+            name: wb.name,
+            fileName: wb.fileName || "",
+            uploaded: wb.uploaded,
+            updated: wb.updated,
+            sheets: wb.sheets,
+          };
+        });
+      },
+      function () {
+        return [];
+      },
+    );
+  }
+
+  function countSheets(wbs) {
+    return wbs.reduce(function (n, w) {
+      return n + (Array.isArray(w.sheets) ? w.sheets.length : 0);
+    }, 0);
+  }
+
   function exportAll() {
-    // resolves to { drafts, templates, phrases, schedules } counts (zeros when nothing was saved)
-    return Promise.all([list(), tplList()]).then(function (both) {
+    // resolves to { drafts, templates, phrases, schedules, notes, files, sheets } counts (zeros when nothing was saved)
+    return Promise.all([list(), tplList(), dataSheetsForBackup()]).then(function (both) {
       var drafts = both[0];
       var templates = both[1];
+      var dataSheets = both[2];
       var schedules = readSchedules();
       var files = readFiles();
       var notes = readNotes();
@@ -450,8 +480,8 @@ var OfficeDrafts = (function () {
       var noteWords = localStorage.getItem(NOTE_WORDS_KEY);
       var filePlans = localStorage.getItem(FILE_PLANS_KEY);
       var hasPhrases = window.OfficePhrases && OfficePhrases.isCustom();
-      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length && !files.length && !noteCount && noteWords == null && filePlans == null) {
-        return { drafts: 0, templates: 0, phrases: 0, schedules: 0, notes: 0, files: 0 };
+      if (!drafts.length && !templates.length && !hasPhrases && !schedules.length && !files.length && !noteCount && noteWords == null && filePlans == null && !dataSheets.length) {
+        return { drafts: 0, templates: 0, phrases: 0, schedules: 0, notes: 0, files: 0, sheets: 0 };
       }
       var out = {
         type: "office-suite-drafts",
@@ -465,6 +495,7 @@ var OfficeDrafts = (function () {
       if (noteCount) out.notes = notes;
       if (noteWords != null) out.noteWords = noteWords;
       if (filePlans != null) out.filePlans = filePlans;
+      if (dataSheets.length) out.dataSheets = dataSheets;
       // the phrase list travels with the drafts (only when it was changed)
       if (window.OfficePhrases && OfficePhrases.isCustom()) {
         out.phrases = OfficePhrases.getList();
@@ -488,6 +519,7 @@ var OfficeDrafts = (function () {
         schedules: schedules.length,
         notes: noteCount,
         files: files.length,
+        sheets: countSheets(dataSheets),
       };
     });
   }
@@ -509,7 +541,7 @@ var OfficeDrafts = (function () {
           reject(new Error("This is not an Office Suite drafts backup file."));
           return;
         }
-        var counts = { added: 0, updated: 0, skipped: 0, phrases: 0, templates: 0, schedules: 0, notes: 0, files: 0 };
+        var counts = { added: 0, updated: 0, skipped: 0, phrases: 0, templates: 0, schedules: 0, notes: 0, files: 0, sheets: 0 };
         if (Array.isArray(json.files)) {
           try {
             counts.files = mergeFiles(json.files);
@@ -548,7 +580,24 @@ var OfficeDrafts = (function () {
         var validTemplates = (Array.isArray(json.templates) ? json.templates : []).filter(function (d) {
           return d && d.id && APP_FILES[d.app] && d.data && d.name;
         });
-        Promise.all(
+        // data sheets first: a workbook saved here under another id keeps
+        // its id, and the templates' links follow it
+        var sheetsIn =
+          window.OfficeData && Array.isArray(json.dataSheets)
+            ? OfficeData.importShared(json.dataSheets).catch(function () {
+                return null;
+              })
+            : Promise.resolve(null);
+        sheetsIn.then(function (res) {
+          if (res) {
+            counts.sheets = res.added + res.updated;
+            validTemplates.forEach(function (t) {
+              if (t.dataSheet && res.map[t.dataSheet.wb]) {
+                t.dataSheet = Object.assign({}, t.dataSheet, { wb: res.map[t.dataSheet.wb] });
+              }
+            });
+          }
+          return Promise.all(
           valid.map(function (d) {
             return get(d.id).then(function (have) {
               if (have && (have.updated || 0) >= (d.updated || 0)) {
@@ -567,7 +616,8 @@ var OfficeDrafts = (function () {
               });
             }),
           ),
-        ).then(function () {
+          );
+        }).then(function () {
           askPersist();
           resolve(counts);
         }, reject);
@@ -874,7 +924,7 @@ var OfficeDrafts = (function () {
       .then(exportAll)
       .then(
         function (c) {
-          if (!c.drafts && !c.templates && !c.phrases && !c.schedules && !c.notes && !c.files) {
+          if (!c.drafts && !c.templates && !c.phrases && !c.schedules && !c.notes && !c.files && !c.sheets) {
             showToast("There is nothing to back up yet.", "error");
             return;
           }
@@ -884,7 +934,8 @@ var OfficeDrafts = (function () {
               (c.phrases ? ", " + c.phrases + " phrase(s)" : "") +
               (c.notes ? ", " + c.notes + " note(s)" : "") +
               (c.schedules ? ", " + c.schedules + " schedule(s)" : "") +
-              (c.files ? ", " + c.files + " file description(s)" : "") + ".",
+              (c.files ? ", " + c.files + " file description(s)" : "") +
+              (c.sheets ? ", " + c.sheets + " data sheet(s)" : "") + ".",
           );
         },
         function (err) {
@@ -906,7 +957,8 @@ var OfficeDrafts = (function () {
             (c.phrases ? ", " + c.phrases + " phrase(s) added" : "") +
             (c.notes ? ", " + c.notes + " note(s)" : "") +
             (c.schedules ? ", " + c.schedules + " schedule(s)" : "") +
-              (c.files ? ", " + c.files + " file description(s)" : "") + ".",
+              (c.files ? ", " + c.files + " file description(s)" : "") +
+              (c.sheets ? ", " + c.sheets + " data sheet(s)" : "") + ".",
         );
         if (document.getElementById("draftRestoreInput")) showWindow();
       },

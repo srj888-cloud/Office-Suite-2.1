@@ -52,6 +52,8 @@
 - **📚 Saved data** in Mail merge lists *Workbook › Sheet*: choose one and its rows load at once, as an uploaded CSV would (the placeholder check, Prev / Next, All Drafts and Save every row as a draft all work the same). **⬆ Upload CSV / Excel** is unchanged. The draft remembers the sheet and loads it again when reopened.
 - **Search rows** above the mail-merge rows finds a person in a long sheet; Prev / Next then step through the matching rows only.
 - **A template links a saved sheet** (Save as template, or Templates → Rename / link): a draft started from it loads that sheet by itself. This takes the place of the Google Sheet link; links saved earlier are kept and shown until you choose a sheet. **Download templates** includes the sheets the templates use, and **Upload templates** saves them on the colleague's computer (Settings → Data sheets).
+- Data sheets are in the backup file (**Settings → Backup → Back up everything**, or the Drafts window in any app). Restoring adds the sheets you don't have and newer copies of the ones you have; templates keep their links. The backup holds the values, not the Excel file itself, so ⬇ Download of a restored workbook gives a new Excel file with the same values.
+- The **Quick Guide** has a section on Data sheets.
 
 - **💾 Save as template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name, optionally with the saved data sheet it uses.
 - **Start from…** opens a new draft from a template in the app. The draft you were working on stays saved.

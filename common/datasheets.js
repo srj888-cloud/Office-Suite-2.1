@@ -589,7 +589,8 @@ var OfficeData = (function () {
         "fund details…). The first row of each sheet has the column names; each row below it is one record. " +
         "Upload the workbook here once: it is kept in this browser, and Mail Merge can use any of its sheets. " +
         "A <strong>CSV</strong> file (for example one tab of a Google Sheet, File → Download → CSV) is kept as a workbook with one sheet. " +
-        "When you change the Excel file, use <strong>⟳ Replace file</strong> (or upload a file with the same name) to bring this copy up to date.</p>" +
+        "When you change the Excel file, use <strong>⟳ Replace file</strong> (or upload a file with the same name) to bring this copy up to date. " +
+        "The sheets are in the backup file (<strong>Backup</strong> tab); a restored workbook's ⬇ Download gives a new Excel file with the same values.</p>" +
         '<div class="backup-actions"><button type="button" class="btn-sm btn-sample" data-ds="upload">⬆ Upload workbook</button>' +
         '<input type="file" class="ds-file" accept=".xlsx,.xls,.xlsm,.ods,.csv" hidden></div>' +
         '<p class="rd-note ds-status" role="status"></p>' +
