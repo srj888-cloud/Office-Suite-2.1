@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261213"></script>
-    <script src="common/phrases.js?v=20261213"></script>
-    <script src="common/schedules.js?v=20261213"></script>
-    <script src="common/notes.js?v=20261213"></script>
-    <script src="common/files.js?v=20261213"></script>
+    <script src="common/drafts.js?v=20261214"></script>
+    <script src="common/phrases.js?v=20261214"></script>
+    <script src="common/schedules.js?v=20261214"></script>
+    <script src="common/notes.js?v=20261214"></script>
+    <script src="common/files.js?v=20261214"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -996,6 +996,66 @@
       /* app tabs fill the window below the tab bar */
       .app-panel {
         height: calc(100vh - var(--chrome-h, 104px));
+      }
+
+      /* ── a draft tab: the title bar and menu bar hide, and slide down
+         from the app's ☰ button (or Alt+M). Browsers without :has() keep
+         them shown. ── */
+      .suite-chrome {
+        display: contents;
+      }
+
+      .pin-btn {
+        margin-left: auto;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: transparent;
+        color: rgba(255, 255, 255, 0.85);
+        border-radius: 50px;
+        padding: 0.35rem 0.85rem;
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .pin-btn:hover,
+      .pin-btn:focus-visible {
+        background: rgba(255, 255, 255, 0.12);
+        color: white;
+      }
+
+      .pin-btn[aria-pressed="true"] {
+        background: rgba(255, 255, 255, 0.18);
+        color: white;
+      }
+
+      body:not(:has(.app-panel:not([hidden]) > iframe)) .pin-btn {
+        display: none;
+      }
+
+      body.menu-auto:has(.app-panel:not([hidden]) > iframe) .suite-chrome {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 200;
+        transform: translateY(-100%);
+        visibility: hidden;
+        transition:
+          transform 0.18s ease,
+          visibility 0.18s;
+      }
+
+      body.menu-auto.menu-open:has(.app-panel:not([hidden]) > iframe) .suite-chrome {
+        transform: none;
+        visibility: visible;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      }
+
+      body.menu-auto:has(.app-panel:not([hidden]) > iframe) .app-panel {
+        height: 100vh;
       }
 
       .app-panel iframe {
@@ -2276,8 +2336,21 @@
   </head>
 
   <body>
+    <!-- The title bar and menu bar. On a draft tab they are hidden (more room
+         for the draft) and slide down from the app's ☰ button or Alt+M,
+         unless "📌 Keep menu shown" is on. -->
+    <div class="suite-chrome" id="suiteChrome">
     <header class="app-header">
       <h1>e-Office Suite</h1>
+      <button
+        type="button"
+        class="pin-btn"
+        id="pinMenuBtn"
+        aria-pressed="false"
+        onclick="toggleMenuPin()"
+      >
+        📌 Keep menu shown
+      </button>
       <button
         type="button"
         class="profile-btn"
@@ -2411,6 +2484,7 @@
         ></span>
       </button>
     </nav>
+    </div>
 
     <main>
       <section class="tab-panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
@@ -3565,7 +3639,92 @@
         }
       }
 
-      // "📝 Note" and "📁 File" in an app's draft bar
+      /* ── The menu on draft tabs ──
+         On a draft tab (an app showing in its frame) the title bar and menu
+         bar are hidden, so the draft gets the whole window; the app's ☰
+         button (common/app-bar.js) or Alt+M slides them down over it. Picking
+         a tab, clicking in the app or Esc slides them away. "📌 Keep menu
+         shown" keeps them as on the other tabs (remembered in this browser). */
+      var MENU_PIN_KEY = "os21_menu_pinned";
+
+      function menuPinned() {
+        try {
+          return localStorage.getItem(MENU_PIN_KEY) === "1";
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // the bars are hidden now (a draft tab, not pinned, and the browser can do it)
+      function menuHidden() {
+        var chrome = document.getElementById("suiteChrome");
+        return getComputedStyle(chrome).position === "fixed";
+      }
+
+      function setMenuOpen(open) {
+        open = !!open && menuHidden();
+        document.body.classList.toggle("menu-open", open);
+        if (open) {
+          var cur = document.getElementById("tab-" + currentTab);
+          if (cur) cur.focus({ preventScroll: true });
+        }
+      }
+
+      function toggleMenuPin() {
+        var pin = !menuPinned();
+        try {
+          if (pin) localStorage.setItem(MENU_PIN_KEY, "1");
+          else localStorage.removeItem(MENU_PIN_KEY);
+        } catch (e) {}
+        applyMenuMode();
+      }
+
+      function applyMenuMode() {
+        var pinned = menuPinned();
+        document.body.classList.toggle("menu-auto", !pinned);
+        var b = document.getElementById("pinMenuBtn");
+        b.setAttribute("aria-pressed", pinned ? "true" : "false");
+        b.textContent = pinned ? "📌 Hide menu on drafts" : "📌 Keep menu shown";
+        b.title = pinned
+          ? "Hide the title bar and the tabs while a draft is open (☰ or Alt+M brings them back)"
+          : "Keep the title bar and the tabs shown while a draft is open";
+        setMenuOpen(false);
+        updateChromeHeight();
+        sendMenuState();
+      }
+
+      // tells the apps whether to show ☰, and whether something is due on Home (a dot on ☰)
+      function sendMenuState() {
+        var msg = {
+          type: "officesuite:chrome",
+          auto: !menuPinned(),
+          due: (typeof homeCounts === "object" ? homeCounts.schedules + homeCounts.reminders : 0),
+        };
+        Object.keys(APP_TABS).forEach(function (tab) {
+          var f = frameOf(tab);
+          try {
+            if (f && f.contentWindow) f.contentWindow.postMessage(msg, "*");
+          } catch (e) {}
+        });
+      }
+
+      // focus went into the app (a click there): slide the menu away
+      window.addEventListener("blur", function () {
+        setMenuOpen(false);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && document.body.classList.contains("menu-open")) {
+          setMenuOpen(false);
+          var f = frameOf(currentTab);
+          if (f) f.focus();
+        }
+        if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && e.code === "KeyM" && menuHidden()) {
+          e.preventDefault();
+          setMenuOpen(!document.body.classList.contains("menu-open"));
+        }
+      });
+
+      // "📝 Note" and "📁 File" in an app's draft bar, and its ☰ menu button
       window.addEventListener("message", function (e) {
         var m = e.data;
         if (!m) return;
@@ -3574,6 +3733,12 @@
           return f && f.contentWindow === e.source;
         });
         if (!fromOurs) return;
+        if (m.type === "officesuite:menu") {
+          if (m.action === "toggle") setMenuOpen(!document.body.classList.contains("menu-open"));
+          else if (m.action === "close") setMenuOpen(false);
+          else if (m.action === "hello") sendMenuState();
+          return;
+        }
         if (m.type === "officesuite:note" && typeof m.draft === "string") showTab("notes", { draft: m.draft });
         if (m.type === "officesuite:file" && typeof m.fileNo === "string" && OfficeFiles.normalize(m.fileNo)) {
           showTab("files", { file: OfficeFiles.normalize(m.fileNo) });
@@ -3601,6 +3766,7 @@
         }
         if (currentTab === "settings" && id !== "settings") closeSettings();
         currentTab = id;
+        document.body.classList.remove("menu-open");
         TABS.forEach(function (t) {
           var on = t === id;
           var b = document.getElementById("tab-" + t);
@@ -3678,6 +3844,7 @@
           frame.title = TAB_TITLES[tab];
           frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen");
           frame.setAttribute("allowfullscreen", "");
+          frame.addEventListener("load", sendMenuState);
           panel.appendChild(frame);
           frame.src = appUrl(tab, opts);
           return;
@@ -4386,6 +4553,7 @@
         if (homeCounts.schedules) parts.push(homeCounts.schedules + " schedule(s)");
         if (homeCounts.reminders) parts.push(homeCounts.reminders + " reminder(s)");
         el.title = parts.join(" and ") + " due or overdue";
+        sendMenuState();
       }
       OfficeSchedules.mount(document.getElementById("schedules"), {
         openTemplate: function (tpl) {
@@ -4417,6 +4585,7 @@
           showTab("notes", { draft: id });
         },
       });
+      applyMenuMode();
       (function initTabs() {
         var stored = readStoredProfile("office");
         var tab = tabFromHash() || (stored ? "home" : "settings");

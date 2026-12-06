@@ -12,6 +12,7 @@
 - **Home → ⏰ Reminders** lists the reminders that are overdue, due today or due within 3 days, with Reply received, +7 days and 📁 Open file; the Home badge now counts schedules and reminders. **📆 Calendar file** downloads the reminder dates for Google Calendar or Outlook.
 - **📁 File** in each app's draft bar opens the draft's file (by its File No.) in the Files tab. The **📂 Drafts** tab shows each draft's file number; click it to open the file. When the form is narrow, the draft bar shows 📂 and 📝 without their words so it stays on one line.
 - The **Quick Guide** has sections on Files, the Planner and the Reminder diary.
+- **More room for the draft**: on the Letter, Proceedings, Circular and RTI tabs the suite's title bar and tab row are hidden, so the app fills the screen (about 100 px more on a 15-inch laptop). **☰** at the left of the app's bar (or **Alt+M**) brings them back over the app; picking a tab, clicking in the app or **Esc** hides them again. A red dot on ☰ means reminders or schedules are due. **📌 Keep menu shown** in the title bar keeps them on screen always (remembered in this browser); **📌 Hide menu on drafts** turns hiding back on. The other tabs are unchanged.
 - **RTI** has its own tab: it opens Letter with the RTI profile and the Appellate Authority section. Without an RTI profile it shows a button to fill one in.
 - **Settings** is a tab, with a new **Backup** sub-tab for backing up and restoring drafts and templates. Saving the profile reloads the open apps with the new details (each saves its draft first).
 

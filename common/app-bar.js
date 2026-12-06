@@ -165,6 +165,7 @@
     }
 
     header.insertBefore(left, header.firstChild);
+    buildMenuButton();
     moveInfo();
 
     document.addEventListener("click", function (e) {
@@ -328,6 +329,73 @@
       if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && e.code === "KeyC") {
         e.preventDefault();
         copyNow();
+      }
+    });
+  }
+
+  /* ── ☰: the suite's menu ──
+     Inside the suite (index.html) the title bar and the tabs are hidden on a
+     draft tab; ☰ at the left of the form bar (or Alt+M) slides them down.
+     The suite says whether they are hidden ("auto") and whether something
+     on Home is due (a red dot on ☰). A click or Esc in the app closes them. */
+  var menuBtn = null;
+  var menuState = { auto: false, due: 0 };
+  var inSuite = window.parent !== window;
+
+  function suiteSend(action) {
+    if (!inSuite) return;
+    try {
+      window.parent.postMessage({ type: "officesuite:menu", action: action }, "*");
+    } catch (e) {}
+  }
+
+  function showMenuState() {
+    if (!menuBtn) return;
+    menuBtn.hidden = !menuState.auto;
+    var dot = menuBtn.querySelector(".ab-menu-dot");
+    dot.hidden = !menuState.due;
+    menuBtn.title =
+      "Menu: the suite's tabs and office profile (Alt+M)" +
+      (menuState.due ? ". " + menuState.due + " schedule(s) or reminder(s) due on Home" : "");
+  }
+
+  function buildMenuButton() {
+    if (!inSuite || !header || menuBtn) return;
+    menuBtn = document.createElement("button");
+    menuBtn.type = "button";
+    menuBtn.className = "ab-btn ab-menu";
+    menuBtn.setAttribute("aria-label", "Menu");
+    menuBtn.innerHTML = '☰<span class="ab-menu-dot" hidden></span>';
+    menuBtn.hidden = true;
+    menuBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      suiteSend("toggle");
+    });
+    header.insertBefore(menuBtn, header.firstChild);
+    showMenuState();
+    suiteSend("hello");
+  }
+
+  if (inSuite) {
+    window.addEventListener("message", function (e) {
+      var m = e.data;
+      if (e.source !== window.parent || !m || m.type !== "officesuite:chrome") return;
+      menuState = { auto: !!m.auto, due: +m.due || 0 };
+      showMenuState();
+    });
+    // a click in the app, or Esc, slides the menu away; Alt+M opens or closes it
+    document.addEventListener(
+      "mousedown",
+      function (e) {
+        if (!menuBtn || !menuBtn.contains(e.target)) suiteSend("close");
+      },
+      true,
+    );
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") suiteSend("close");
+      if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && e.code === "KeyM" && menuState.auto) {
+        e.preventDefault();
+        suiteSend("toggle");
       }
     });
   }
