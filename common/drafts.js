@@ -857,6 +857,46 @@ var OfficeDrafts = (function () {
     });
   }
 
+  /* ── clone: a separate copy to edit, the original stays as it is ── */
+  var CLONED_KEY = "os21_cloned"; // sessionStorage: the copy just made, so its app says so
+
+  // Save a copy of a draft under a new id. Its note and planner links stay
+  // with the original; the template, data sheet and File No. come along.
+  function clone(id) {
+    return get(id).then(function (d) {
+      if (!d) throw new Error("That draft was not found in this browser.");
+      var now = Date.now();
+      var copy = JSON.parse(JSON.stringify(d));
+      copy.id = newId();
+      copy.created = now;
+      copy.updated = now;
+      copy.clonedFrom = d.id;
+      copy.clonedTitle = d.title;
+      return put(copy).then(function () {
+        try {
+          sessionStorage.setItem(CLONED_KEY, copy.id);
+        } catch (e) {}
+        return copy;
+      });
+    });
+  }
+
+  // in an app: save what is typed, make the copy and open it here
+  function cloneAndOpen(id) {
+    saveNow()
+      .then(function () {
+        return clone(id || (current && current.id));
+      })
+      .then(
+        function (copy) {
+          goTo(urlWithDraft(copy.id));
+        },
+        function (err) {
+          showToast("Could not make a copy. " + (err && err.message ? err.message : ""), "error");
+        },
+      );
+  }
+
   function deleteDraft(id) {
     get(id).then(function (d) {
       if (!d) return;
@@ -895,10 +935,12 @@ var OfficeDrafts = (function () {
             html +=
               '<li class="draft-item' + (isOpen ? " current" : "") + '">' +
               '<div class="draft-info"><strong>' + esc(d.title) + "</strong>" +
-              "<small>" + esc(when(d.updated)) + (isOpen ? " · open now" : "") + "</small></div>" +
+              "<small>" + esc(when(d.updated)) + (d.clonedFrom ? " · ⧉ copy" : "") + (isOpen ? " · open now" : "") + "</small></div>" +
               (isOpen
                 ? ""
                 : '<button type="button" class="btn btn-primary btn-small" onclick="OfficeDrafts.openDraft(\'' + esc(d.id) + "')\">Open</button>") +
+              '<button type="button" class="btn btn-small" title="Make a copy to edit; this draft stays as it is" onclick="OfficeDrafts.cloneAndOpen(\'' +
+              esc(d.id) + "')\">⧉ Clone</button>" +
               '<button type="button" class="btn btn-danger btn-small" onclick="OfficeDrafts.deleteDraft(\'' + esc(d.id) + "')\">Delete</button>" +
               "</li>";
           });
@@ -1083,6 +1125,17 @@ var OfficeDrafts = (function () {
             current = d;
             dataSheetRef = d.dataSheet || null;
             setStatus("Opened " + when(d.updated), "ok");
+            var justCloned = null;
+            try {
+              justCloned = sessionStorage.getItem(CLONED_KEY);
+            } catch (e) {}
+            if (justCloned === d.id) {
+              try {
+                sessionStorage.removeItem(CLONED_KEY);
+              } catch (e) {}
+              setStatus("⧉ Copy", "ok", "This is a copy of “" + (d.clonedTitle || d.title) + "”; the original is kept as it was");
+              showToast("You are editing a copy. The original draft “" + (d.clonedTitle || d.title) + "” is kept as it was.");
+            }
           },
           function (err) {
             setStatus("Drafts unavailable", "error");
@@ -1174,6 +1227,8 @@ var OfficeDrafts = (function () {
     openDraft: openDraft,
     newDraft: newDraft,
     deleteDraft: deleteDraft,
+    clone: clone,
+    cloneAndOpen: cloneAndOpen,
     backup: backup,
     restore: restore,
     openNote: openNote,

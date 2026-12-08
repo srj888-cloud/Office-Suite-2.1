@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261221"></script>
-    <script src="common/phrases.js?v=20261221"></script>
-    <script src="common/schedules.js?v=20261221"></script>
-    <script src="common/notes.js?v=20261221"></script>
-    <script src="common/files.js?v=20261221"></script>
-    <script src="common/datasheets.js?v=20261221"></script>
+    <script src="common/drafts.js?v=20261222"></script>
+    <script src="common/phrases.js?v=20261222"></script>
+    <script src="common/schedules.js?v=20261222"></script>
+    <script src="common/notes.js?v=20261222"></script>
+    <script src="common/files.js?v=20261222"></script>
+    <script src="common/datasheets.js?v=20261222"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -2446,6 +2446,20 @@
         white-space: nowrap;
       }
 
+      /* Drafts tab on a phone: the title on its own line, the buttons below */
+      @media (max-width: 560px) {
+        #recentDraftList .rd-item {
+          flex-wrap: wrap;
+          gap: 0.5rem 0.6rem;
+        }
+        #recentDraftList .rd-info {
+          flex: 1 1 calc(100% - 3rem);
+        }
+        #recentDraftList .rd-item .btn-sm {
+          padding: 0.3rem 0.65rem;
+        }
+      }
+
       @media (max-width: 760px) {
         .rd-item {
           flex-wrap: wrap;
@@ -4564,8 +4578,11 @@
               '<span class="rd-icon" aria-hidden="true">' + (D.APP_ICONS[d.app] || "") + "</span>" +
               '<span class="rd-info"><strong>' + D.esc(d.title) + "</strong>" +
               "<small>" + D.esc(DRAFT_APPS[d.app] || d.app) + " · " + D.esc(D.when(d.updated)) +
+              (d.clonedFrom ? " · ⧉ copy" : "") +
               (OfficeNotes.hasNote(d.id) ? " · 📝 has a note" : "") + fileLink(d) + "</small></span>" +
               '<button type="button" class="btn-sm btn-upload" onclick="openDraftFromHome(\'' + id + "')\">Open</button>" +
+              '<button type="button" class="btn-sm btn-outline" title="Make a copy to edit; the original stays as it is" onclick="cloneDraftFromTab(\'' +
+              id + "')\">⧉ Clone</button>" +
               '<button type="button" class="btn-sm btn-outline" title="Write the note for this draft" onclick="showTab(\'notes\', { draft: \'' +
               id + "' })\">📝 Note</button>" +
               '<button type="button" class="btn-sm btn-outline" title="Delete" aria-label="Delete ' + D.esc(d.title) +
@@ -4631,6 +4648,32 @@
             setDraftNote("Deleted " + d.title + ".", "ok");
           }, 50);
         });
+      }
+
+      // Make a copy of a draft and open it to edit; the original stays as it is.
+      // An app showing the draft saves what was typed first.
+      function cloneDraftFromTab(id) {
+        var saving = [];
+        Object.keys(APP_TABS).forEach(function (tab) {
+          var frame = frameOf(tab);
+          if (!frame) return;
+          try {
+            if (new URLSearchParams(frame.contentWindow.location.search).get("draft") === id) saving.push(saveFrame(frame));
+          } catch (e) {}
+        });
+        Promise.all(saving)
+          .then(function () {
+            return OfficeDrafts.clone(id);
+          })
+          .then(
+            function (copy) {
+              renderRecentDrafts();
+              openDraftFromHome(copy.id);
+            },
+            function (err) {
+              setDraftNote("Could not make a copy. " + (err && err.message ? err.message : ""), "error");
+            },
+          );
       }
 
       function openDraftFromHome(id) {
