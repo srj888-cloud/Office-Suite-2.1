@@ -23,6 +23,7 @@
 - **📋 Copy for eOffice** is at the top of the preview, always in sight (and in the form bar when the form is above the preview or the preview is hidden). **▾** next to it holds the "include in the copy" ticks and 💾 Download Draft; the block at the bottom of the form is gone. **Alt+C** copies from anywhere in the app (Ctrl+Shift+C belongs to the browser). The copied content is exactly as before.
 - The grey hint text inside the fields ("Enter subject", "Enter reference", "Enter title" …) is gone from all the apps; the fields start empty.
 - **RTI replies**: a paragraph is printed just above the Appellate Authority, by default "ഈ മറുപടിയിൽ തൃപ്തനല്ലെങ്കിൽ 30 ദിവസത്തിനകം താഴെ പറയുന്ന അപ്പീൽ അധികാരിക്ക് അപ്പീൽ സമർപ്പിക്കാവുന്നതാണ്." (in English for English replies). Edit it for one letter, or empty it to leave it out.
+- **Proceedings**: pasted in e-Office, the space below the title heading and between *(Present: …)* and the title was much bigger than in the preview; it now matches the preview.
 - **Hide ⟩** on the preview gives the form the full width while you type; **⟨ Preview** brings it back. The choice is remembered in this browser.
 
 ## New: notes for drafts

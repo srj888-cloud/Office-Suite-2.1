@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Proceedings</title>
-    <link rel="stylesheet" href="common/office.css?v=20261220" />
+    <link rel="stylesheet" href="common/office.css?v=20261221" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -974,7 +974,7 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261220" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261221" />
   </head>
 
   <body>
@@ -1689,12 +1689,12 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/office-core.js?v=20261220"></script>
-    <script src="common/drafts.js?v=20261220"></script>
-    <script src="common/phrases.js?v=20261220"></script>
-    <script src="common/datasheets.js?v=20261220"></script>
-    <script src="common/templates.js?v=20261220"></script>
-    <script src="common/app-bar.js?v=20261220"></script>
+    <script src="common/office-core.js?v=20261221"></script>
+    <script src="common/drafts.js?v=20261221"></script>
+    <script src="common/phrases.js?v=20261221"></script>
+    <script src="common/datasheets.js?v=20261221"></script>
+    <script src="common/templates.js?v=20261221"></script>
+    <script src="common/app-bar.js?v=20261221"></script>
     <!-- Address manager dialog -->
     <div
       id="modal"
@@ -3622,8 +3622,8 @@
 
         // Create a clean copy of the content without zoom, margin or padding styles,
         // and with any excluded sections removed per the Copy Options panel
-        const cleanContent = stripAllMarginsAndPadding(
-          stripExcludedCopySections(getUnzoomedHTML()),
+        const cleanContent = keepTitleSpacing(
+          stripAllMarginsAndPadding(stripExcludedCopySections(getUnzoomedHTML())),
         );
 
         // Initialize the enhanced CopyFormatter with completely stripped styles
@@ -3650,6 +3650,26 @@
 
         // Use the enhanced copy formatter
         formatter.copyWithFormatting(content);
+      }
+
+      // With every margin stripped, e-Office gives the headings at the top its
+      // own large default spacing. Put back the preview's spacing there:
+      // title heading, then (Present: …) 10px below, then the title 15px below.
+      function keepTitleSpacing(htmlContent) {
+        const tempDiv = document.createElement("div");
+        tempDiv.innerHTML = htmlContent;
+        const sec = tempDiv.querySelector('[data-copy-section="title"]');
+        if (!sec) return htmlContent;
+        const h3 = sec.querySelector("h3");
+        const h4 = sec.querySelector("h4");
+        const p = sec.querySelector(":scope > p");
+        if (h3) h3.style.marginBottom = "0";
+        if (h4) {
+          h4.style.marginTop = "10px";
+          h4.style.marginBottom = "0";
+        }
+        if (p) p.style.marginTop = "15px";
+        return tempDiv.innerHTML;
       }
 
       function stripAllMarginsAndPadding(htmlContent) {
