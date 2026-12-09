@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Proceedings</title>
-    <link rel="stylesheet" href="common/office.css?v=20261228" />
+    <link rel="stylesheet" href="common/office.css?v=20261229" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -243,12 +243,14 @@
         padding: 15px;
         margin: 10px 0;
         display: flex;
+        flex-wrap: wrap; /* the table editor goes on its own line below */
         justify-content: space-between;
         align-items: center;
       }
 
       .excel-file-info {
         flex: 1;
+        min-width: 0; /* the table editor scrolls inside, not past the panel */
       }
 
       .excel-file-info h4 {
@@ -975,7 +977,7 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261228" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261229" />
   </head>
 
   <body>
@@ -1690,12 +1692,12 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/office-core.js?v=20261228"></script>
-    <script src="common/drafts.js?v=20261228"></script>
-    <script src="common/phrases.js?v=20261228"></script>
-    <script src="common/datasheets.js?v=20261228"></script>
-    <script src="common/templates.js?v=20261228"></script>
-    <script src="common/app-bar.js?v=20261228"></script>
+    <script src="common/office-core.js?v=20261229"></script>
+    <script src="common/drafts.js?v=20261229"></script>
+    <script src="common/phrases.js?v=20261229"></script>
+    <script src="common/datasheets.js?v=20261229"></script>
+    <script src="common/templates.js?v=20261229"></script>
+    <script src="common/app-bar.js?v=20261229"></script>
     <!-- Address manager dialog -->
     <div
       id="modal"
@@ -2318,11 +2320,11 @@
                           <button data-apply-split-id="${file.id}" class="table-split-apply-btn" style="cursor: pointer; background: #2e7d32; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size:11px;">Apply</button>
                           <button data-edit-table-id="${file.id}" class="table-edit-toggle-btn" style="cursor: pointer; background: #1565c0; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size:11px;">✎ Edit Table</button>
                         </div>
-                        <div id="tableEditGrid_${file.id}" style="display: none; overflow: auto; padding: 8px; background: white; border: 1px solid #ddd; border-radius: 4px; margin-top: 6px;"></div>
                     </div>
                     <div class="file-actions">
                         <button class="btn btn-danger btn-small" onclick="removeTableAndPlaceholder(${file.id})">🗑️ Remove Table</button>
                     </div>
+                    <div id="tableEditGrid_${file.id}" style="display: none; overflow: auto; flex: 1 1 100%; max-width: 100%; padding: 8px; background: white; border: 1px solid #ddd; border-radius: 4px; margin-top: 6px;"></div>
                 `;
           container.appendChild(fileDiv);
         });
@@ -2375,6 +2377,16 @@
         table.style.cssText =
           "border-collapse: collapse; width: max-content; font-size: 12px;";
 
+        let cols = 0;
+        file.data.forEach((row) => (cols = Math.max(cols, (row || []).length)));
+        table.appendChild(
+          tableColumnDeleteRow(file.data[0], cols, function (col) {
+            deleteTableColumn(excelFiles[fileId].data, col);
+            regenerateTableFromFile(fileId);
+            renderEditableTableGrid(fileId);
+          }),
+        );
+
         for (let r = 0; r < file.data.length; r++) {
           const tr = document.createElement("tr");
           const row = file.data[r] || [];
@@ -2385,7 +2397,7 @@
             input.type = "text";
             input.value = row[c] == null ? "" : row[c];
             input.style.cssText =
-              "width: 110px; padding: 3px 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; box-sizing: border-box;" +
+              "width: 96px; padding: 3px 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; box-sizing: border-box;" +
               (r === 0 ? " font-weight: bold; background: #f7f7f7;" : "");
             input.addEventListener("input", function () {
               excelFiles[fileId].data[r][c] = this.value;

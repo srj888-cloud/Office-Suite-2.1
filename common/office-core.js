@@ -1923,6 +1923,45 @@ function insertTablePlaceholder(tableId) {
   APP.refreshPreview();
 }
 
+// The row of 🗑 buttons above the columns in the table editor. Asks
+// before deleting; a table keeps at least one column.
+function tableColumnDeleteRow(headers, numCols, onDelete) {
+  var tr = document.createElement("tr");
+  for (var c = 0; c < numCols; c++) {
+    var td = document.createElement("td");
+    td.style.cssText = "border: none; padding: 0 2px 2px; text-align: center;";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "🗑";
+    btn.title = "Delete this column";
+    btn.style.cssText =
+      "cursor: pointer; background: #fdecea; color: #c0392b; border: 1px solid #f5c6cb; border-radius: 3px; padding: 1px 6px; font-size: 11px;";
+    (function (col) {
+      btn.addEventListener("click", function () {
+        if (numCols <= 1) {
+          showToast("Table must have at least one column.");
+          return;
+        }
+        var name = String((headers && headers[col]) || "").trim();
+        if (!confirm("Delete the column" + (name ? " “" + name + "”" : " " + (col + 1)) + " from this table?"))
+          return;
+        onDelete(col);
+      });
+    })(c);
+    td.appendChild(btn);
+    tr.appendChild(td);
+  }
+  tr.appendChild(document.createElement("td")); // above the row buttons
+  return tr;
+}
+
+// remove column col from every row of a table's cells
+function deleteTableColumn(cellData, col) {
+  for (var r = 0; r < cellData.length; r++) {
+    if (cellData[r] && cellData[r].length > col) cellData[r].splice(col, 1);
+  }
+}
+
 function renderEditableTableGrid(tableId) {
   var gridEl = document.getElementById("tableEditGrid_" + tableId);
   if (!gridEl) return;
@@ -1938,6 +1977,16 @@ function renderEditableTableGrid(tableId) {
   table.style.cssText =
     "border-collapse: collapse; width: max-content; font-size: 12px;";
 
+  var cols = 0;
+  for (var r0 = 0; r0 < cellData.length; r0++) cols = Math.max(cols, (cellData[r0] || []).length);
+  table.appendChild(
+    tableColumnDeleteRow(cellData[0], cols, function (col) {
+      deleteTableColumn(APP.getTables()[tableId].cellData, col);
+      regenerateTableHTML(tableId);
+      renderEditableTableGrid(tableId);
+    }),
+  );
+
   for (var r = 0; r < cellData.length; r++) {
     var tr = document.createElement("tr");
     for (var c = 0; c < cellData[r].length; c++) {
@@ -1947,7 +1996,7 @@ function renderEditableTableGrid(tableId) {
       input.type = "text";
       input.value = cellData[r][c];
       input.style.cssText =
-        "width: 110px; padding: 3px 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; box-sizing: border-box;" +
+        "width: 96px; padding: 3px 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; box-sizing: border-box;" +
         (r === 0 ? " font-weight: bold; background: #f7f7f7;" : "");
       (function (row, col) {
         input.addEventListener("input", function () {
