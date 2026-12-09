@@ -160,10 +160,15 @@
 }
 
 .draft-info strong {
-  display: block;
+  /* a long subject may take two lines, then it is cut short */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--primary, #2c3e50);
 }
 
