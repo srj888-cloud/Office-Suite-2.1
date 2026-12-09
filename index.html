@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261224"></script>
-    <script src="common/phrases.js?v=20261224"></script>
-    <script src="common/schedules.js?v=20261224"></script>
-    <script src="common/notes.js?v=20261224"></script>
-    <script src="common/files.js?v=20261224"></script>
-    <script src="common/datasheets.js?v=20261224"></script>
+    <script src="common/drafts.js?v=20261225"></script>
+    <script src="common/phrases.js?v=20261225"></script>
+    <script src="common/schedules.js?v=20261225"></script>
+    <script src="common/notes.js?v=20261225"></script>
+    <script src="common/files.js?v=20261225"></script>
+    <script src="common/datasheets.js?v=20261225"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1619,7 +1619,11 @@
 
       .nt-for select {
         flex: 1 1 280px;
+        /* a long title must not push the list past the screen */
+        min-width: 0;
+        width: 100%;
         max-width: 560px;
+        text-overflow: ellipsis;
         font: inherit;
         font-size: 0.92rem;
         padding: 0.45rem 0.6rem;
@@ -4681,10 +4685,15 @@
         });
         Promise.all(saving)
           .then(function () {
+            return OfficeDrafts.get(id);
+          })
+          .then(function (d) {
+            if (!OfficeDrafts.confirmClone(d)) return null;
             return OfficeDrafts.clone(id);
           })
           .then(
             function (copy) {
+              if (!copy) return;
               renderRecentDrafts();
               openDraftFromHome(copy.id);
             },

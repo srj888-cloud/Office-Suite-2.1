@@ -238,10 +238,16 @@ var OfficeNotes = (function () {
     document.dispatchEvent(new CustomEvent("officenotes:changed"));
   }
 
+  // a long title is cut short so the list stays on screen
+  function cutTitle(t) {
+    t = String(t || "");
+    return t.length > 70 ? t.slice(0, 68).replace(/\s+\S*$/, "") + "…" : t;
+  }
+
   function optionLabel(d) {
     var icons = window.OfficeDrafts ? OfficeDrafts.APP_ICONS : {};
     return (
-      (icons[d.app] || "") + " " + (window.OfficeDrafts && OfficeDrafts.shortTitle ? OfficeDrafts.shortTitle(d.title) : d.title) +
+      (icons[d.app] || "") + " " + cutTitle(window.OfficeDrafts && OfficeDrafts.shortTitle ? OfficeDrafts.shortTitle(d.title) : d.title) +
       (window.OfficeDrafts ? " · " + OfficeDrafts.when(d.updated) : "") +
       (hasNote(d.id) ? "  📝" : "")
     );

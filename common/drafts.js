@@ -935,15 +935,28 @@ var OfficeDrafts = (function () {
     });
   }
 
+  // the question asked before a copy is made (a click by mistake makes none)
+  function confirmClone(d) {
+    return confirm(
+      "Make a copy of the draft “" + shortTitle(d ? d.title : "") + "”?\n\n" +
+        "The copy opens for editing; the original stays as it is.",
+    );
+  }
+
   // in an app: save what is typed, make the copy and open it here
   function cloneAndOpen(id) {
+    id = id || (current && current.id);
     saveNow()
       .then(function () {
-        return clone(id || (current && current.id));
+        return get(id);
+      })
+      .then(function (d) {
+        if (!confirmClone(d)) return null;
+        return clone(id);
       })
       .then(
         function (copy) {
-          goTo(urlWithDraft(copy.id));
+          if (copy) goTo(urlWithDraft(copy.id));
         },
         function (err) {
           showToast("Could not make a copy. " + (err && err.message ? err.message : ""), "error");
@@ -1282,6 +1295,7 @@ var OfficeDrafts = (function () {
     newDraft: newDraft,
     deleteDraft: deleteDraft,
     clone: clone,
+    confirmClone: confirmClone,
     shortTitle: shortTitle,
     cloneAndOpen: cloneAndOpen,
     backup: backup,
