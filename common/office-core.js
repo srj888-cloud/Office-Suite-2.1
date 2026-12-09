@@ -1163,7 +1163,7 @@ function renderDataSheetGrid(filterText) {
 
   var table = document.createElement("table");
   table.style.cssText =
-    "border-collapse: collapse; width: max-content; font-size: 12px;";
+    "border-collapse: collapse; width: max-content; font-size: 11px; line-height: 1.35;";
 
   for (var r = 0; r < rows.length; r++) {
     var tr = document.createElement("tr");
@@ -1173,7 +1173,7 @@ function renderDataSheetGrid(filterText) {
       var val = row[c] === null || row[c] === undefined ? "" : String(row[c]);
       td.textContent = val;
       td.style.cssText =
-        "border: 1px solid #ddd; padding: 4px 8px; cursor: pointer; white-space: nowrap;" +
+        "border: 1px solid #ddd; padding: 3px 6px; cursor: pointer; white-space: nowrap;" +
         (r === 0 ? " font-weight: bold; background: #f0f0f0;" : "");
       td.addEventListener("mouseenter", function () {
         this.style.background = "#dff0ff";
