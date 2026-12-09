@@ -1917,8 +1917,20 @@
 
       .fl-form {
         display: grid;
+        /* one column that never grows past the form: a long draft title
+           or note is cut short in its box, not pushed off the screen */
+        grid-template-columns: minmax(0, 1fr);
         gap: 0.35rem;
         max-width: 640px;
+      }
+
+      .fl-form > input,
+      .fl-form > select,
+      .fl-form > textarea {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        text-overflow: ellipsis;
       }
 
       .fl-form label,
