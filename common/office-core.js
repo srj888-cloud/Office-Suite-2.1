@@ -1589,9 +1589,9 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
   if (!cellData || cellData.length === 0) return "";
 
   var tableOpenTag =
-    '<table style="width: 588px; max-width: 588px; border-collapse: collapse; margin: 0 auto; border: 1px solid #000; outline: 1px solid #000; outline-offset: -1px; font-family: mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif; margin-left: auto; margin-right: auto; display: table;">';
+    '<table style="width: 588px; max-width: 588px; table-layout: fixed; border-collapse: collapse; margin: 0 auto; border: 1px solid #000; outline: 1px solid #000; outline-offset: -1px; font-family: mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif; margin-left: auto; margin-right: auto; display: table;">';
   var tableOpenTagSplit =
-    '<table style="width: 588px; max-width: 588px; border-collapse: collapse; margin: 24px auto 0 auto; border: 1px solid #000; outline: 1px solid #000; outline-offset: -1px; font-family: mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif; margin-left: auto; margin-right: auto; display: table; page-break-before: always;">';
+    '<table style="width: 588px; max-width: 588px; table-layout: fixed; border-collapse: collapse; margin: 24px auto 0 auto; border: 1px solid #000; outline: 1px solid #000; outline-offset: -1px; font-family: mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif; margin-left: auto; margin-right: auto; display: table; page-break-before: always;">';
   var splitDividerHTML =
     '<p style="text-align: center; font-weight: bold; margin: 16px 0; font-family: mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif;">(Table continued)</p>';
   // Proceedings centres the table in a wrapper block
@@ -1623,14 +1623,16 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
     }
   }
   var TOTAL_TABLE_WIDTH = 588;
-  var colWidths = [];
-  if (numCols > 0) {
-    var baseWidth = Math.floor(TOTAL_TABLE_WIDTH / numCols);
-    var remainder = TOTAL_TABLE_WIDTH - baseWidth * numCols;
-    for (var c1 = 0; c1 < numCols; c1++) {
-      colWidths.push(baseWidth + (c1 < remainder ? 1 : 0));
-    }
+  // smaller text when there are many columns; smaller still (down to
+  // 10pt) while the Malayalam words do not fit their columns
+  var pt = numCols >= 7 ? 11 : numCols >= 5 ? 12 : 13;
+  var layout = tableColumnWidths(cellData, numCols, TOTAL_TABLE_WIDTH, pt + "pt");
+  while (!layout.fits && pt > 10) {
+    pt -= 0.5;
+    layout = tableColumnWidths(cellData, numCols, TOTAL_TABLE_WIDTH, pt + "pt");
   }
+  var cellFontSize = pt + "pt";
+  var colWidths = layout.widths;
 
   for (var i = 0; i < cellData.length; i++) {
     var cells = cellData[i];
@@ -1656,8 +1658,9 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
         colWidths.length > j
           ? colWidths[j]
           : Math.floor(588 / cells.length);
+      // a long number or code with no spaces wraps inside its cell
       var cellStyle =
-        "border: 1px solid #000; padding: 2px; text-align: center; width: " +
+        "border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; width: " +
         colWidthPx +
         "px;";
       var cellAttrs = ' style="' + cellStyle;
@@ -1668,8 +1671,15 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
 
       cellAttrs += '"';
 
+      // Times New Roman first: English letters and numbers come from it (in
+      // mandaram they look bold); it has no Malayalam, so Malayalam letters
+      // still come from mandaram
       var spanStyle =
-        "font-family: mandaram, 'Noto Sans Malayalam', 'Malayalam Sangam MN', serif; font-size: 13pt;" +
+        "font-family: " +
+        TABLE_FONT +
+        "; font-size: " +
+        cellFontSize +
+        ";" +
         (i === 0 ? " font-weight: bold;" : "");
       var cellText =
         '<span style="' + spanStyle + '">' + cleanText + "</span>";
@@ -1689,6 +1699,127 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
 
   cleanedHTML += "</table>" + (APP.tableWrapper ? "</div>" : "");
   return cleanedHTML;
+}
+
+// Column widths that suit the text. Each column first gets room for its
+// longest Malayalam word, so it is not broken in the middle. English words,
+// numbers and codes get less, as they may wrap (an account number on two
+// lines). The rest of the width goes to the columns with more text.
+// Widths are measured in the table's font.
+var TABLE_FONT =
+  "'Times New Roman', mandaram, 'Noto Sans Malayalam', 'Malayalam Sangam MN', serif";
+var tableMeasureCtx = null;
+function tableTextWidth(text, fontSize, bold) {
+  try {
+    if (!tableMeasureCtx) tableMeasureCtx = document.createElement("canvas").getContext("2d");
+    tableMeasureCtx.font = (bold ? "bold " : "") + fontSize + " " + TABLE_FONT;
+    return tableMeasureCtx.measureText(text).width;
+  } catch (e) {
+    return text.length * 8; // no canvas: a rough width
+  }
+}
+
+function tableColumnWidths(cellData, numCols, total, fontSize) {
+  if (!numCols) return { widths: [], fits: true };
+  var PAD = 8; // cell padding and border
+  var MIN = Math.min(36, Math.floor(total / numCols));
+  var ML = /[\u0D00-\u0D7F]/;
+  // an English word, number or code needs no more than this; it wraps
+  var latinCap = Math.max(MIN, Math.floor(total / (numCols + 2)));
+  var cap = Math.max(MIN, total / 4); // the most any one word gets
+  var need = [], // room for the longest Malayalam word (and a little for codes)
+    full = [], // room for the longest word of any kind
+    textW = []; // room for the longest entry, up to a third of the table
+  for (var c = 0; c < numCols; c++) {
+    need.push(MIN);
+    full.push(MIN);
+    textW.push(MIN);
+  }
+  for (var r = 0; r < cellData.length; r++) {
+    var row = cellData[r] || [];
+    for (var k = 0; k < numCols; k++) {
+      var t = row[k] === null || row[k] === undefined ? "" : String(row[k]).trim();
+      if (!t) continue;
+      var words = t.split(/\s+/);
+      for (var w = 0; w < words.length; w++) {
+        var ww = Math.min(tableTextWidth(words[w], fontSize, r === 0) + PAD, cap);
+        if (ww > full[k]) full[k] = ww;
+        if (!ML.test(words[w])) ww = Math.min(ww, latinCap);
+        if (ww > need[k]) need[k] = ww;
+      }
+      // a heading may wrap, so only the data rows ask for more room
+      if (r === 0) continue;
+      var tw = Math.min(tableTextWidth(t, fontSize, false) + PAD, total / 3);
+      if (tw > textW[k]) textW[k] = tw;
+    }
+  }
+  var widths = need.slice(),
+    used = 0;
+  for (var a = 0; a < numCols; a++) used += widths[a];
+  var fits = used <= total;
+  if (!fits) {
+    // too many columns: share out by need (some words will break)
+    for (var b = 0; b < numCols; b++) widths[b] = (total * need[b]) / used;
+  } else {
+    // then, while there is room: short numbers and dates whole, then
+    // longer codes whole, then more room for columns with more text
+    var levels = [
+      function (x) {
+        return Math.min(full[x], 110);
+      },
+      function (x) {
+        return full[x];
+      },
+      function (x) {
+        return Math.max(full[x], textW[x]);
+      },
+    ];
+    for (var L = 0; L < levels.length && used < total; L++) {
+      var want = [],
+        sumWant = 0;
+      for (var d = 0; d < numCols; d++) {
+        want.push(Math.max(0, levels[L](d) - widths[d]));
+        sumWant += want[d];
+      }
+      if (!sumWant) continue;
+      var share = Math.min(1, (total - used) / sumWant);
+      for (var e = 0; e < numCols; e++) {
+        widths[e] += want[e] * share;
+        used += want[e] * share;
+      }
+    }
+    // any width left: in proportion, so a narrow column stays narrow
+    if (used < total) {
+      var grow = total / used;
+      for (var g = 0; g < numCols; g++) widths[g] *= grow;
+    }
+  }
+  var out = [],
+    sum = 0;
+  for (var f = 0; f < numCols; f++) {
+    out.push(Math.floor(widths[f]));
+    sum += out[f];
+  }
+  out[numCols - 1] += total - sum; // rounding left-over
+  return { widths: out, fits: fits };
+}
+
+// A table's HTML built from its cells with the current layout, so a table
+// saved in an older draft also gets it. Kept for the same cells and splits.
+var tableHtmlCache = {},
+  tableHtmlCacheSize = 0;
+function currentTableHTML(cellData, splitAfterRows, fallbackHtml) {
+  if (!cellData || !cellData.length) return fallbackHtml || "";
+  var key = JSON.stringify([cellData, splitAfterRows || []]);
+  if (tableHtmlCache[key] === undefined) {
+    if (tableHtmlCacheSize > 40) {
+      tableHtmlCache = {};
+      tableHtmlCacheSize = 0;
+    }
+    tableHtmlCache[key] = buildTableHTMLFromData(cellData, splitAfterRows || []);
+    tableHtmlCacheSize++;
+  }
+  return tableHtmlCache[key];
 }
 
 /* Letter and Notice table editor ({{TABLE_n}} placeholders, data in
