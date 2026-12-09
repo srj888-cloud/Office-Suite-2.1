@@ -1622,9 +1622,13 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
       break;
     }
   }
-  var TOTAL_TABLE_WIDTH = 588;
+  // a table of 6 or more columns takes the full width of the text (about
+  // 640px on the page); the columns are worked out for that and given in
+  // percent, so on a narrower page they keep the same proportions
+  var fullWidth = numCols >= 6;
+  var TOTAL_TABLE_WIDTH = fullWidth ? 640 : 588;
   // smaller text when there are many columns; smaller still (down to
-  // 10pt) while the Malayalam words do not fit their columns
+  // 10pt) while the words do not fit their columns
   var pt = numCols >= 7 ? 11 : numCols >= 5 ? 12 : 13;
   var layout = tableColumnWidths(cellData, numCols, TOTAL_TABLE_WIDTH, pt + "pt");
   while (!layout.fits && pt > 10) {
@@ -1633,6 +1637,13 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
   }
   var cellFontSize = pt + "pt";
   var colWidths = layout.widths;
+  if (fullWidth) {
+    var toFull = function (tag) {
+      return tag.replace("width: 588px; max-width: 588px;", "width: 100%; max-width: 100%;");
+    };
+    cleanedHTML = toFull(cleanedHTML);
+    tableOpenTagSplit = toFull(tableOpenTagSplit);
+  }
 
   for (var i = 0; i < cellData.length; i++) {
     var cells = cellData[i];
@@ -1658,11 +1669,14 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
         colWidths.length > j
           ? colWidths[j]
           : Math.floor(588 / cells.length);
+      var colWidthCss = fullWidth
+        ? Math.round((colWidthPx / TOTAL_TABLE_WIDTH) * 10000) / 100 + "%"
+        : colWidthPx + "px";
       // a long number or code with no spaces wraps inside its cell
       var cellStyle =
         "border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; width: " +
-        colWidthPx +
-        "px;";
+        colWidthCss +
+        ";";
       var cellAttrs = ' style="' + cellStyle;
 
       if (i === 0) {
@@ -1702,9 +1716,9 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
 }
 
 // Column widths that suit the text. Each column first gets room for its
-// longest Malayalam word, so it is not broken in the middle. English words,
-// numbers and codes get less, as they may wrap (an account number on two
-// lines). The rest of the width goes to the columns with more text.
+// longest word, so a word (Malayalam or English) is not broken in the
+// middle. Numbers and codes get less, as they may wrap (an account number
+// on two lines). The rest of the width goes to the columns with more text.
 // Widths are measured in the table's font.
 var TABLE_FONT =
   "'Times New Roman', mandaram, 'Noto Sans Malayalam', 'Malayalam Sangam MN', serif";
@@ -1723,7 +1737,6 @@ function tableColumnWidths(cellData, numCols, total, fontSize) {
   if (!numCols) return { widths: [], fits: true };
   var PAD = 8; // cell padding and border
   var MIN = Math.min(36, Math.floor(total / numCols));
-  var ML = /[\u0D00-\u0D7F]/;
   // an English word, number or code needs no more than this; it wraps
   var latinCap = Math.max(MIN, Math.floor(total / (numCols + 2)));
   var cap = Math.max(MIN, total / 4); // the most any one word gets
@@ -1744,7 +1757,9 @@ function tableColumnWidths(cellData, numCols, total, fontSize) {
       for (var w = 0; w < words.length; w++) {
         var ww = Math.min(tableTextWidth(words[w], fontSize, r === 0) + PAD, cap);
         if (ww > full[k]) full[k] = ww;
-        if (!ML.test(words[w])) ww = Math.min(ww, latinCap);
+        // words stay whole (names, headings); in the rows a number or code
+        // (anything with a digit) may wrap
+        if (r > 0 && /\d/.test(words[w])) ww = Math.min(ww, latinCap);
         if (ww > need[k]) need[k] = ww;
       }
       // a heading may wrap, so only the data rows ask for more room
@@ -1765,7 +1780,7 @@ function tableColumnWidths(cellData, numCols, total, fontSize) {
     // longer codes whole, then more room for columns with more text
     var levels = [
       function (x) {
-        return Math.min(full[x], 110);
+        return Math.min(full[x], 140); // up to about a 17-digit number
       },
       function (x) {
         return full[x];
