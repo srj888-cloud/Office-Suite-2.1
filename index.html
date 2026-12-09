@@ -798,8 +798,10 @@
         font-size: 0.8rem;
       }
 
-      /* Drafts tab: like the apps' Drafts window, 14px and up to two lines */
-      #recentDraftList .rd-info strong {
+      /* Drafts tab and the drafts of a file: like the apps' Drafts window,
+         14px and up to two lines */
+      #recentDraftList .rd-info strong,
+      #files .rd-info strong {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -1975,7 +1977,7 @@
       .fl-no {
         font-weight: 700;
         color: var(--primary);
-        font-size: 0.95rem;
+        font-size: 0.875rem;
         word-break: break-word;
       }
 
@@ -1988,10 +1990,14 @@
 
       .fl-desc {
         color: var(--dark);
-        font-size: 0.92rem;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        /* up to two lines, then cut short */
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
 
       .fl-plan {
@@ -2219,7 +2225,7 @@
       }
 
       .fl-step-title {
-        font-size: 0.95rem;
+        font-size: 0.875rem;
         color: var(--dark);
       }
 
