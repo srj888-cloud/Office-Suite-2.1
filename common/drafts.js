@@ -857,6 +857,60 @@ var OfficeDrafts = (function () {
     });
   }
 
+  /* ── titles in lists: without the office name in front ── */
+  // A subject or title usually starts with the office name ("ഗവ. ആർട്സ് …
+  // കോളേജ് ഉദുമ - …"), which pushes the words that matter out of sight in
+  // a list. shortTitle() leaves it out (for showing only; the draft keeps
+  // its title). Chillu spellings, spaces and punctuation may differ.
+  function newChillu(s) {
+    return String(s || "")
+      .replace(/ര്\u200D/g, "ർ")
+      .replace(/ല്\u200D/g, "ൽ")
+      .replace(/ള്\u200D/g, "ൾ")
+      .replace(/ന്\u200D/g, "ൻ")
+      .replace(/ണ്\u200D/g, "ൺ")
+      .replace(/ക്\u200D/g, "ൿ");
+  }
+  var LOOSE_DROP = /[\s.,:;\-–—()'"“”‘’\/|\u200C\u200D]/g;
+  function loose(s) {
+    return newChillu(s).toLowerCase().replace(LOOSE_DROP, "");
+  }
+
+  function officeNames() {
+    var out = [];
+    ["officeProfile", "rtiProfile"].forEach(function (key) {
+      try {
+        var p = JSON.parse(localStorage.getItem(key) || "null");
+        if (!p) return;
+        ["officeName", "officeNameEn"].forEach(function (k) {
+          var v = String(p[k] || "").split("\n")[0].trim();
+          if (v && out.indexOf(v) === -1) out.push(v);
+        });
+      } catch (e) {}
+    });
+    return out.sort(function (a, b) {
+      return b.length - a.length;
+    });
+  }
+
+  function shortTitle(title) {
+    var t = newChillu(String(title || "").trim());
+    if (!t) return t;
+    var names = officeNames();
+    for (var n = 0; n < names.length; n++) {
+      var want = loose(names[n]);
+      if (want.length < 4) continue;
+      var have = "";
+      for (var i = 0; i < t.length && have.length < want.length; i++) {
+        have += t.charAt(i).toLowerCase().replace(LOOSE_DROP, "");
+      }
+      if (have !== want) continue;
+      var rest = t.slice(i).replace(/^[\s.,:;\-–—|\/]+/, "");
+      if (rest.length >= 3) return rest;
+    }
+    return t;
+  }
+
   /* ── clone: a separate copy to edit, the original stays as it is ── */
   var CLONED_KEY = "os21_cloned"; // sessionStorage: the copy just made, so its app says so
 
@@ -934,7 +988,7 @@ var OfficeDrafts = (function () {
             var isOpen = current && current.id === d.id;
             html +=
               '<li class="draft-item' + (isOpen ? " current" : "") + '">' +
-              '<div class="draft-info"><strong>' + esc(d.title) + "</strong>" +
+              '<div class="draft-info"><strong title="' + esc(d.title) + '">' + esc(shortTitle(d.title)) + "</strong>" +
               "<small>" + esc(when(d.updated)) + (d.clonedFrom ? " · ⧉ copy" : "") + (isOpen ? " · open now" : "") + "</small></div>" +
               (isOpen
                 ? ""
@@ -1228,6 +1282,7 @@ var OfficeDrafts = (function () {
     newDraft: newDraft,
     deleteDraft: deleteDraft,
     clone: clone,
+    shortTitle: shortTitle,
     cloneAndOpen: cloneAndOpen,
     backup: backup,
     restore: restore,

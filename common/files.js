@@ -289,6 +289,11 @@ var OfficeFiles = (function () {
   }
 
   /* ── drawing ── */
+  // a draft's title without the office name in front (drafts.js)
+  function dTitle(t) {
+    return window.OfficeDrafts && OfficeDrafts.shortTitle ? OfficeDrafts.shortTitle(t) : t;
+  }
+
   function esc(s) {
     return window.OfficeDrafts
       ? OfficeDrafts.esc(s)
@@ -582,7 +587,7 @@ var OfficeFiles = (function () {
         return (
           '<li class="rd-item">' +
           '<span class="rd-icon" aria-hidden="true">' + ((D && D.APP_ICONS[d.app]) || "") + "</span>" +
-          '<span class="rd-info"><strong>' + esc(d.title) + "</strong>" +
+          '<span class="rd-info"><strong title="' + esc(d.title) + '">' + esc(dTitle(d.title)) + "</strong>" +
           "<small>" + esc(apps[d.app] || d.app) + " · " + esc(when(d.updated)) +
           (hasNote ? " · 📝 has a note" : "") + "</small></span>" +
           '<button type="button" class="btn-sm btn-upload" data-act="draft" data-v="' + esc(d.id) + '">Open</button>' +
@@ -711,7 +716,7 @@ var OfficeFiles = (function () {
             (meta.length ? '<small class="fl-step-meta">' + meta.join(" · ") + "</small>" : "") +
             (linked
               ? '<span class="fl-linked"><button type="button" class="fl-link" data-act="draft" data-v="' + esc(linked.id) +
-                '" title="Open this draft">📄 ' + esc(linked.title) + "</button>" +
+                '" title="Open this draft: ' + esc(linked.title) + '">📄 ' + esc(dTitle(linked.title)) + "</button>" +
                 '<button type="button" class="fl-unlink" data-act="unlink" data-v="' + esc(s.id) +
                 '" title="Unlink the draft (the draft is kept)" aria-label="Unlink ' + esc(linked.title) + '">×</button></span>'
               : "") +
@@ -722,7 +727,7 @@ var OfficeFiles = (function () {
                 '<option value="">Link a draft…</option>' +
                 linkable
                   .map(function (d) {
-                    return '<option value="' + esc(d.id) + '">' + esc(d.title) + "</option>";
+                    return '<option value="' + esc(d.id) + '">' + esc(dTitle(d.title)) + "</option>";
                   })
                   .join("") +
                 "</select>"
@@ -908,7 +913,7 @@ var OfficeFiles = (function () {
       '<span class="sc-info"><strong>' + esc(r.text) + "</strong>" +
       "<small>" + info.join(" · ") +
       (d
-        ? (info.length ? " · " : "") + '<button type="button" class="fl-link" data-act="draft" data-v="' + esc(d.id) + '">📄 ' + esc(d.title) + "</button>"
+        ? (info.length ? " · " : "") + '<button type="button" class="fl-link" data-act="draft" data-v="' + esc(d.id) + '">📄 ' + esc(dTitle(d.title)) + "</button>"
         : "") +
       "</small></span>" +
       '<span class="sc-acts">' +
@@ -948,7 +953,7 @@ var OfficeFiles = (function () {
       '<select id="flRemDraft"><option value="">None</option>' +
       drafts
         .map(function (d) {
-          return '<option value="' + esc(d.id) + '"' + (d.id === draftId ? " selected" : "") + ">" + esc(d.title) + "</option>";
+          return '<option value="' + esc(d.id) + '"' + (d.id === draftId ? " selected" : "") + ">" + esc(dTitle(d.title)) + "</option>";
         })
         .join("") +
       "</select>" +

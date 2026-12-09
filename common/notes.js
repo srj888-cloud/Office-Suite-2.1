@@ -241,7 +241,7 @@ var OfficeNotes = (function () {
   function optionLabel(d) {
     var icons = window.OfficeDrafts ? OfficeDrafts.APP_ICONS : {};
     return (
-      (icons[d.app] || "") + " " + d.title +
+      (icons[d.app] || "") + " " + (window.OfficeDrafts && OfficeDrafts.shortTitle ? OfficeDrafts.shortTitle(d.title) : d.title) +
       (window.OfficeDrafts ? " · " + OfficeDrafts.when(d.updated) : "") +
       (hasNote(d.id) ? "  📝" : "")
     );
