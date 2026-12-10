@@ -2083,3 +2083,59 @@ function renderEditableTableGrid(tableId) {
     if (e.persisted) redraw();
   });
 })();
+
+/* ══════════════════════════════════════
+   Special characters (under the Formatting Guide)
+   ══════════════════════════════════════
+   Characters that are not on the keyboard. Click into a field first,
+   then a character: it goes in at the cursor. More can be added to
+   SPECIAL_CHARS later. */
+var SPECIAL_CHARS = [
+  ["₹", "Rupee sign"],
+  ["½", "One half"],
+  ["¼", "One quarter"],
+  ["¾", "Three quarters"],
+  ["⅓", "One third"],
+  ["⅔", "Two thirds"],
+];
+
+function addSpecialCharsPanel() {
+  var guideBody = document.getElementById("body-formattingGuide");
+  var guide = guideBody && guideBody.parentElement;
+  if (!guide || document.getElementById("specialChars")) return;
+  var box = document.createElement("div");
+  box.id = "specialChars";
+  box.className = "special-chars";
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Special characters");
+  box.style.cssText =
+    "display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -4px 0 10px; font-size: 12px; color: #555;";
+  var label = document.createElement("span");
+  label.textContent = "Special characters:";
+  label.style.cssText = "font-weight: 600; margin-right: 2px;";
+  box.appendChild(label);
+  SPECIAL_CHARS.forEach(function (c) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = c[0];
+    b.title = c[1] + " — click into a field, then click to insert";
+    b.setAttribute("aria-label", c[1]);
+    b.style.cssText =
+      "min-width: 30px; padding: 2px 7px; font-size: 15px; line-height: 1.3; cursor: pointer; background: white; color: #2c3e50; border: 1px solid #cfd8dc; border-radius: 5px;";
+    // keep the cursor where it is in the field
+    b.addEventListener("mousedown", function (e) {
+      e.preventDefault();
+    });
+    b.addEventListener("click", function () {
+      insertValueAtCursor(typeof lastFocusedField !== "undefined" ? lastFocusedField : null, c[0]);
+    });
+    box.appendChild(b);
+  });
+  guide.parentNode.insertBefore(box, guide.nextSibling);
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", addSpecialCharsPanel);
+} else {
+  addSpecialCharsPanel();
+}
