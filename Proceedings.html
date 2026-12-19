@@ -2761,10 +2761,24 @@
           });
         }
 
-        const _procTitle =
-          L.proceedingsFull ||
-          "[ Upload office profile to set proceedings title ]";
-        const _hdrProc = `<h3 style="font-size: 14pt; margin-bottom: 0; text-decoration: underline; font-family: ${L.font};">${_procTitle}</h3>`;
+        // Line 1 of the profile's Proceedings Title is the underlined heading;
+        // any lines below it (the office address, say) print under it.
+        const _procLines = String(L.proceedingsFull || "")
+          .split(/\r?\n/)
+          .map((t) => t.trim())
+          .filter(Boolean);
+        const _procTitle = _procLines.length
+          ? escapeHtml(_procLines[0])
+          : "[ Upload office profile to set proceedings title ]";
+        const _procAddr = _procLines
+          .slice(1)
+          .map((t) => escapeHtml(t))
+          .join("<br>");
+        const _hdrProc =
+          `<h3 style="font-size: 14pt; margin-bottom: 0; text-decoration: underline; font-family: ${L.font};">${_procTitle}</h3>` +
+          (_procAddr
+            ? `<div data-proc-address="1" style="font-size: 12pt; line-height: 1.4; margin-top: 4px; font-family: ${L.font};">${_procAddr}</div>`
+            : "");
         const documentHTML = `
                 <div class="page-container" style="font-family: ${L.font}; font-size: 13pt;">
                     <div data-copy-section="title" style="text-align: center; margin-bottom: 20px;">
@@ -3682,6 +3696,8 @@
         const h4 = sec.querySelector("h4");
         const p = sec.querySelector(":scope > p");
         if (h3) h3.style.marginBottom = "0";
+        const addr = sec.querySelector("[data-proc-address]");
+        if (addr) addr.style.marginTop = "4px";
         if (h4) {
           h4.style.marginTop = "10px";
           h4.style.marginBottom = "0";
