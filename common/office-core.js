@@ -640,6 +640,16 @@ function officeLogos() {
   return out;
 }
 
+// The ഭരണഭാഷ line, if ticked, on top of a header that does not already
+// have it (text only, header image, no logo).
+function withOfficeSlogan(headerHtml) {
+  return headerHtml.indexOf("data-office-slogan") !== -1
+    ? headerHtml
+    : officeSloganHtml() + headerHtml;
+}
+
+// Logos (and the ഭരണഭാഷ line) share one row at the top: left, centre and
+// right. The office name and address come below the row.
 function buildHeaderWithLogo(textContent, mb, textAlign) {
   var plain =
     '<div style="text-align:' +
@@ -668,52 +678,42 @@ function buildHeaderWithLogo(textContent, mb, textAlign) {
       })
       .join("&nbsp;&nbsp;");
   }
+  var slogan = officeSloganHtml();
   var left = imgs("left");
   var center = imgs("center");
   var right = imgs("right");
-  var centerHtml = center
-    ? '<div style="margin-bottom:8px;">' + center + "</div>"
-    : "";
-  if (!left && !right) {
-    return (
-      '<div style="text-align:' +
-      textAlign +
-      ";margin-bottom:" +
-      mb +
-      ';">' +
-      centerHtml +
-      textContent +
-      "</div>"
-    );
+  var row;
+  if (!left && !right && !slogan) {
+    row = '<div style="text-align:center;">' + center + "</div>";
+  } else {
+    var cell = function (html, align, width) {
+      return (
+        '<td style="border:none;padding:0;vertical-align:middle;width:' +
+        width +
+        ";text-align:" +
+        align +
+        ';">' +
+        (html || "&nbsp;") +
+        "</td>"
+      );
+    };
+    row =
+      '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin:0;padding:0;"><tr>' +
+      cell(slogan + left, "left", "33%") +
+      cell(center, "center", "34%") +
+      cell(right, "right", "33%") +
+      "</tr></table>";
   }
-  var hrM = textContent.match(/<hr[^>]*>/i);
-  var bodyContent = hrM ? textContent.replace(hrM[0], "") : textContent;
-  var hrHtml = hrM ? hrM[0] : "";
-  var side = function (html, padding) {
-    return html
-      ? '<td style="border:none;padding:' +
-          padding +
-          ';vertical-align:middle;width:1%;white-space:nowrap;">' +
-          html +
-          "</td>"
-      : "";
-  };
   return (
-    '<table style="width:100%;border-collapse:collapse;margin-bottom:0;padding:0;">' +
-    "<tr>" +
-    side(left, "0 15px 0 0") +
-    '<td style="border:none;padding:0;vertical-align:middle;text-align:' +
-    textAlign +
-    ';">' +
-    centerHtml +
-    bodyContent +
-    "</td>" +
-    side(right, "0 0 0 15px") +
-    "</tr></table>" +
-    hrHtml +
     '<div style="margin-bottom:' +
     mb +
-    ';"></div>'
+    ';">' +
+    row +
+    '<div style="text-align:' +
+    textAlign +
+    ';margin-top:8px;">' +
+    textContent +
+    "</div></div>"
   );
 }
 
