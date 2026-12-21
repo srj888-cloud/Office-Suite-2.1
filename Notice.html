@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Circular/Notice</title>
-    <link rel="stylesheet" href="common/office.css?v=20261230" />
+    <link rel="stylesheet" href="common/office.css?v=20261231" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -939,14 +939,14 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261230" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261231" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/office-core.js?v=20261230"></script>
-    <script src="common/drafts.js?v=20261230"></script>
-    <script src="common/phrases.js?v=20261230"></script>
-    <script src="common/datasheets.js?v=20261230"></script>
-    <script src="common/templates.js?v=20261230"></script>
-    <script src="common/app-bar.js?v=20261230"></script>
+    <script src="common/office-core.js?v=20261231"></script>
+    <script src="common/drafts.js?v=20261231"></script>
+    <script src="common/phrases.js?v=20261231"></script>
+    <script src="common/datasheets.js?v=20261231"></script>
+    <script src="common/templates.js?v=20261231"></script>
+    <script src="common/app-bar.js?v=20261231"></script>
   </head>
 
   <body>
@@ -1939,7 +1939,14 @@
       }
 
       /* ── Header rendering (settings managed from index.html) ── */
+      // Every header starts with the "ഭരണഭാഷ മാതൃഭാഷ" line, when it is ticked.
       function buildHeaderSection(textContent, mb, textAlign) {
+        return (
+          officeSloganHtml() +
+          buildHeaderSectionInner(textContent, mb, textAlign)
+        );
+      }
+      function buildHeaderSectionInner(textContent, mb, textAlign) {
         var mode = localStorage.getItem("headerMode_notice");
         if (mode === "none") {
           return (
@@ -3169,7 +3176,7 @@
         const opts = getCopyOptions();
         return `
                 <div style="font-family: ${L.font}; font-size: 13pt; line-height: 1.3; color: #000; margin: 0; padding: 0;">
-                    ${opts.header ? buildHeaderSection(_hdrCopy, "8px", "center") : ""}
+                    ${opts.header ? buildHeaderSection(_hdrCopy, "8px", "center") : officeSloganHtml()}
                     
                     ${
                       opts.fileNoDate

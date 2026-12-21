@@ -588,49 +588,100 @@ function showModal(title, content) {
    Header with logo
    ══════════════════════════════════════ */
 
+// Up to two logos, set on the home page. Slot 1 keeps the old keys
+// (officeLogo, officeLogoPos, officeLogoSize). Position "center" is above
+// the text; "left" and "right" are beside it, on that side.
+var LOGO_SLOTS = [
+  { key: "officeLogo", def: "center" },
+  { key: "officeLogo2", def: "right" },
+];
+
+// "ഭരണഭാഷ മാതൃഭാഷ" at the top left of every draft, when ticked on the
+// home page (officeSloganOn = "1"). The text can be changed, or an image
+// used instead.
+var SLOGAN_DEFAULT = "ഭരണഭാഷ മാതൃഭാഷ";
+var SLOGAN_KEYS = [
+  "officeSloganOn",
+  "officeSloganText",
+  "officeSloganImg",
+  "officeSloganSize",
+];
+
+function officeSloganHtml() {
+  if (localStorage.getItem("officeSloganOn") !== "1") return "";
+  var img = localStorage.getItem("officeSloganImg");
+  var inner = img
+    ? '<img src="' +
+      img +
+      '" style="height:' +
+      (localStorage.getItem("officeSloganSize") || "40") +
+      'px;max-width:300px;object-fit:contain;">'
+    : escapeHtml(localStorage.getItem("officeSloganText") || SLOGAN_DEFAULT);
+  return (
+    '<div data-office-slogan="1" style="text-align:left;font-size:11pt;line-height:1.2;margin-bottom:6px;font-family:mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif;">' +
+    inner +
+    "</div>"
+  );
+}
+
+function officeLogos() {
+  var out = [];
+  LOGO_SLOTS.forEach(function (s) {
+    var src = localStorage.getItem(s.key);
+    if (!src) return;
+    var pos = localStorage.getItem(s.key + "Pos") || s.def;
+    if (pos !== "left" && pos !== "right") pos = "center";
+    out.push({
+      src: src,
+      pos: pos,
+      size: localStorage.getItem(s.key + "Size") || "115",
+    });
+  });
+  return out;
+}
+
 function buildHeaderWithLogo(textContent, mb, textAlign) {
-  var mode = localStorage.getItem("headerMode_" + APP.key);
-  if (mode === "none") {
-    return (
-      '<div style="text-align:' +
-      textAlign +
-      ";margin-bottom:" +
-      mb +
-      ';">' +
-      textContent +
-      "</div>"
-    );
+  var plain =
+    '<div style="text-align:' +
+    textAlign +
+    ";margin-bottom:" +
+    mb +
+    ';">' +
+    textContent +
+    "</div>";
+  if (localStorage.getItem("headerMode_" + APP.key) === "none") return plain;
+  var logos = officeLogos();
+  if (!logos.length) return plain;
+  function imgs(pos) {
+    return logos
+      .filter(function (l) {
+        return l.pos === pos;
+      })
+      .map(function (l) {
+        return (
+          '<img src="' +
+          l.src +
+          '" style="height:' +
+          l.size +
+          'px;max-width:400px;object-fit:contain;">'
+        );
+      })
+      .join("&nbsp;&nbsp;");
   }
-  var logo = localStorage.getItem("officeLogo");
-  var pos = localStorage.getItem("officeLogoPos") || "center";
-  var size = localStorage.getItem("officeLogoSize") || "115";
-  if (!logo) {
+  var left = imgs("left");
+  var center = imgs("center");
+  var right = imgs("right");
+  var centerHtml = center
+    ? '<div style="margin-bottom:8px;">' + center + "</div>"
+    : "";
+  if (!left && !right) {
     return (
       '<div style="text-align:' +
       textAlign +
       ";margin-bottom:" +
       mb +
       ';">' +
-      textContent +
-      "</div>"
-    );
-  }
-  var imgTag =
-    '<img src="' +
-    logo +
-    '" style="height:' +
-    size +
-    'px;max-width:400px;object-fit:contain;">';
-  if (pos === "center") {
-    return (
-      '<div style="text-align:' +
-      textAlign +
-      ";margin-bottom:" +
-      mb +
-      ';">' +
-      '<div style="margin-bottom:8px;">' +
-      imgTag +
-      "</div>" +
+      centerHtml +
       textContent +
       "</div>"
     );
@@ -638,17 +689,26 @@ function buildHeaderWithLogo(textContent, mb, textAlign) {
   var hrM = textContent.match(/<hr[^>]*>/i);
   var bodyContent = hrM ? textContent.replace(hrM[0], "") : textContent;
   var hrHtml = hrM ? hrM[0] : "";
+  var side = function (html, padding) {
+    return html
+      ? '<td style="border:none;padding:' +
+          padding +
+          ';vertical-align:middle;width:1%;white-space:nowrap;">' +
+          html +
+          "</td>"
+      : "";
+  };
   return (
     '<table style="width:100%;border-collapse:collapse;margin-bottom:0;padding:0;">' +
     "<tr>" +
-    '<td style="border:none;padding:0 15px 0 0;vertical-align:middle;width:1%;white-space:nowrap;">' +
-    imgTag +
-    "</td>" +
+    side(left, "0 15px 0 0") +
     '<td style="border:none;padding:0;vertical-align:middle;text-align:' +
     textAlign +
     ';">' +
+    centerHtml +
     bodyContent +
     "</td>" +
+    side(right, "0 0 0 15px") +
     "</tr></table>" +
     hrHtml +
     '<div style="margin-bottom:' +
@@ -2063,7 +2123,10 @@ function renderEditableTableGrid(tableId) {
    back from the browser's Back/Forward cache, redraw the preview so it
    shows the current setting. */
 (function () {
-  var KEYS = ["officeLogo", "officeLogoPos", "officeLogoSize", "officeHeader"];
+  var KEYS = ["officeHeader"].concat(SLOGAN_KEYS);
+  LOGO_SLOTS.forEach(function (s) {
+    KEYS.push(s.key, s.key + "Pos", s.key + "Size");
+  });
   function redraw() {
     if (typeof APP === "undefined" || !APP.refreshPreview) return;
     try {

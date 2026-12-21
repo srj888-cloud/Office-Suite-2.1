@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261230"></script>
-    <script src="common/phrases.js?v=20261230"></script>
-    <script src="common/schedules.js?v=20261230"></script>
-    <script src="common/notes.js?v=20261230"></script>
-    <script src="common/files.js?v=20261230"></script>
-    <script src="common/datasheets.js?v=20261230"></script>
+    <script src="common/drafts.js?v=20261231"></script>
+    <script src="common/phrases.js?v=20261231"></script>
+    <script src="common/schedules.js?v=20261231"></script>
+    <script src="common/notes.js?v=20261231"></script>
+    <script src="common/files.js?v=20261231"></script>
+    <script src="common/datasheets.js?v=20261231"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -898,6 +898,24 @@
         cursor: pointer;
       }
 
+      .hl-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--primary);
+        cursor: pointer;
+      }
+      .hl-text {
+        flex: 1 1 180px;
+        min-width: 0;
+        max-width: 260px;
+        padding: 4px 8px;
+        border: 1px solid #ccd6dd;
+        border-radius: 6px;
+        font-size: 0.9rem;
+      }
       .hl-size-val {
         font-size: 0.8rem;
         color: #555;
@@ -3101,71 +3119,63 @@
               </p>
 
               <h3 class="hl-title">Images</h3>
+              <p class="pf-note">
+                Up to two logos. <b>Top centre</b> puts a logo above the
+                office name; <b>Top left</b> and <b>Top right</b> put it beside
+                the name, on that side.
+              </p>
+              <div id="idxLogoCards"></div>
+
               <div class="hl-card">
                 <div class="hl-card-head">
                   <div>
-                    <strong>Logo</strong>
-                    <small>Shown with the office name and address</small>
+                    <strong>ഭരണഭാഷ മാതൃഭാഷ</strong>
+                    <small>Printed at the top left of every draft: Letter, Proceedings and Circular</small>
                   </div>
-                  <span id="idxLogoThumb" class="hl-thumb"></span>
+                  <span id="idxSloganThumb" class="hl-thumb"></span>
                 </div>
                 <div class="hl-row">
+                  <label class="hl-check">
+                    <input type="checkbox" id="idxSloganOn" />
+                    Show on every draft
+                  </label>
+                </div>
+                <div class="hl-row" id="idxSloganOpts">
+                  <span class="hl-label">Text</span>
+                  <input
+                    type="text"
+                    id="idxSloganText"
+                    class="hl-text"
+                    aria-label="Text printed at the top left"
+                  />
                   <input
                     type="file"
-                    id="idxLogoUpload"
+                    id="idxSloganUpload"
                     accept="image/*"
                     style="display: none"
-                    onchange="idxHandleLogoUpload(event)"
                   />
-                  <button
-                    type="button"
-                    class="btn-sm btn-upload"
-                    id="idxLogoUploadBtn"
-                    onclick="document.getElementById('idxLogoUpload').click()"
-                  >
-                    Upload logo
+                  <button type="button" class="btn-sm btn-upload" id="idxSloganUploadBtn">
+                    Use an image instead
                   </button>
                   <button
                     type="button"
-                    id="idxLogoClearBtn"
                     class="btn-sm btn-outline"
-                    onclick="idxClearLogo()"
+                    id="idxSloganClearBtn"
                     style="display: none"
                   >
-                    Remove
+                    Remove image
                   </button>
-                </div>
-                <div class="hl-row" id="idxLogoOpts" style="display: none">
-                  <span class="hl-label">Position</span>
-                  <div class="idx-mode-group">
-                    <button
-                      type="button"
-                      id="idxLogoPosCenter"
-                      class="idx-pos-btn active"
-                      onclick="idxSetLogoPos('center')"
-                    >
-                      Above text
-                    </button>
-                    <button
-                      type="button"
-                      id="idxLogoPosLeft"
-                      class="idx-pos-btn"
-                      onclick="idxSetLogoPos('left')"
-                    >
-                      Left of text
-                    </button>
-                  </div>
-                  <span id="idxLogoSizeRow" class="hl-size">
+                  <span id="idxSloganSizeRow" class="hl-size" style="display: none">
                     <span class="hl-label">Size</span>
                     <input
                       type="range"
-                      id="idxLogoSizeSlider"
-                      min="30"
-                      max="250"
-                      value="115"
-                      oninput="idxSetLogoSize(this.value)"
+                      id="idxSloganSize"
+                      min="20"
+                      max="120"
+                      value="40"
+                      aria-label="Size of the image"
                     />
-                    <span id="idxLogoSizeLabel" class="hl-size-val">115px</span>
+                    <span id="idxSloganSizeLabel" class="hl-size-val">40px</span>
                   </span>
                 </div>
               </div>
@@ -3331,13 +3341,83 @@
 
     <script>
       // ── Header & Logo Settings ──
-      function idxHandleLogoUpload(event) {
+      // Two logo slots. Slot 1 keeps the old keys (officeLogo,
+      // officeLogoPos, officeLogoSize); slot 2 adds officeLogo2….
+      // Position: left / center / right (top of the draft).
+      var LOGO_SLOTS = [
+        { n: 1, key: "officeLogo", def: "center" },
+        { n: 2, key: "officeLogo2", def: "right" },
+      ];
+      var LOGO_POS_NAMES = [
+        ["left", "Top left"],
+        ["center", "Top centre"],
+        ["right", "Top right"],
+      ];
+      function idxLogoPos(s) {
+        var p = localStorage.getItem(s.key + "Pos") || s.def;
+        return p === "left" || p === "right" ? p : "center";
+      }
+      function idxAnyLogo() {
+        return LOGO_SLOTS.some(function (s) {
+          return !!localStorage.getItem(s.key);
+        });
+      }
+      function idxBuildLogoCards() {
+        var wrap = document.getElementById("idxLogoCards");
+        if (!wrap || wrap.childElementCount) return;
+        LOGO_SLOTS.forEach(function (s) {
+          var id = "idxLogo" + s.n;
+          var card = document.createElement("div");
+          card.className = "hl-card";
+          card.innerHTML =
+            '<div class="hl-card-head"><div><strong>Logo ' + s.n + "</strong><small>" +
+            (s.n === 1
+              ? "Shown with the office name and address"
+              : "Optional: a second logo, for example the Government emblem") +
+            '</small></div><span id="' + id + 'Thumb" class="hl-thumb"></span></div>' +
+            '<div class="hl-row"><input type="file" id="' + id + 'Upload" accept="image/*" style="display: none" />' +
+            '<button type="button" class="btn-sm btn-upload" id="' + id + 'UploadBtn">Upload logo</button>' +
+            '<button type="button" class="btn-sm btn-outline" id="' + id + 'ClearBtn" style="display: none">Remove</button></div>' +
+            '<div class="hl-row" id="' + id + 'Opts" style="display: none"><span class="hl-label">Position</span>' +
+            '<div class="idx-mode-group" role="group" aria-label="Position of logo ' + s.n + '">' +
+            LOGO_POS_NAMES.map(function (p) {
+              return '<button type="button" class="idx-pos-btn" data-pos="' + p[0] + '">' + p[1] + "</button>";
+            }).join("") +
+            '</div><span class="hl-size"><span class="hl-label">Size</span>' +
+            '<input type="range" id="' + id + 'Size" min="30" max="250" value="115" aria-label="Size of logo ' + s.n + '" />' +
+            '<span id="' + id + 'SizeLabel" class="hl-size-val">115px</span></span></div>';
+          wrap.appendChild(card);
+          var input = document.getElementById(id + "Upload");
+          document.getElementById(id + "UploadBtn").onclick = function () {
+            input.click();
+          };
+          input.onchange = function (event) {
+            idxHandleLogoUpload(s, event);
+          };
+          document.getElementById(id + "ClearBtn").onclick = function () {
+            localStorage.removeItem(s.key);
+            idxRefreshLogoUI();
+            idxRefreshAllModes();
+          };
+          card.querySelectorAll(".idx-pos-btn").forEach(function (b) {
+            b.onclick = function () {
+              localStorage.setItem(s.key + "Pos", b.getAttribute("data-pos"));
+              idxRefreshLogoUI();
+            };
+          });
+          document.getElementById(id + "Size").oninput = function () {
+            localStorage.setItem(s.key + "Size", this.value);
+            document.getElementById(id + "SizeLabel").textContent = this.value + "px";
+          };
+        });
+      }
+      function idxHandleLogoUpload(s, event) {
         var file = event.target.files[0];
         if (!file) return;
         var reader = new FileReader();
         reader.onload = function (e) {
           try {
-            localStorage.setItem("officeLogo", e.target.result);
+            localStorage.setItem(s.key, e.target.result);
           } catch (err) {
             alertImageTooBig();
             return;
@@ -3376,52 +3456,102 @@
       function clearImageNote() {
         document.getElementById("idxImageNote").textContent = "";
       }
-      function idxClearLogo() {
-        localStorage.removeItem("officeLogo");
-        idxRefreshLogoUI();
-        idxRefreshAllModes();
-      }
       function idxClearHeader() {
         localStorage.removeItem("officeHeader");
         idxRefreshHeaderUI();
         idxRefreshAllModes();
       }
-      function idxSetLogoPos(pos) {
-        localStorage.setItem("officeLogoPos", pos);
-        document
-          .getElementById("idxLogoPosCenter")
-          .classList.toggle("active", pos === "center");
-        document
-          .getElementById("idxLogoPosLeft")
-          .classList.toggle("active", pos === "left");
-      }
-      function idxSetLogoSize(val) {
-        localStorage.setItem("officeLogoSize", val);
-        document.getElementById("idxLogoSizeLabel").textContent = val + "px";
-      }
       function idxRefreshLogoUI() {
-        var logo = localStorage.getItem("officeLogo");
-        var pos = localStorage.getItem("officeLogoPos") || "center";
-        var size = localStorage.getItem("officeLogoSize") || "115";
-        var thumb = document.getElementById("idxLogoThumb");
-        var clearBtn = document.getElementById("idxLogoClearBtn");
-        var sizeRow = document.getElementById("idxLogoSizeRow");
-        idxSetLogoPos(pos);
-        if (logo) {
-          thumb.innerHTML = '<img src="' + logo + '" alt="Logo">';
-          clearBtn.style.display = "inline-block";
-          sizeRow.style.display = "inline-flex";
-          document.getElementById("idxLogoOpts").style.display = "flex";
-          document.getElementById("idxLogoUploadBtn").textContent = "Change logo";
-          document.getElementById("idxLogoSizeSlider").value = size;
-          document.getElementById("idxLogoSizeLabel").textContent = size + "px";
-        } else {
-          thumb.innerHTML = "";
-          clearBtn.style.display = "none";
-          sizeRow.style.display = "none";
-          document.getElementById("idxLogoOpts").style.display = "none";
-          document.getElementById("idxLogoUploadBtn").textContent = "Upload logo";
-        }
+        idxBuildLogoCards();
+        LOGO_SLOTS.forEach(function (s) {
+          var id = "idxLogo" + s.n;
+          var logo = localStorage.getItem(s.key);
+          var size = localStorage.getItem(s.key + "Size") || "115";
+          var pos = idxLogoPos(s);
+          var thumb = document.getElementById(id + "Thumb");
+          thumb.innerHTML = logo ? '<img src="' + logo + '" alt="Logo ' + s.n + '">' : "";
+          document.getElementById(id + "ClearBtn").style.display = logo ? "inline-block" : "none";
+          document.getElementById(id + "Opts").style.display = logo ? "flex" : "none";
+          document.getElementById(id + "UploadBtn").textContent = logo ? "Change logo" : "Upload logo";
+          document.getElementById(id + "Size").value = size;
+          document.getElementById(id + "SizeLabel").textContent = size + "px";
+          document
+            .querySelectorAll("#" + id + "Opts .idx-pos-btn")
+            .forEach(function (b) {
+              var on = b.getAttribute("data-pos") === pos;
+              b.classList.toggle("active", on);
+              b.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+        });
+      }
+      // "ഭരണഭാഷ മാതൃഭാഷ" line: officeSloganOn ("1" when ticked),
+      // officeSloganText (empty = the default), officeSloganImg / Size.
+      var SLOGAN_DEFAULT = "ഭരണഭാഷ മാതൃഭാഷ";
+      var sloganWired = false;
+      function idxWireSlogan() {
+        if (sloganWired) return;
+        sloganWired = true;
+        var on = document.getElementById("idxSloganOn");
+        var text = document.getElementById("idxSloganText");
+        var upload = document.getElementById("idxSloganUpload");
+        text.placeholder = SLOGAN_DEFAULT;
+        on.onchange = function () {
+          if (on.checked) localStorage.setItem("officeSloganOn", "1");
+          else localStorage.removeItem("officeSloganOn");
+        };
+        text.oninput = function () {
+          var v = text.value.trim();
+          if (v && v !== SLOGAN_DEFAULT) localStorage.setItem("officeSloganText", v);
+          else localStorage.removeItem("officeSloganText");
+        };
+        document.getElementById("idxSloganUploadBtn").onclick = function () {
+          upload.click();
+        };
+        upload.onchange = function (event) {
+          var file = event.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (e) {
+            try {
+              localStorage.setItem("officeSloganImg", e.target.result);
+            } catch (err) {
+              alertImageTooBig();
+              return;
+            }
+            clearImageNote();
+            idxRefreshSloganUI();
+          };
+          reader.readAsDataURL(file);
+          event.target.value = "";
+        };
+        document.getElementById("idxSloganClearBtn").onclick = function () {
+          localStorage.removeItem("officeSloganImg");
+          idxRefreshSloganUI();
+        };
+        document.getElementById("idxSloganSize").oninput = function () {
+          localStorage.setItem("officeSloganSize", this.value);
+          document.getElementById("idxSloganSizeLabel").textContent = this.value + "px";
+        };
+      }
+      function idxRefreshSloganUI() {
+        idxWireSlogan();
+        var img = localStorage.getItem("officeSloganImg");
+        var size = localStorage.getItem("officeSloganSize") || "40";
+        document.getElementById("idxSloganOn").checked =
+          localStorage.getItem("officeSloganOn") === "1";
+        var text = document.getElementById("idxSloganText");
+        text.value = localStorage.getItem("officeSloganText") || SLOGAN_DEFAULT;
+        text.disabled = !!img;
+        document.getElementById("idxSloganThumb").innerHTML = img
+          ? '<img src="' + img + '" alt="ഭരണഭാഷ മാതൃഭാഷ image">'
+          : "";
+        document.getElementById("idxSloganUploadBtn").textContent = img
+          ? "Change image"
+          : "Use an image instead";
+        document.getElementById("idxSloganClearBtn").style.display = img ? "inline-block" : "none";
+        document.getElementById("idxSloganSizeRow").style.display = img ? "inline-flex" : "none";
+        document.getElementById("idxSloganSize").value = size;
+        document.getElementById("idxSloganSizeLabel").textContent = size + "px";
       }
       function idxRefreshHeaderUI() {
         var header = localStorage.getItem("officeHeader");
@@ -3452,7 +3582,7 @@
       // text only; this mirrors that so the highlighted button is the truth.
       function idxEffectiveMode(app) {
         var chosen = localStorage.getItem("headerMode_" + app);
-        var hasLogo = !!localStorage.getItem("officeLogo");
+        var hasLogo = idxAnyLogo();
         var hasHeader = !!localStorage.getItem("officeHeader");
         var shown = chosen;
         if (!chosen) shown = hasHeader && app !== "proceedings" ? "header" : hasLogo ? "logo" : "none";
@@ -3497,6 +3627,7 @@
       }
       function idxInitHeaderSettings() {
         idxRefreshLogoUI();
+        idxRefreshSloganUI();
         idxRefreshHeaderUI();
         idxRefreshAllModes();
       }
