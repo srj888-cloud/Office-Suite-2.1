@@ -596,10 +596,10 @@ var LOGO_SLOTS = [
   { key: "officeLogo2", def: "right" },
 ];
 
-// "ഭരണഭാഷ മാതൃഭാഷ" at the top left of every draft, when ticked on the
+// "ഭരണഭാഷ - മാതൃഭാഷ" (bold, in quotes) at the top left of every draft, when ticked on the
 // home page (officeSloganOn = "1"). The text can be changed, or an image
 // used instead.
-var SLOGAN_DEFAULT = "ഭരണഭാഷ മാതൃഭാഷ";
+var SLOGAN_DEFAULT = '"ഭരണഭാഷ - മാതൃഭാഷ"';
 var SLOGAN_KEYS = [
   "officeSloganOn",
   "officeSloganText",
@@ -618,7 +618,7 @@ function officeSloganHtml() {
       'px;max-width:300px;object-fit:contain;">'
     : escapeHtml(localStorage.getItem("officeSloganText") || SLOGAN_DEFAULT);
   return (
-    '<div data-office-slogan="1" style="text-align:left;font-size:11pt;line-height:1.2;margin-bottom:6px;font-family:mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif;">' +
+    '<div data-office-slogan="1" style="text-align:left;font-size:11pt;font-weight:bold;line-height:1.2;margin-bottom:6px;font-family:mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif;">' +
     inner +
     "</div>"
   );
