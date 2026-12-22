@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Proceedings</title>
-    <link rel="stylesheet" href="common/office.css?v=20261233" />
+    <link rel="stylesheet" href="common/office.css?v=20261234" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -977,7 +977,7 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261233" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261234" />
   </head>
 
   <body>
@@ -1692,12 +1692,12 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/office-core.js?v=20261233"></script>
-    <script src="common/drafts.js?v=20261233"></script>
-    <script src="common/phrases.js?v=20261233"></script>
-    <script src="common/datasheets.js?v=20261233"></script>
-    <script src="common/templates.js?v=20261233"></script>
-    <script src="common/app-bar.js?v=20261233"></script>
+    <script src="common/office-core.js?v=20261234"></script>
+    <script src="common/drafts.js?v=20261234"></script>
+    <script src="common/phrases.js?v=20261234"></script>
+    <script src="common/datasheets.js?v=20261234"></script>
+    <script src="common/templates.js?v=20261234"></script>
+    <script src="common/app-bar.js?v=20261234"></script>
     <!-- Address manager dialog -->
     <div
       id="modal"
@@ -2775,14 +2775,23 @@
           .map((t) => escapeHtml(t))
           .join("<br>");
         const _hdrProc =
-          `<h3 style="font-size: 14pt; margin-bottom: 0; text-decoration: underline; font-family: ${L.font};">${_procTitle}</h3>` +
+          `<h3 style="font-size: 14pt; margin-top: 0; margin-bottom: 0; text-decoration: underline; font-family: ${L.font};">${_procTitle}</h3>` +
           (_procAddr
             ? `<div data-proc-address="1" style="font-size: 12pt; line-height: 1.4; margin-top: 4px; font-family: ${L.font};">${_procAddr}</div>`
             : "");
+        rememberHeaderText(_hdrProc);
+        // Proceedings has its own header image (officeHeaderProc), used when
+        // chosen, or when nothing is chosen and there is one.
+        const _procHdrImg = localStorage.getItem("officeHeaderProc");
+        const _procMode = localStorage.getItem("headerMode_proceedings");
+        const _procHeader =
+          _procHdrImg && (_procMode === "header" || !_procMode)
+            ? `<div data-header-image="1" style="margin-bottom: 10px; line-height: 0;"><img src="${_procHdrImg}" style="width: 100%; display: block;"></div>`
+            : withOfficeSlogan(buildHeaderWithLogo(_hdrProc, "10px", "center"));
         const documentHTML = `
                 <div class="page-container" style="font-family: ${L.font}; font-size: 13pt;">
                     <div data-copy-section="title" style="text-align: center; margin-bottom: 20px;">
-                        ${withOfficeSlogan(buildHeaderWithLogo(_hdrProc, "10px", "center"))}
+                        ${_procHeader}
                         ${showAttendance ? `<h4 style="font-size: 13pt; margin-bottom: 15px; font-weight: normal; font-family: ${L.font};">(${L.present}: ${principalName})</h4>` : ""}
                         <p style="font-size: 13pt; text-align: justify; margin: 15px 0; font-family: ${L.font};">
                             ${documentTitle}

@@ -643,14 +643,16 @@ function officeLogos() {
 // The ഭരണഭാഷ line, if ticked, on top of a header that does not already
 // have it (text only, header image, no logo).
 function withOfficeSlogan(headerHtml) {
-  return headerHtml.indexOf("data-office-slogan") !== -1
+  // A header image is the whole header: it already has the line if wanted.
+  return headerHtml.indexOf("data-office-slogan") !== -1 ||
+    headerHtml.indexOf("data-header-image") !== -1
     ? headerHtml
     : officeSloganHtml() + headerHtml;
 }
 
 // Logos (and the ഭരണഭാഷ line) share one row at the top: left, centre and
 // right. The office name and address come below the row.
-function buildHeaderWithLogo(textContent, mb, textAlign) {
+function buildHeaderWithLogo(textContent, mb, textAlign, ignoreMode) {
   var plain =
     '<div style="text-align:' +
     textAlign +
@@ -659,7 +661,8 @@ function buildHeaderWithLogo(textContent, mb, textAlign) {
     ';">' +
     textContent +
     "</div>";
-  if (localStorage.getItem("headerMode_" + APP.key) === "none") return plain;
+  if (!ignoreMode && localStorage.getItem("headerMode_" + APP.key) === "none")
+    return plain;
   var logos = officeLogos();
   if (!logos.length) return plain;
   function imgs(pos) {
@@ -2123,7 +2126,7 @@ function renderEditableTableGrid(tableId) {
    back from the browser's Back/Forward cache, redraw the preview so it
    shows the current setting. */
 (function () {
-  var KEYS = ["officeHeader"].concat(SLOGAN_KEYS);
+  var KEYS = ["officeHeader", "officeHeaderProc"].concat(SLOGAN_KEYS);
   LOGO_SLOTS.forEach(function (s) {
     KEYS.push(s.key, s.key + "Pos", s.key + "Size");
   });
@@ -2202,3 +2205,162 @@ if (document.readyState === "loading") {
 } else {
   addSpecialCharsPanel();
 }
+
+/* ══════════════════════════════════════
+   Header image maker
+   ══════════════════════════════════════
+   Settings → Header & Logo → "Make from logos & text" loads Letter or
+   Proceedings with ?makeHeader=1 in a hidden frame. The app draws its
+   "logo with text" header (ഭരണഭാഷ line, logos, office name, address)
+   three times larger than on the page, trims the white border so the
+   picture has no margin of its own, and posts the PNG to the home page. */
+var LAST_HEADER_TEXT = null;
+
+// Called by the app each time it draws the preview.
+function rememberHeaderText(html) {
+  LAST_HEADER_TEXT = html;
+}
+
+function headerHtmlForImage() {
+  return withOfficeSlogan(
+    buildHeaderWithLogo(LAST_HEADER_TEXT || "", "0px", "center", true),
+  );
+}
+
+// Crop away the white (or nearly white) rows and columns around the picture.
+function trimCanvas(canvas) {
+  var w = canvas.width,
+    h = canvas.height;
+  var data = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+  var top = h,
+    left = w,
+    right = -1,
+    bottom = -1;
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      var i = (y * w + x) * 4;
+      if (Math.min(data[i], data[i + 1], data[i + 2]) < 235) {
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+        if (x < left) left = x;
+        if (x > right) right = x;
+      }
+    }
+  }
+  if (right < 0) return canvas;
+  var out = document.createElement("canvas");
+  out.width = right - left + 1;
+  out.height = bottom - top + 1;
+  var ctx = out.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(canvas, -left, -top);
+  return out;
+}
+
+function renderHtmlToPng(html, cssWidth, scale) {
+  // Measure on a blank page: the picture is drawn without this page's
+  // style sheet, so the size must be taken without it too.
+  var frame = document.createElement("iframe");
+  frame.style.cssText =
+    "position:absolute;left:-20000px;top:0;border:0;height:2000px;width:" +
+    (cssWidth + 40) +
+    "px;";
+  document.body.appendChild(frame);
+  var doc = frame.contentDocument;
+  doc.open();
+  doc.write('<!DOCTYPE html><html><body style="margin:0"></body></html>');
+  doc.close();
+  var box = doc.createElement("div");
+  box.style.cssText =
+    "width:" +
+    cssWidth +
+    "px;background:#fff;color:#000;display:flow-root;font-size:13pt;" +
+    "font-family:mandaram, 'Noto Sans Malayalam', 'Malayalam Sangam MN', serif;";
+  box.innerHTML = html;
+  doc.body.appendChild(box);
+  var waits = Array.prototype.map.call(box.querySelectorAll("img"), function (i) {
+    return i.decode ? i.decode().catch(function () {}) : null;
+  });
+  return Promise.all(waits).then(function () {
+    // A little room below; the white is trimmed off afterwards.
+    var h = Math.ceil(box.getBoundingClientRect().height) + 20;
+    var xhtml = new XMLSerializer().serializeToString(box);
+    document.body.removeChild(frame);
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+      cssWidth * scale +
+      '" height="' +
+      h * scale +
+      '" viewBox="0 0 ' +
+      cssWidth +
+      " " +
+      h +
+      '"><foreignObject x="0" y="0" width="' +
+      cssWidth +
+      '" height="' +
+      h +
+      '">' +
+      xhtml +
+      "</foreignObject></svg>";
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = cssWidth * scale;
+          c.height = h * scale;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          resolve(trimCanvas(c).toDataURL("image/png"));
+        } catch (e) {
+          reject(e);
+        }
+      };
+      img.onerror = function () {
+        reject(new Error("The header could not be drawn."));
+      };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  });
+}
+
+(function () {
+  if (!/[?&]makeHeader=1(&|$)/.test(location.search)) return;
+  function post(msg) {
+    msg.type = "headerImage";
+    try {
+      parent.postMessage(msg, "*");
+    } catch (e) {}
+  }
+  function attempt(n) {
+    if (LAST_HEADER_TEXT === null) {
+      if (n > 60) {
+        post({ ok: false, error: "The app did not draw its header." });
+        return;
+      }
+      setTimeout(function () {
+        attempt(n + 1);
+      }, 100);
+      return;
+    }
+    (document.fonts ? document.fonts.ready : Promise.resolve())
+      .then(function () {
+        // Page text is about 640px wide; three times that prints sharply.
+        return renderHtmlToPng(headerHtmlForImage(), 640, 3);
+      })
+      .then(
+        function (png) {
+          post({ ok: true, app: APP.key, png: png });
+        },
+        function (e) {
+          post({ ok: false, error: String((e && e.message) || e) });
+        },
+      );
+  }
+  window.addEventListener("load", function () {
+    attempt(0);
+  });
+})();

@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261233"></script>
-    <script src="common/phrases.js?v=20261233"></script>
-    <script src="common/schedules.js?v=20261233"></script>
-    <script src="common/notes.js?v=20261233"></script>
-    <script src="common/files.js?v=20261233"></script>
-    <script src="common/datasheets.js?v=20261233"></script>
+    <script src="common/drafts.js?v=20261234"></script>
+    <script src="common/phrases.js?v=20261234"></script>
+    <script src="common/schedules.js?v=20261234"></script>
+    <script src="common/notes.js?v=20261234"></script>
+    <script src="common/files.js?v=20261234"></script>
+    <script src="common/datasheets.js?v=20261234"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -3184,8 +3184,8 @@
               <div class="hl-card">
                 <div class="hl-card-head">
                   <div>
-                    <strong>Header image</strong>
-                    <small>A full-width image used instead of the office name and address</small>
+                    <strong>Header image: Letter and Circular</strong>
+                    <small>A full-width picture used instead of the logos, office name and address</small>
                   </div>
                   <span id="idxHeaderThumb" class="hl-thumb"></span>
                 </div>
@@ -3195,11 +3195,20 @@
                     id="idxHeaderUpload"
                     accept="image/*"
                     style="display: none"
-                    onchange="idxHandleHeaderUpload(event)"
+                    onchange="idxHandleHeaderUpload(event, 'letter')"
                   />
                   <button
                     type="button"
                     class="btn-sm btn-upload"
+                    id="idxHeaderMakeBtn"
+                    onclick="idxMakeHeaderImage('letter')"
+                    title="Draw the header as the app shows it with Logo with text (ഭരണഭാഷ line, logos, office name, address) as a sharp picture with no margin"
+                  >
+                    Make from logos &amp; text
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-sm btn-outline"
                     id="idxHeaderUploadBtn"
                     onclick="document.getElementById('idxHeaderUpload').click()"
                   >
@@ -3209,7 +3218,52 @@
                     type="button"
                     id="idxHeaderClearBtn"
                     class="btn-sm btn-outline"
-                    onclick="idxClearHeader()"
+                    onclick="idxClearHeader('letter')"
+                    style="display: none"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+
+              <div class="hl-card">
+                <div class="hl-card-head">
+                  <div>
+                    <strong>Header image: Proceedings</strong>
+                    <small>Its own picture, with the Proceedings title and address</small>
+                  </div>
+                  <span id="idxHeaderProcThumb" class="hl-thumb"></span>
+                </div>
+                <div class="hl-row">
+                  <input
+                    type="file"
+                    id="idxHeaderProcUpload"
+                    accept="image/*"
+                    style="display: none"
+                    onchange="idxHandleHeaderUpload(event, 'proceedings')"
+                  />
+                  <button
+                    type="button"
+                    class="btn-sm btn-upload"
+                    id="idxHeaderProcMakeBtn"
+                    onclick="idxMakeHeaderImage('proceedings')"
+                    title="Draw the header as the app shows it with Logo with text (ഭരണഭാഷ line, logos, office name, address) as a sharp picture with no margin"
+                  >
+                    Make from logos &amp; text
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-sm btn-outline"
+                    id="idxHeaderProcUploadBtn"
+                    onclick="document.getElementById('idxHeaderProcUpload').click()"
+                  >
+                    Upload header image
+                  </button>
+                  <button
+                    type="button"
+                    id="idxHeaderProcClearBtn"
+                    class="btn-sm btn-outline"
+                    onclick="idxClearHeader('proceedings')"
                     style="display: none"
                   >
                     Remove
@@ -3234,6 +3288,7 @@
                 <div class="idx-mode-group" data-app="proceedings" role="group" aria-label="Proceedings header">
                   <button type="button" class="idx-mode-btn" data-val="none" onclick="idxSetMode('proceedings', 'none')">Text only</button>
                   <button type="button" class="idx-mode-btn" data-val="logo" onclick="idxSetMode('proceedings', 'logo')">Logo with text</button>
+                  <button type="button" class="idx-mode-btn" data-val="header" onclick="idxSetMode('proceedings', 'header')">Header image</button>
                 </div>
                 <small class="hl-app-note" id="idxModeNote_proceedings"></small>
               </div>
@@ -3430,23 +3485,94 @@
         reader.readAsDataURL(file);
         event.target.value = "";
       }
-      function idxHandleHeaderUpload(event) {
+      // Header images: officeHeader (Letter and Circular), officeHeaderProc
+      // (Proceedings).
+      var HEADER_IMAGES = {
+        letter: { key: "officeHeader", sfx: "", apps: ["letter", "notice"], name: "Letter and Circular" },
+        proceedings: { key: "officeHeaderProc", sfx: "Proc", apps: ["proceedings"], name: "Proceedings" },
+      };
+      function idxSaveHeaderImage(which, dataUrl) {
+        try {
+          localStorage.setItem(HEADER_IMAGES[which].key, dataUrl);
+        } catch (err) {
+          alertImageTooBig();
+          return false;
+        }
+        clearImageNote();
+        idxRefreshHeaderUI();
+        idxRefreshAllModes();
+        return true;
+      }
+      function idxHandleHeaderUpload(event, which) {
         var file = event.target.files[0];
         if (!file) return;
         var reader = new FileReader();
         reader.onload = function (e) {
-          try {
-            localStorage.setItem("officeHeader", e.target.result);
-          } catch (err) {
-            alertImageTooBig();
-            return;
-          }
-          clearImageNote();
-          idxRefreshHeaderUI();
-          idxRefreshAllModes();
+          idxSaveHeaderImage(which, e.target.result);
         };
         reader.readAsDataURL(file);
         event.target.value = "";
+      }
+      // Draw the app's "logo with text" header as a picture: the app does
+      // it in a hidden frame (?makeHeader=1) and posts the PNG back.
+      function idxMakeHeaderImage(which) {
+        var cfg = HEADER_IMAGES[which];
+        var note = document.getElementById("idxImageNote");
+        var p = readStoredProfile("office") || {};
+        if (!p.officeName) {
+          note.className = "hl-app-note warn";
+          note.textContent = "Fill in and save the Office Profile first: the header is made from it.";
+          return;
+        }
+        if (
+          localStorage.getItem(cfg.key) &&
+          !confirm("Replace the current " + cfg.name + " header image with a new one made from the logos and text?")
+        )
+          return;
+        var btn = document.getElementById("idxHeader" + cfg.sfx + "MakeBtn");
+        var label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Making…";
+        note.className = "hl-app-note";
+        note.textContent = "";
+        var fr = document.createElement("iframe");
+        fr.setAttribute("aria-hidden", "true");
+        fr.tabIndex = -1;
+        fr.style.cssText = "position:fixed;left:-20000px;top:0;width:1100px;height:900px;border:0;";
+        var timer;
+        function finish(msg, warn) {
+          window.removeEventListener("message", onMessage);
+          clearTimeout(timer);
+          if (fr.parentNode) fr.parentNode.removeChild(fr);
+          btn.disabled = false;
+          btn.textContent = label;
+          if (msg) {
+            note.className = "hl-app-note" + (warn ? " warn" : "");
+            note.textContent = msg;
+          }
+        }
+        function onMessage(e) {
+          if (e.source !== fr.contentWindow || !e.data || e.data.type !== "headerImage") return;
+          if (!e.data.ok) {
+            finish("The header image could not be made: " + e.data.error, true);
+            return;
+          }
+          if (!idxSaveHeaderImage(which, e.data.png)) {
+            finish("", true);
+            return;
+          }
+          cfg.apps.forEach(function (app) {
+            localStorage.setItem("headerMode_" + app, "header");
+          });
+          idxRefreshAllModes();
+          finish("Header image made and chosen for " + cfg.name + ". To change it, change the logos or the profile and make it again.");
+        }
+        window.addEventListener("message", onMessage);
+        timer = setTimeout(function () {
+          finish("The header image could not be made (the app did not answer). Please try again.", true);
+        }, 20000);
+        fr.src = (which === "proceedings" ? "Proceedings.html" : "Letter%20Generator.html") + "?makeHeader=1";
+        document.body.appendChild(fr);
       }
       // Images are kept in browser storage (about 5 MB in all); a very large
       // picture does not fit.
@@ -3457,8 +3583,8 @@
       function clearImageNote() {
         document.getElementById("idxImageNote").textContent = "";
       }
-      function idxClearHeader() {
-        localStorage.removeItem("officeHeader");
+      function idxClearHeader(which) {
+        localStorage.removeItem(HEADER_IMAGES[which || "letter"].key);
         idxRefreshHeaderUI();
         idxRefreshAllModes();
       }
@@ -3555,18 +3681,18 @@
         document.getElementById("idxSloganSizeLabel").textContent = size + "px";
       }
       function idxRefreshHeaderUI() {
-        var header = localStorage.getItem("officeHeader");
-        var thumb = document.getElementById("idxHeaderThumb");
-        var clearBtn = document.getElementById("idxHeaderClearBtn");
-        if (header) {
-          thumb.innerHTML = '<img src="' + header + '" alt="Header image">';
-          clearBtn.style.display = "inline-block";
-          document.getElementById("idxHeaderUploadBtn").textContent = "Change header image";
-        } else {
-          thumb.innerHTML = "";
-          clearBtn.style.display = "none";
-          document.getElementById("idxHeaderUploadBtn").textContent = "Upload header image";
-        }
+        Object.keys(HEADER_IMAGES).forEach(function (which) {
+          var cfg = HEADER_IMAGES[which];
+          var header = localStorage.getItem(cfg.key);
+          var id = "idxHeader" + cfg.sfx;
+          document.getElementById(id + "Thumb").innerHTML = header
+            ? '<img src="' + header + '" alt="' + cfg.name + ' header image">'
+            : "";
+          document.getElementById(id + "ClearBtn").style.display = header ? "inline-block" : "none";
+          document.getElementById(id + "UploadBtn").textContent = header
+            ? "Upload another image"
+            : "Upload header image";
+        });
       }
       var HEADER_APPS = ["letter", "proceedings", "notice"];
       var HEADER_MODE_NAMES = {
@@ -3584,9 +3710,11 @@
       function idxEffectiveMode(app) {
         var chosen = localStorage.getItem("headerMode_" + app);
         var hasLogo = idxAnyLogo();
-        var hasHeader = !!localStorage.getItem("officeHeader");
+        var hasHeader = !!localStorage.getItem(
+          app === "proceedings" ? "officeHeaderProc" : "officeHeader",
+        );
         var shown = chosen;
-        if (!chosen) shown = hasHeader && app !== "proceedings" ? "header" : hasLogo ? "logo" : "none";
+        if (!chosen) shown = hasHeader ? "header" : hasLogo ? "logo" : "none";
         if (shown === "logo" && !hasLogo) shown = "none";
         if (shown === "header" && !hasHeader) shown = "none";
         return { chosen: chosen, shown: shown, hasLogo: hasLogo, hasHeader: hasHeader };
