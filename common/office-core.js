@@ -2222,9 +2222,12 @@ function rememberHeaderText(html) {
 }
 
 function headerHtmlForImage() {
-  return withOfficeSlogan(
-    buildHeaderWithLogo(LAST_HEADER_TEXT || "", "0px", "center", true),
+  // In the picture the bottom line sits close under the address.
+  var text = (LAST_HEADER_TEXT || "").replace(
+    /(<hr[^>]*?)margin:\s*[^;"]+/i,
+    "$1margin: 6px 0 0",
   );
+  return withOfficeSlogan(buildHeaderWithLogo(text, "0px", "center", true));
 }
 
 // Crop away the white (or nearly white) rows and columns around the picture.
