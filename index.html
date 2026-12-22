@@ -2740,12 +2740,14 @@
           <div class="font-notice" id="fontNotice" role="status" hidden>
             <span class="font-notice-text">
               ⚠ The <b>mandaram</b> font is not on this computer, so drafts
-              here show another Malayalam font. Load your copy of
-              <b>Mandaram-Regular.ttf</b> once and this browser keeps it.
+              here show another Malayalam font. <b>1.</b> Download
+              <b>Mandaram</b> from kerala.gov.in. <b>2.</b> Click
+              <b>Load font file</b> and choose the downloaded
+              <b>Mandaram-Regular.ttf</b>. You only do this once: this browser keeps it.
             </span>
             <span class="font-notice-actions">
-              <button type="button" class="btn-sm btn-upload" onclick="idxPickFont()">Load font file</button>
-              <a href="https://kerala.gov.in/malayalamfont" target="_blank" rel="noopener">Download from kerala.gov.in</a>
+              <a href="https://kerala.gov.in/malayalamfont" target="_blank" rel="noopener">1. Download from kerala.gov.in</a>
+              <button type="button" class="btn-sm btn-upload" onclick="idxPickFont()">2. Load font file</button>
               <button type="button" class="btn-sm btn-outline" onclick="idxHideFontNotice()">Don't show again</button>
             </span>
           </div>
@@ -3168,7 +3170,7 @@
                 <div class="hl-card-head">
                   <div>
                     <strong>Mandaram font</strong>
-                    <small>Drafts and header images use mandaram. The font is not part of the suite (© C-DIT, Government of Kerala): load your own copy of Mandaram-Regular.ttf once, and this browser keeps it.</small>
+                    <small>Drafts and header images use mandaram. The font is not part of the suite (© C-DIT, Government of Kerala): 1. download Mandaram from kerala.gov.in, 2. click Load font file and choose Mandaram-Regular.ttf. You only do this once: this browser keeps it.</small>
                   </div>
                 </div>
                 <p class="hl-app-note" id="idxFontStatus" role="status"></p>
@@ -3180,6 +3182,7 @@
                     style="display: none"
                     onchange="idxHandleFontFile(event)"
                   />
+                  <a class="hl-link" href="https://kerala.gov.in/malayalamfont" target="_blank" rel="noopener">Download from kerala.gov.in</a>
                   <button type="button" class="btn-sm btn-upload" id="idxFontLoadBtn" onclick="idxPickFont()">
                     Load font file
                   </button>
@@ -3192,7 +3195,6 @@
                   >
                     Remove
                   </button>
-                  <a class="hl-link" href="https://kerala.gov.in/malayalamfont" target="_blank" rel="noopener">Download from kerala.gov.in</a>
                 </div>
               </div>
 
@@ -3512,7 +3514,7 @@
         } else if (MLFont.systemHas()) {
           status.textContent = "✓ Installed on this computer. Nothing to do here.";
         } else {
-          status.textContent = "Not found on this computer: drafts here show another Malayalam font. Load the font file.";
+          status.textContent = "Not found on this computer: drafts here show another Malayalam font. Download it from kerala.gov.in, then click Load font file.";
           warn = true;
         }
         status.className = "hl-app-note" + (warn ? " warn" : "");
