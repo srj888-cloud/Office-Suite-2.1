@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/drafts.js?v=20261236"></script>
-    <script src="common/phrases.js?v=20261236"></script>
-    <script src="common/schedules.js?v=20261236"></script>
-    <script src="common/notes.js?v=20261236"></script>
-    <script src="common/files.js?v=20261236"></script>
-    <script src="common/datasheets.js?v=20261236"></script>
+    <script src="common/mlfont.js?v=20261237"></script>
+    <script src="common/drafts.js?v=20261237"></script>
+    <script src="common/phrases.js?v=20261237"></script>
+    <script src="common/schedules.js?v=20261237"></script>
+    <script src="common/notes.js?v=20261237"></script>
+    <script src="common/files.js?v=20261237"></script>
+    <script src="common/datasheets.js?v=20261237"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -898,6 +899,37 @@
         cursor: pointer;
       }
 
+      .font-notice {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem 1rem;
+        margin-bottom: 1rem;
+        padding: 0.7rem 1rem;
+        border: 1px solid #f0c36d;
+        border-radius: 10px;
+        background: #fff8e6;
+        color: #6b4e16;
+        font-size: 0.88rem;
+      }
+      .font-notice[hidden] {
+        display: none;
+      }
+      .font-notice-text {
+        flex: 1 1 280px;
+      }
+      .font-notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .font-notice a,
+      .hl-link {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--secondary);
+      }
       .hl-check {
         display: inline-flex;
         align-items: center;
@@ -2704,6 +2736,19 @@
     <main>
       <section class="tab-panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
         <div class="home-wrap">
+          <!-- Shown when mandaram is neither installed nor loaded (common/mlfont.js) -->
+          <div class="font-notice" id="fontNotice" role="status" hidden>
+            <span class="font-notice-text">
+              ⚠ The <b>mandaram</b> font is not on this computer, so drafts
+              here show another Malayalam font. Load your copy of
+              <b>Mandaram-Regular.ttf</b> once and this browser keeps it.
+            </span>
+            <span class="font-notice-actions">
+              <button type="button" class="btn-sm btn-upload" onclick="idxPickFont()">Load font file</button>
+              <a href="https://www.cdit.org" target="_blank" rel="noopener">Get it from C-DIT</a>
+              <button type="button" class="btn-sm btn-outline" onclick="idxHideFontNotice()">Don't show again</button>
+            </span>
+          </div>
           <!-- Reminders due in the files' reminder diaries (common/files.js) -->
           <section class="schedules home-reminders" id="homeReminders" aria-labelledby="hrTitle" hidden></section>
           <!-- Recurring and one-time office work (common/schedules.js) -->
@@ -3118,6 +3163,39 @@
                 of its drafts. Open apps update straight away.
               </p>
 
+              <h3 class="hl-title">Font</h3>
+              <div class="hl-card">
+                <div class="hl-card-head">
+                  <div>
+                    <strong>Mandaram font</strong>
+                    <small>Drafts and header images use mandaram. The font is not part of the suite (© C-DIT, Government of Kerala): load your own copy of Mandaram-Regular.ttf once, and this browser keeps it.</small>
+                  </div>
+                </div>
+                <p class="hl-app-note" id="idxFontStatus" role="status"></p>
+                <div class="hl-row">
+                  <input
+                    type="file"
+                    id="idxFontUpload"
+                    accept=".ttf,.otf,font/ttf,font/otf"
+                    style="display: none"
+                    onchange="idxHandleFontFile(event)"
+                  />
+                  <button type="button" class="btn-sm btn-upload" id="idxFontLoadBtn" onclick="idxPickFont()">
+                    Load font file
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-sm btn-outline"
+                    id="idxFontClearBtn"
+                    onclick="idxRemoveFont()"
+                    style="display: none"
+                  >
+                    Remove
+                  </button>
+                  <a class="hl-link" href="https://www.cdit.org" target="_blank" rel="noopener">Where to get it (C-DIT)</a>
+                </div>
+              </div>
+
               <h3 class="hl-title">Images</h3>
               <p class="pf-note">
                 Up to two logos. The logos and the ഭരണഭാഷ - മാതൃഭാഷ line share
@@ -3396,6 +3474,60 @@
     </footer>
 
     <script>
+      // ── Mandaram font (common/mlfont.js) ──
+      function idxPickFont() {
+        document.getElementById("idxFontUpload").click();
+      }
+      function idxHandleFontFile(event) {
+        var file = event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        var status = document.getElementById("idxFontStatus");
+        MLFont.saveFile(file).then(
+          function () {
+            idxRefreshFontUI();
+            status.textContent = "✓ Mandaram loaded. All apps use it now; open drafts update by themselves.";
+          },
+          function (err) {
+            idxRefreshFontUI();
+            status.className = "hl-app-note warn";
+            status.textContent = err.message;
+          },
+        );
+      }
+      function idxRemoveFont() {
+        if (!confirm("Remove the mandaram font loaded in this browser?")) return;
+        MLFont.remove().then(idxRefreshFontUI);
+      }
+      function idxHideFontNotice() {
+        localStorage.setItem("mandaramNoticeOff", "1");
+        idxRefreshFontUI();
+      }
+      function idxRefreshFontUI() {
+        var status = document.getElementById("idxFontStatus");
+        var loaded = MLFont.loaded();
+        var warn = false;
+        if (loaded) {
+          status.textContent = "✓ Loaded in this browser" + (MLFont.systemHas() ? " (it is also installed on this computer)." : ".");
+        } else if (MLFont.systemHas()) {
+          status.textContent = "✓ Installed on this computer. Nothing to do here.";
+        } else {
+          status.textContent = "Not found on this computer: drafts here show another Malayalam font. Load the font file.";
+          warn = true;
+        }
+        status.className = "hl-app-note" + (warn ? " warn" : "");
+        document.getElementById("idxFontLoadBtn").textContent = loaded ? "Load another file" : "Load font file";
+        document.getElementById("idxFontClearBtn").style.display = loaded ? "inline-block" : "none";
+        document.getElementById("fontNotice").hidden =
+          MLFont.available() || localStorage.getItem("mandaramNoticeOff") === "1";
+      }
+      window.addEventListener("storage", function (e) {
+        if (e.key === MLFont.KEY || e.key === null) idxRefreshFontUI();
+      });
+      if (document.readyState === "loading")
+        document.addEventListener("DOMContentLoaded", idxRefreshFontUI);
+      else idxRefreshFontUI();
+
       // ── Header & Logo Settings ──
       // Two logo slots. Slot 1 keeps the old keys (officeLogo,
       // officeLogoPos, officeLogoSize); slot 2 adds officeLogo2….

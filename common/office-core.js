@@ -2271,8 +2271,18 @@ function renderHtmlToPng(html, cssWidth, scale) {
     "px;";
   document.body.appendChild(frame);
   var doc = frame.contentDocument;
+  // A mandaram copy loaded from a file (common/mlfont.js) goes into the
+  // picture itself, so it is drawn in mandaram on any computer.
+  var fontData = typeof MLFont !== "undefined" ? MLFont.dataUrl() : null;
+  var fontCss = fontData
+    ? "@font-face{font-family:mandaram;src:url(" + fontData + ");}"
+    : "";
   doc.open();
-  doc.write('<!DOCTYPE html><html><body style="margin:0"></body></html>');
+  doc.write(
+    '<!DOCTYPE html><html><head><style>' +
+      fontCss +
+      '</style></head><body style="margin:0"></body></html>',
+  );
   doc.close();
   var box = doc.createElement("div");
   box.style.cssText =
@@ -2280,11 +2290,21 @@ function renderHtmlToPng(html, cssWidth, scale) {
     cssWidth +
     "px;background:#fff;color:#000;display:flow-root;font-size:13pt;" +
     "font-family:mandaram, 'Noto Sans Malayalam', 'Malayalam Sangam MN', serif;";
-  box.innerHTML = html;
+  box.innerHTML = (fontCss ? "<style>" + fontCss + "</style>" : "") + html;
   doc.body.appendChild(box);
   var waits = Array.prototype.map.call(box.querySelectorAll("img"), function (i) {
     return i.decode ? i.decode().catch(function () {}) : null;
   });
+  if (fontData && doc.fonts) {
+    waits.push(
+      doc.fonts
+        .load("13pt mandaram", "മലയാളം")
+        .then(function () {
+          return doc.fonts.ready;
+        })
+        .catch(function () {}),
+    );
+  }
   return Promise.all(waits).then(function () {
     // A little room below; the white is trimmed off afterwards.
     var h = Math.ceil(box.getBoundingClientRect().height) + 20;

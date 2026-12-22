@@ -1,1 +1,4 @@
 .claude/
+# Mandaram font: (c) C-DIT, not to be published with the suite
+*.ttf
+*.otf
