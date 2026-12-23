@@ -972,7 +972,7 @@ function loadMergeRows(headers, rows, source) {
       " with columns: " +
       headers.join(", "),
   );
-  // placeholder check and "Save every row as a draft" (templates.js)
+  // placeholder check (templates.js)
   if (window.OfficeTemplates) OfficeTemplates.afterMergeLoad();
   document.dispatchEvent(new CustomEvent("officemerge:loaded", { detail: { source: mergeState.source } }));
 }

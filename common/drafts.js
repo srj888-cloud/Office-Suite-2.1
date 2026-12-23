@@ -833,30 +833,6 @@ var OfficeDrafts = (function () {
     }
   }
 
-  // Save a separate, finished draft (used by "Save every row as a draft")
-  function saveNew(data, title) {
-    var now = Date.now();
-    var o = getOrigin() || {};
-    var draft = {
-      id: newId(),
-      app: APP.draftApp,
-      created: now,
-      updated: now,
-      title: (title || "").trim() || "Untitled",
-      data: data,
-    };
-    if (o.templateId) {
-      draft.templateId = o.templateId;
-      draft.templateName = o.templateName;
-      draft.sheetUrl = o.sheetUrl;
-    }
-    if (dataSheetRef) draft.dataSheet = dataSheetRef;
-    return put(draft).then(function () {
-      askPersist();
-      return draft;
-    });
-  }
-
   /* ── titles in lists: without the office name in front ── */
   // A subject or title usually starts with the office name ("ഗവ. ആർട്സ് …
   // കോളേജ് ഉദുമ - …"), which pushes the words that matter out of sight in
@@ -1173,6 +1149,8 @@ var OfficeDrafts = (function () {
             origin = { templateId: tpl.id, templateName: tpl.name, sheetUrl: tpl.sheetUrl || "" };
             dataSheetRef = tpl.dataSheet || null;
             setStatus("New draft from “" + tpl.name + "”", "ok");
+            // for "Recently used" in the Templates window (not a change to the template)
+            tplPut(Object.assign({}, tpl, { used: Date.now() })).catch(function () {});
           },
           function (err) {
             showToast("Saved templates are not available in this browser. " + (err && err.message ? err.message : ""), "error");
@@ -1297,6 +1275,7 @@ var OfficeDrafts = (function () {
     clone: clone,
     confirmClone: confirmClone,
     shortTitle: shortTitle,
+    newChillu: newChillu,
     cloneAndOpen: cloneAndOpen,
     backup: backup,
     restore: restore,
@@ -1312,6 +1291,5 @@ var OfficeDrafts = (function () {
     getOrigin: getOrigin,
     setSheetUrl: setSheetUrl,
     setDataSheet: setDataSheet,
-    saveNew: saveNew,
   };
 })();

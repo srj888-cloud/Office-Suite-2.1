@@ -7,12 +7,13 @@
 
    In each app this adds, in place of the old Template dropdown:
      Start from …        opens a NEW draft filled from the template
-     Save as template    saves the current form (asks for a name)
-     Templates           use / edit / update / delete, download / upload
+     Save as template    saves the current form (asks for a name), or updates
+                         the template the draft was started from
+     Templates           search, recently used, use / edit / update / delete,
+                         download / upload
      Upload file         the app's own JSON file upload, as before
    and in the Mail Merge panel:
      a check of the form's {placeholders} against the sheet's columns,
-     Save every row as a draft,
      Open data sheet (an older template's Google Sheet link).
    A template can link a saved data sheet (Settings -> Data sheets,
    common/datasheets.js): {wb, wbName, sheet} in tpl.dataSheet. A draft
@@ -66,23 +67,6 @@ var OfficeTemplates = (function () {
     return out;
   }
 
-  // the form's data with every {placeholder} filled from the current merge row
-  function fillDeep(v, key) {
-    if (key && SKIP_KEYS[key]) return v;
-    if (typeof v === "string") return mergeSubstitute(v);
-    if (Array.isArray(v)) return v.map(function (x) {
-      return fillDeep(x);
-    });
-    if (v && typeof v === "object") {
-      var o = {};
-      Object.keys(v).forEach(function (k) {
-        o[k] = fillDeep(v[k], k);
-      });
-      return o;
-    }
-    return v;
-  }
-
   function loose(s) {
     return String(s).toLowerCase().replace(/[^a-z0-9ഀ-ൿ]/g, "");
   }
@@ -129,6 +113,14 @@ var OfficeTemplates = (function () {
     ".tpl-item{border:1px solid #e3e9ed;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fbfcfd}" +
     ".tpl-item strong{color:#2c3e50}" +
     ".tpl-item small{display:block;color:#7f8c8d;font-size:12px;margin-top:2px;word-break:break-all}" +
+    ".tpl-item .tpl-subject{color:#34495e;font-size:13px;margin-top:3px;overflow-wrap:anywhere}" +
+    ".tpl-item .tpl-text{color:#6b7a86;font-size:12.5px;line-height:1.5;margin:3px 0 4px;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}" +
+    ".tpl-search{width:100%;padding:8px 10px;margin-top:10px;border:1px solid #cfd8dc;border-radius:7px;font-size:14px;font-family:inherit}" +
+    ".tpl-head{font-size:12px;font-weight:600;color:#5d6d7e;margin:4px 2px 6px;list-style:none}" +
+    ".tpl-item[hidden],.tpl-head[hidden]{display:none}" +
+    ".tpl-origin{background:#eef4fb;border:1px solid #d5e3f1;border-radius:8px;padding:10px 12px;margin-bottom:14px}" +
+    ".tpl-form .tpl-origin p{margin:0 0 8px;color:#2c3e50}" +
+    ".tpl-form .tpl-origin small{display:block;margin-top:6px;font-size:12px;color:#5d6d7e}" +
     ".tpl-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}" +
     ".tpl-form label{display:block;font-size:12.5px;font-weight:600;color:#5d6d7e;margin:10px 0 4px}" +
     ".tpl-form input{width:100%;padding:8px 10px;border:1px solid #cfd8dc;border-radius:7px;font-size:14px;font-family:inherit}" +
@@ -139,7 +131,6 @@ var OfficeTemplates = (function () {
     ".merge-check .ok{color:#1e8449;font-weight:600}" +
     ".merge-check .bad{color:#c0392b;font-weight:600}" +
     ".merge-check .muted{color:#7f8c8d}" +
-    ".merge-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}" +
     ".sheet-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}" +
     ".sheet-row small{flex-basis:100%;color:#7f8c8d;font-size:11.5px}" +
     ".tpl-form select{width:100%;padding:8px 10px;border:1px solid #cfd8dc;border-radius:7px;font-size:14px;font-family:inherit;background:#fff}" +
@@ -221,7 +212,7 @@ var OfficeTemplates = (function () {
       if (!b) return;
       var act = b.getAttribute("data-tpl");
       if (act === "save") saveDialog();
-      if (act === "manage") showWindow();
+      if (act === "manage") openWindow();
       if (act === "upload") {
         var input = oldGroup.querySelector('input[type="file"]');
         if (input) input.click();
@@ -269,15 +260,67 @@ var OfficeTemplates = (function () {
     return DS.refFromValue(sel.value, sheetsCache, fallback);
   }
 
+  // Replace a template's content with the form (its name and data sheet stay).
+  // Resolves to true when it was replaced.
+  function updateContent(id) {
+    return D.tplGet(id).then(function (t) {
+      if (!t) {
+        showToast("That template is no longer in this browser.", "error");
+        return false;
+      }
+      var data = APP.getDraftData();
+      var now = placeholders(data).map(function (p) {
+        return p.toLowerCase();
+      });
+      // a draft with the details already typed in no longer has the placeholders
+      var lost = placeholders(t.data).filter(function (p) {
+        return now.indexOf(p.toLowerCase()) === -1;
+      });
+      var ask =
+        'Replace the saved content of "' + t.name + '" with what is in the form now?' +
+        (lost.length
+          ? "\n\nThe form does not have these placeholders, so the template will lose them: " +
+            lost.map(function (p) {
+              return "{" + p + "}";
+            }).join(", ")
+          : "");
+      if (!confirm(ask)) return false;
+      t.data = data;
+      t.updated = Date.now();
+      return D.tplPut(t).then(function () {
+        showToast("Template updated: " + t.name);
+        return true;
+      });
+    });
+  }
+  function saveFailed(err) {
+    showToast("Could not save the template. " + (err && err.message ? err.message : ""), "error");
+  }
+
   /* ── Save as template ── */
   function saveDialog() {
-    var data = APP.getDraftData();
     var o = D.getOrigin() || {};
+    // the template this draft was started from, if it is still here
+    var from = o.templateId ? D.tplGet(o.templateId) : Promise.resolve(null);
+    return from.catch(function () {
+      return null;
+    }).then(function (t) {
+      openSaveDialog(o, t);
+    });
+  }
+
+  function openSaveDialog(o, from) {
+    var data = APP.getDraftData();
     var ph = placeholders(data);
     showModal(
       "Save as template",
       '<div class="tpl-form">' +
-        '<label for="tplName">Name for this template</label>' +
+        (from
+          ? '<div class="tpl-origin"><p>This draft was started from the template <b>' + esc(from.name) + "</b>.</p>" +
+            '<button type="button" class="btn btn-primary btn-small" id="tplUpdateBtn">Update “' + esc(from.name) + "”</button>" +
+            "<small>Puts what is in the form into that template. Its name and data sheet stay the same.</small></div>"
+          : "") +
+        '<label for="tplName">' + (from ? "Or save as a new template: name" : "Name for this template") + "</label>" +
         '<input id="tplName" value="" autocomplete="off" placeholder="Type a name, e.g. Guest lecturer salary">' +
         (DS
           ? '<label for="tplData">Data sheet for mail merge (optional)</label>' + dataSelectHtml("tplData") +
@@ -290,11 +333,20 @@ var OfficeTemplates = (function () {
             }).join("") + ". The sheet needs a column with each of these names."
           : "Tip: write <b>{Column name}</b> where a value from the data sheet should go, e.g. {Name} or {Amount}.") +
         "</p>" +
-        '<div class="tpl-btns"><button type="button" class="btn btn-success btn-small" id="tplSaveBtn">Save template</button>' +
+        '<div class="tpl-btns"><button type="button" class="btn btn-success btn-small" id="tplSaveBtn">' + (from ? "Save as new" : "Save template") + "</button>" +
         '<button type="button" class="btn btn-small" onclick="closeModal()">Cancel</button></div></div>',
     );
     var nameEl = document.getElementById("tplName");
     nameEl.focus(); // left empty: the name is asked for, not taken from the subject
+    if (from) {
+      document.getElementById("tplUpdateBtn").onclick = function () {
+        updateContent(from.id).then(function (done) {
+          if (!done) return;
+          closeModal();
+          renderBar();
+        }).catch(saveFailed);
+      };
+    }
     var startRef = (typeof mergeState !== "undefined" && mergeState.source) || o.dataSheet || null;
     var dataEl = document.getElementById("tplData");
     fillDataSelect(dataEl, startRef);
@@ -323,25 +375,69 @@ var OfficeTemplates = (function () {
           renderBar();
           refreshSheetRow();
         });
-      }).catch(function (err) {
-        showToast("Could not save the template. " + (err && err.message ? err.message : ""), "error");
-      });
+      }).catch(saveFailed);
     };
   }
 
   /* ── Templates window ── */
   var editingId = null;
+  var query = ""; // the search box, kept while the window is redrawn
+  var RECENT_MAX = 5;
+
+  function findable(s) {
+    return D.newChillu(s).toLowerCase().replace(/[\u200c\u200d]/g, "");
+  }
+
+  // the subject and the start of the text, to tell templates apart
+  function preview(t) {
+    var d = t.data || {};
+    var subject = "";
+    try {
+      subject = String(APP.draftTitle(d) || "").trim();
+    } catch (e) {}
+    if (/^Untitled /.test(subject)) subject = "";
+    var text = String(d.letterBody || d.orderBodyText || "")
+      .replace(/\{\{[^{}]*\}\}/g, " [table] ")
+      .replace(/<[^<>]*>/g, " ")
+      .replace(/\*\*/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return { subject: subject, text: text };
+  }
+
+  function openWindow() {
+    editingId = null;
+    query = "";
+    showWindow();
+  }
 
   function showWindow() {
     D.tplList(APP.draftApp).then(function (list) {
+      var recent = list
+        .filter(function (t) {
+          return t.used;
+        })
+        .sort(function (a, b) {
+          return b.used - a.used;
+        })
+        .slice(0, RECENT_MAX);
+      var others = list.filter(function (t) {
+        return recent.indexOf(t) === -1;
+      });
       var html =
         '<p class="draft-hint" style="margin:0">Choosing <b>Use</b> starts a new draft from the template; your current draft stays saved.</p>';
       if (!list.length) {
         html += '<p class="draft-empty">No templates yet. Fill in the form (with {placeholders} where data goes) and click 💾 Save as template.</p>';
       } else {
-        html += '<ul class="tpl-list">';
-        list.forEach(function (t) {
+        html +=
+          '<input type="search" class="tpl-search" id="tplSearch" autocomplete="off" aria-label="Search templates" placeholder="Search: any word in the name, subject or text">' +
+          '<p class="draft-empty" id="tplNoMatch" hidden>No template has these words.</p>' +
+          '<ul class="tpl-list">';
+        recent.concat(others).forEach(function (t, i) {
+          if (recent.length && i === 0) html += '<li class="tpl-head">Recently used</li>';
+          if (recent.length && i === recent.length) html += '<li class="tpl-head">Other templates (A–Z)</li>';
           var ph = placeholders(t.data);
+          var pv = preview(t);
           if (editingId === t.id) {
             html +=
               '<li class="tpl-item tpl-form" data-id="' + esc(t.id) + '">' +
@@ -356,7 +452,11 @@ var OfficeTemplates = (function () {
             return;
           }
           html +=
-            '<li class="tpl-item" data-id="' + esc(t.id) + '"><strong>' + esc(t.name) + "</strong>" +
+            '<li class="tpl-item" data-id="' + esc(t.id) + '" data-find="' +
+            esc(findable([t.name, pv.subject, pv.text, ph.join(" "), t.dataSheet && DS ? DS.refLabel(t.dataSheet) : ""].join(" "))) +
+            '"><strong>' + esc(t.name) + "</strong>" +
+            (pv.subject && pv.subject !== t.name ? '<div class="tpl-subject">' + esc(pv.subject) + "</div>" : "") +
+            (pv.text ? '<div class="tpl-text">' + esc(pv.text.slice(0, 400)) + "</div>" : "") +
             "<small>" +
             (ph.length ? ph.map(function (p) {
               return '<span class="tpl-chip">{' + esc(p) + "}</span>";
@@ -384,6 +484,16 @@ var OfficeTemplates = (function () {
       showModal("Templates · " + (D.APP_NAMES[APP.draftApp] || ""), '<div id="tplWindow">' + html + "</div>");
       var root = document.getElementById("tplWindow");
       root.onclick = onWindowClick;
+      var search = document.getElementById("tplSearch");
+      if (search) {
+        search.value = query;
+        search.oninput = function () {
+          query = this.value;
+          filterList();
+        };
+        filterList();
+        if (!editingId) search.focus();
+      }
       var editSel = document.getElementById("tplEditData");
       if (editSel) {
         var editing = list.filter(function (x) {
@@ -393,6 +503,28 @@ var OfficeTemplates = (function () {
       }
       document.getElementById("tplUploadInput").onchange = uploadTemplates;
     });
+  }
+
+  // show only the templates with every word typed; a heading hides with its list
+  function filterList() {
+    var words = findable(query).split(/\s+/).filter(Boolean);
+    var head = null;
+    var shown = 0;
+    document.querySelectorAll("#tplWindow .tpl-list > li").forEach(function (li) {
+      if (li.classList.contains("tpl-head")) {
+        head = li;
+        head.hidden = true;
+        return;
+      }
+      var text = li.getAttribute("data-find");
+      li.hidden = text !== null && !words.every(function (w) {
+        return text.indexOf(w) !== -1;
+      });
+      if (li.hidden) return;
+      shown++;
+      if (head) head.hidden = false;
+    });
+    document.getElementById("tplNoMatch").hidden = shown > 0;
   }
 
   function onWindowClick(e) {
@@ -433,15 +565,9 @@ var OfficeTemplates = (function () {
         refreshSheetRow();
       });
     } else if (act === "update") {
-      D.tplGet(id).then(function (t) {
-        if (!t || !confirm('Replace the saved content of "' + t.name + '" with what is in the form now?')) return;
-        t.data = APP.getDraftData();
-        t.updated = Date.now();
-        return D.tplPut(t).then(function () {
-          showToast("Template updated: " + t.name);
-          showWindow();
-        });
-      });
+      updateContent(id).then(function (done) {
+        if (done) showWindow();
+      }).catch(saveFailed);
     } else if (act === "delete") {
       D.tplGet(id).then(function (t) {
         if (!t || !confirm('Delete the template "' + t.name + '"? Drafts made from it are kept. This cannot be undone.')) return;
@@ -471,6 +597,9 @@ var OfficeTemplates = (function () {
       });
     }).then(function (res) {
       var list = res.list;
+      list.forEach(function (t) {
+        delete t.used; // when it was last used here means nothing on another computer
+      });
       var out = { type: "office-suite-templates", version: 1, app: APP.draftApp, exported: new Date().toISOString(), templates: list };
       // the data sheets the templates use, so a colleague gets them too
       if (res.wbs.length) out.dataSheets = res.wbs;
@@ -532,6 +661,8 @@ var OfficeTemplates = (function () {
                   return;
                 }
                 added++;
+                if (have && have.used) t.used = have.used;
+                else delete t.used;
                 return D.tplPut(t);
               });
             }),
@@ -605,44 +736,14 @@ var OfficeTemplates = (function () {
     if (ph.length && unused.length) {
       html += '<br><span class="muted">Columns not used: ' + unused.map(esc).join(", ") + "</span>";
     }
-    html +=
-      '<div class="merge-tools"><button type="button" class="btn btn-small" id="mergeSaveRows">💾 Save every row as a draft (' +
-      mergeState.rows.length + ")</button></div>";
     box.innerHTML = html;
     box.className = "merge-check" + (missing.length ? " warn" : "");
     box.style.display = "";
-    document.getElementById("mergeSaveRows").onclick = saveRows;
   }
 
   function afterMergeClear() {
     var box = document.getElementById("mergeCheck");
     if (box) box.style.display = "none";
-  }
-
-  function saveRows() {
-    var rows = mergeState.rows || [];
-    if (!rows.length) return;
-    if (!confirm("Save " + rows.length + " separate drafts, one for each row of the sheet, with the placeholders filled in?")) return;
-    var raw = APP.getDraftData();
-    var keep = mergeState.currentIndex;
-    var jobs = [];
-    var firstCol = mergeState.headers[0];
-    for (var i = 0; i < rows.length; i++) {
-      mergeState.currentIndex = i;
-      var filled = fillDeep(raw);
-      var label = String(rows[i][firstCol] || "Row " + (i + 1)).trim();
-      var title = (APP.draftTitle(filled) || "Untitled").trim();
-      jobs.push(D.saveNew(filled, title + " – " + label));
-    }
-    mergeState.currentIndex = keep;
-    Promise.all(jobs).then(
-      function () {
-        showToast("Saved " + rows.length + " drafts. Open 📂 Drafts to see them.");
-      },
-      function (err) {
-        showToast("Could not save the drafts. " + (err && err.message ? err.message : ""), "error");
-      },
-    );
   }
 
   function sheetUrlNow() {
@@ -694,12 +795,11 @@ var OfficeTemplates = (function () {
 
   return {
     placeholders: placeholders,
-    fillDeep: fillDeep,
     closest: closest,
     afterMergeLoad: afterMergeLoad,
     afterMergeClear: afterMergeClear,
     renderBar: renderBar,
-    showWindow: showWindow,
+    showWindow: openWindow,
     saveDialog: saveDialog,
   };
 })();
