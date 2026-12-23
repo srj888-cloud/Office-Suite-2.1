@@ -65,6 +65,7 @@
 
 - **💾 Save as template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name you type (the box starts empty; the subject is not used), optionally with the saved data sheet it uses. In a draft started from a template, **Update “…”** puts your changes into that template in one click (it warns if placeholders would be lost), or **Save as new** keeps both.
 - **Start from…** opens a new draft from a template in the app. The draft you were working on stays saved.
+- **✍ Fill in details**: a new draft from a template with `{placeholders}` asks for each detail in a small form and puts it everywhere it belongs, with no Excel sheet. Boxes left empty keep their placeholder; **✍ Fill in** on the placeholder line opens the form again. It does not open by itself when the template has a data sheet (Mail merge fills those).
 - **📑 Templates** window: a search box (any word in the name, subject or text), the ones you used last at the top, and the subject and first lines of each; Use, Rename / link, Update with current form, Delete, Download templates / Upload templates (to share with colleagues).
 - **Mail merge check**: after uploading the CSV, the app lists any placeholder that has no matching column (with a "did you mean…" hint) and the columns that are not used. Capital letters are ignored (`{name}` = `Name`).
 - **📊 Open data sheet** opens the Google Sheet of a template saved with one earlier, ready to download as CSV and upload in Mail Merge.

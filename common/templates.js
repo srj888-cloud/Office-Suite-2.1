@@ -12,6 +12,8 @@
      Templates           search, recently used, use / edit / update / delete,
                          download / upload
      Upload file         the app's own JSON file upload, as before
+     Fill in details     a box for each {placeholder}; opens by itself for a
+                         new draft from a template without a data sheet
    and in the Mail Merge panel:
      a check of the form's {placeholders} against the sheet's columns,
      Open data sheet (an older template's Google Sheet link).
@@ -45,10 +47,10 @@ var OfficeTemplates = (function () {
     (function walk(v, key) {
       if (key && SKIP_KEYS[key]) return;
       if (typeof v === "string") {
-        var re = /(^|[^{])\{([^{}\n]{1,60})\}(?!\})/g;
+        var re = /(?<!\{)\{([^{}\n]{1,60})\}(?!\})/g;
         var m;
         while ((m = re.exec(v))) {
-          var name = m[2].trim();
+          var name = m[1].trim();
           var k = name.toLowerCase();
           if (!name || IGNORE[k] || seen[k]) continue;
           seen[k] = 1;
@@ -65,6 +67,28 @@ var OfficeTemplates = (function () {
       }
     })(data);
     return out;
+  }
+
+  // the form's data with the {placeholders} in values ({name in small letters: text}) filled
+  function fillIn(v, values, key) {
+    if (key && SKIP_KEYS[key]) return v;
+    if (typeof v === "string") {
+      return v.replace(/(?<!\{)\{([^{}\n]{1,60})\}(?!\})/g, function (all, name) {
+        var k = name.trim().toLowerCase();
+        return Object.prototype.hasOwnProperty.call(values, k) ? values[k] : all;
+      });
+    }
+    if (Array.isArray(v)) return v.map(function (x) {
+      return fillIn(x, values);
+    });
+    if (v && typeof v === "object") {
+      var o = {};
+      Object.keys(v).forEach(function (k) {
+        o[k] = fillIn(v[k], values, k);
+      });
+      return o;
+    }
+    return v;
   }
 
   function loose(s) {
@@ -124,6 +148,8 @@ var OfficeTemplates = (function () {
     ".tpl-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}" +
     ".tpl-form label{display:block;font-size:12.5px;font-weight:600;color:#5d6d7e;margin:10px 0 4px}" +
     ".tpl-form input{width:100%;padding:8px 10px;border:1px solid #cfd8dc;border-radius:7px;font-size:14px;font-family:inherit}" +
+    ".tpl-form textarea{width:100%;padding:8px 10px;border:1px solid #cfd8dc;border-radius:7px;font-size:14px;line-height:1.5;font-family:inherit;resize:vertical;min-height:39px;overflow:hidden}" +
+    ".tpl-fill-btn{border:1px solid #2980b9;background:#2980b9;color:#fff;border-radius:12px;padding:2px 11px;margin:1px 4px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer}" +
     ".tpl-form p{font-size:12.5px;color:#7f8c8d;margin-top:6px;line-height:1.5}" +
     ".tpl-foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #e3e9ed}" +
     ".merge-check{margin:8px 0;padding:9px 11px;border-radius:8px;background:#f4f8fb;font-size:12.5px;line-height:1.55;color:#2c3e50}" +
@@ -179,7 +205,7 @@ var OfficeTemplates = (function () {
           ph.map(function (p) {
             return '<span class="tpl-chip">{' + esc(p) + "}</span>";
           }).join("") +
-          " — fill them with 📊 Mail Merge.",
+          ' <button type="button" class="tpl-fill-btn" data-fill="1">✍ Fill in</button> or use 📊 Mail Merge.',
       );
     }
     info.innerHTML = parts.join(" ");
@@ -221,6 +247,10 @@ var OfficeTemplates = (function () {
     document.getElementById("tplStart").addEventListener("change", function () {
       if (this.value) D.openTemplate(this.value);
     });
+    // the line moves out of the bar (common/app-bar.js), so it has its own listener
+    document.getElementById("tplInfo").addEventListener("click", function (e) {
+      if (e.target.closest("[data-fill]")) fillDialog();
+    });
     // placeholders listed under the bar follow the form
     var t = null;
     document.addEventListener("input", function (e) {
@@ -229,6 +259,70 @@ var OfficeTemplates = (function () {
       t = setTimeout(updateInfo, 600);
     }, true);
     renderBar();
+  }
+
+  /* ── Fill in details: a box for each {placeholder} ── */
+  function fillDialog() {
+    var names = placeholders(APP.getDraftData());
+    if (!names.length) {
+      showToast("There are no {placeholders} left to fill in.");
+      return;
+    }
+    showModal(
+      "Fill in details",
+      '<div class="tpl-form" id="tplFill">' +
+        "<p>Type each detail once; it goes everywhere its {placeholder} is in the draft. A box left empty keeps its placeholder, to fill in later.</p>" +
+        names.map(function (n, i) {
+          return '<label for="tplFill' + i + '">' + esc(n) + "</label>" + '<textarea id="tplFill' + i + '" rows="1" autocomplete="off"></textarea>';
+        }).join("") +
+        "<p><b>Enter</b> goes to the next box; <b>Shift + Enter</b> starts a new line.</p>" +
+        '<div class="tpl-btns"><button type="button" class="btn btn-success btn-small" id="tplFillBtn">Fill the draft</button>' +
+        '<button type="button" class="btn btn-small" onclick="closeModal()">Not now</button></div></div>',
+    );
+    var boxes = Array.prototype.slice.call(document.querySelectorAll("#tplFill textarea"));
+    var btn = document.getElementById("tplFillBtn");
+    boxes.forEach(function (box, i) {
+      box.addEventListener("input", function () {
+        box.style.height = "auto";
+        box.style.height = box.scrollHeight + 2 + "px";
+      });
+      box.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        (boxes[i + 1] || btn).focus();
+      });
+    });
+    boxes[0].focus();
+    btn.onclick = function () {
+      var values = {};
+      var n = 0;
+      boxes.forEach(function (box, i) {
+        var v = box.value.trim();
+        if (!v) return;
+        values[names[i].toLowerCase()] = v;
+        n++;
+      });
+      if (!n) {
+        showToast("Type at least one detail, or choose Not now.", "error");
+        boxes[0].focus();
+        return;
+      }
+      closeModal();
+      APP.applyDraftData(fillIn(APP.getDraftData(), values));
+      updateInfo();
+      D.saveNow();
+      var left = names.length - n;
+      showToast("Filled in " + n + " detail" + (n === 1 ? "" : "s") + "." + (left ? " " + left + " placeholder" + (left === 1 ? " is" : "s are") + " still empty." : ""));
+    };
+  }
+
+  // A new draft from a template asks for its details at once, unless a data
+  // sheet fills them (mail merge)
+  function askDetails() {
+    var o = D.getOrigin();
+    var id = new URLSearchParams(location.search).get("template");
+    if (!id || !o || o.templateId !== id || o.dataSheet || o.sheetUrl) return;
+    if (placeholders(APP.getDraftData()).length) fillDialog();
   }
 
   /* ── the saved data sheet a template uses ── */
@@ -787,6 +881,7 @@ var OfficeTemplates = (function () {
     addStyles();
     addBar();
     addSheetRow();
+    askDetails();
   }
   document.addEventListener("officedrafts:ready", initApp);
   document.addEventListener("officetemplates:changed", function () {
@@ -801,5 +896,6 @@ var OfficeTemplates = (function () {
     renderBar: renderBar,
     showWindow: openWindow,
     saveDialog: saveDialog,
+    fillDialog: fillDialog,
   };
 })();
