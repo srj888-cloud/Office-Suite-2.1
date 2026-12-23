@@ -274,12 +274,11 @@ var OfficeTemplates = (function () {
     var data = APP.getDraftData();
     var o = D.getOrigin() || {};
     var ph = placeholders(data);
-    var defName = o.templateName || (APP.draftTitle(data) || "").trim();
     showModal(
       "Save as template",
       '<div class="tpl-form">' +
-        '<label for="tplName">Template name</label>' +
-        '<input id="tplName" value="' + esc(defName) + '" placeholder="e.g. Guest lecturer salary">' +
+        '<label for="tplName">Name for this template</label>' +
+        '<input id="tplName" value="" autocomplete="off" placeholder="Type a name, e.g. Guest lecturer salary">' +
         (DS
           ? '<label for="tplData">Data sheet for mail merge (optional)</label>' + dataSelectHtml("tplData") +
             "<p>A draft started from the template loads this sheet in Mail merge by itself.</p>"
@@ -295,8 +294,7 @@ var OfficeTemplates = (function () {
         '<button type="button" class="btn btn-small" onclick="closeModal()">Cancel</button></div></div>',
     );
     var nameEl = document.getElementById("tplName");
-    nameEl.focus();
-    nameEl.select();
+    nameEl.focus(); // left empty: the name is asked for, not taken from the subject
     var startRef = (typeof mergeState !== "undefined" && mergeState.source) || o.dataSheet || null;
     var dataEl = document.getElementById("tplData");
     fillDataSelect(dataEl, startRef);

@@ -63,7 +63,7 @@
 - Data sheets are in the backup file (**Settings → Backup → Back up everything**, or the Drafts window in any app). Restoring adds the sheets you don't have and newer copies of the ones you have; templates keep their links. The backup holds the values, not the Excel file itself, so ⬇ Download of a restored workbook gives a new Excel file with the same values.
 - The **Quick Guide** has a section on Data sheets.
 
-- **💾 Save as template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name, optionally with the saved data sheet it uses.
+- **💾 Save as template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name you type (the box starts empty; the subject is not used), optionally with the saved data sheet it uses.
 - **Start from…** opens a new draft from a template in the app. The draft you were working on stays saved.
 - **📑 Templates** window: Use, Rename / link, Update with current form, Delete, Download templates / Upload templates (to share with colleagues).
 - **Mail merge check**: after uploading the CSV, the app lists any placeholder that has no matching column (with a "did you mean…" hint) and the columns that are not used. Capital letters are ignored (`{name}` = `Name`).
