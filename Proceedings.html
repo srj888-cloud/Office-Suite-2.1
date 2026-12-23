@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Proceedings</title>
-    <link rel="stylesheet" href="common/office.css?v=20261244" />
+    <link rel="stylesheet" href="common/office.css?v=20261245" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -977,7 +977,7 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261244" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261245" />
   </head>
 
   <body>
@@ -1692,13 +1692,13 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/mlfont.js?v=20261244"></script>
-    <script src="common/office-core.js?v=20261244"></script>
-    <script src="common/drafts.js?v=20261244"></script>
-    <script src="common/phrases.js?v=20261244"></script>
-    <script src="common/datasheets.js?v=20261244"></script>
-    <script src="common/templates.js?v=20261244"></script>
-    <script src="common/app-bar.js?v=20261244"></script>
+    <script src="common/mlfont.js?v=20261245"></script>
+    <script src="common/office-core.js?v=20261245"></script>
+    <script src="common/drafts.js?v=20261245"></script>
+    <script src="common/phrases.js?v=20261245"></script>
+    <script src="common/datasheets.js?v=20261245"></script>
+    <script src="common/templates.js?v=20261245"></script>
+    <script src="common/app-bar.js?v=20261245"></script>
     <!-- Address manager dialog -->
     <div
       id="modal"
@@ -3388,7 +3388,7 @@
       function exportToJSON() {
         try {
           const filename = prompt(
-            "Enter filename for export:",
+            "Name for the draft file:",
             "malayalam_document",
           );
           if (!filename) return; // User cancelled
@@ -3413,7 +3413,7 @@
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
 
-          showToast("Document data exported to JSON file successfully!");
+          showToast(`Draft file "${filename}" downloaded.`);
         } catch (error) {
           showToast("Error exporting data: " + error.message, "error");
         }

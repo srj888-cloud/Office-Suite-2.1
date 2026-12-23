@@ -10,7 +10,7 @@
    app is opened from). Clearing browsing data removes it, so the Drafts
    window offers "Back up all drafts" (one JSON file) and "Restore backup".
 
-   Templates (reusable starting points, saved with Save as template) live
+   Templates (reusable starting points, saved with Create template) live
    in a second store, "templates": { id, app, name, data, sheetUrl,
    created, updated }. A draft started from a template remembers
    templateId / templateName / sheetUrl (used by mail merge), and dataSheet
@@ -694,6 +694,59 @@ var OfficeDrafts = (function () {
   }
 
   // Save now if anything changed. Resolves when stored.
+  // the draft's name, or "" when it has no subject / title and no File No.
+  function titleOf(data) {
+    var t = (APP.draftTitle(data) || "").trim();
+    return /^Untitled (letter|proceedings|notice)$/.test(t) ? "" : t;
+  }
+
+  // text or tables typed in (not only the details filled from the profile)
+  function hasText(data) {
+    return ["letterBody", "orderBodyText", "references", "toAddresses", "to", "toItems", "copyTo", "copyToItems", "enclosures", "tables", "excelFiles", "documentTitle", "noticeTitle", "subject"]
+      .some(function (k) {
+        var v = data[k];
+        if (typeof v === "string") return !!v.trim();
+        return !!v && Object.keys(v).length > 0;
+      });
+  }
+
+  // While a template is being made in an empty form (common/templates.js) the
+  // form is not kept as a draft. A draft already saved goes on saving.
+  var paused = false;
+  function pause(on) {
+    paused = !!on && !current;
+    if (paused) setStatus("New template", "", "This form is for a template; it is not kept as a draft");
+    else setStatus("");
+  }
+
+  // Something typed that is not saved anywhere: a new draft without a title,
+  // or a template not saved yet. Returns what to tell the user, or "".
+  function unsavedText() {
+    if (current) return "";
+    var data;
+    try {
+      data = APP.getDraftData();
+    } catch (e) {
+      return "";
+    }
+    if (JSON.stringify(data) === lastJson || !hasText(data)) return "";
+    if (paused) return "The template you are making is not saved yet.";
+    return titleOf(data) ? "" : "This draft has no " + titleWord() + ", so it is not saved.";
+  }
+  function titleWord() {
+    return APP.draftApp === "letter" ? "subject" : "title";
+  }
+
+  // Before the form is replaced (another draft, a template…): true to go on
+  var leaving = false;
+  function confirmLeave() {
+    var why = unsavedText();
+    if (!why) return true;
+    if (!confirm(why + "\n\nClick Cancel to go back to it, or OK to go on and lose what you typed.")) return false;
+    leaving = true;
+    return true;
+  }
+
   function saveNow() {
     clearTimeout(timer);
     timer = null;
@@ -706,6 +759,15 @@ var OfficeDrafts = (function () {
     }
     var json = JSON.stringify(data);
     if (json === lastJson) return Promise.resolve();
+    if (paused) return Promise.resolve();
+    var title = titleOf(data);
+    // a new draft is kept once it has a name; one already saved keeps its last name
+    if (!title && !current) {
+      if (hasText(data)) {
+        setStatus("⚠ No " + titleWord(), "error", "Not saved yet: type the " + titleWord() + " (or the File No.) and it is saved automatically");
+      } else setStatus("");
+      return Promise.resolve();
+    }
     var now = Date.now();
     var draft = current
       ? Object.assign({}, current)
@@ -717,7 +779,7 @@ var OfficeDrafts = (function () {
       }
       if (origin.sheetUrl) draft.sheetUrl = origin.sheetUrl;
     }
-    draft.title = (APP.draftTitle(data) || "").trim() || "Untitled";
+    draft.title = title || current.title;
     draft.updated = now;
     draft.data = data;
     if (dataSheetRef) draft.dataSheet = dataSheetRef;
@@ -779,7 +841,7 @@ var OfficeDrafts = (function () {
 
   function goTo(url) {
     saveNow().then(function () {
-      location.href = url;
+      if (confirmLeave()) location.href = url;
     });
   }
 
@@ -976,10 +1038,12 @@ var OfficeDrafts = (function () {
         var html =
           '<div class="draft-actions">' +
           '<button type="button" class="btn btn-small" onclick="OfficeDrafts.newDraft()">+ New draft</button>' +
-          '<span class="draft-hint">Drafts are saved automatically in this browser as you type.</span>' +
+          '<button type="button" class="btn btn-small" title="A file saved with Download Draft; it opens as a new draft" onclick="document.getElementById(\'draftFileInput\').click()">📂 Open a draft file</button>' +
+          '<input type="file" id="draftFileInput" accept=".json,application/json" hidden onchange="OfficeDrafts.openDraftFile(this)">' +
+          '<span class="draft-hint">A draft is saved automatically once it has a ' + titleWord() + ' (or a File No.).</span>' +
           "</div>";
         if (!drafts.length) {
-          html += '<p class="draft-empty">No saved drafts yet. Start typing in the form and it is saved here.</p>';
+          html += '<p class="draft-empty">No saved drafts yet. Type the ' + titleWord() + ' in the form and the draft is saved here.</p>';
         } else {
           html += '<ul class="draft-list">';
           drafts.forEach(function (d) {
@@ -1011,6 +1075,77 @@ var OfficeDrafts = (function () {
         showToast("Could not open saved drafts. " + (err && err.message ? err.message : ""), "error");
       },
     );
+  }
+
+  /* ── Open a draft file: one saved with Download Draft, as a new draft ── */
+  function appOfData(d) {
+    if ("orderBodyText" in d || "documentTitle" in d) return "proceedings";
+    if ("noticeTitle" in d) return "notice";
+    if ("fromAddress" in d || "toAddresses" in d) return "letter";
+    if ("letterBody" in d) return APP.draftApp === "proceedings" ? "letter" : APP.draftApp;
+    return "";
+  }
+
+  function openDraftFile(input) {
+    var file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var json = null;
+      try {
+        json = JSON.parse(r.result);
+      } catch (e) {}
+      if (!json || typeof json !== "object") {
+        showToast("Could not read the file. Choose a file saved with Download Draft.", "error");
+        return;
+      }
+      if (json.type === "office-suite-templates") {
+        showToast("This is a templates file. Open it with Template ▾ → 📑 Templates → Upload templates.", "error");
+        return;
+      }
+      if (json.type === "office-suite-drafts") {
+        showToast("This is a backup file. Use Restore backup, at the bottom of this window.", "error");
+        return;
+      }
+      var data = Object.assign({}, json.data && typeof json.data === "object" ? json.data : json);
+      var app = appOfData(data);
+      if (!app) {
+        showToast("This is not a draft file. Choose a file saved with Download Draft.", "error");
+        return;
+      }
+      if (app !== APP.draftApp) {
+        var name = { letter: "Letter", proceedings: "Proceedings", notice: "Circular" }[app];
+        showToast("This is a " + name + " draft. Open it from 📂 Drafts in " + name + ".", "error");
+        return;
+      }
+      if (!json.data) {
+        // Proceedings files hold the form itself with these beside it
+        delete data.filename;
+        delete data.exportDate;
+        delete data.version;
+      }
+      saveNow().then(function () {
+        if (!confirmLeave()) return;
+        var now = Date.now();
+        var draft = {
+          id: newId(),
+          app: app,
+          title: titleOf(data) || String(json.name || json.filename || file.name.replace(/\.json$/i, "")).trim(),
+          data: data,
+          created: now,
+          updated: now,
+        };
+        return put(draft).then(function () {
+          askPersist();
+          location.href = urlWithDraft(draft.id);
+        });
+      }).catch(function (err) {
+        leaving = false;
+        showToast("Could not open the file. " + (err && err.message ? err.message : ""), "error");
+      });
+    };
+    r.readAsText(file);
   }
 
   function backup() {
@@ -1067,7 +1202,7 @@ var OfficeDrafts = (function () {
   function openNote() {
     saveNow().then(function () {
       if (!current) {
-        showToast("Type something in the draft first: the note belongs to a saved draft.", "error");
+        showToast("Type the " + titleWord() + " first: the note belongs to a saved draft.", "error");
         return;
       }
       try {
@@ -1209,6 +1344,11 @@ var OfficeDrafts = (function () {
         if (document.visibilityState === "hidden") saveNow();
       });
       window.addEventListener("pagehide", saveNow);
+      window.addEventListener("beforeunload", function (e) {
+        if (leaving || !unsavedText()) return;
+        e.preventDefault();
+        e.returnValue = "";
+      });
       // the template bar and mail merge tools (templates.js) start now
       document.dispatchEvent(new Event("officedrafts:ready"));
     });
@@ -1276,6 +1416,9 @@ var OfficeDrafts = (function () {
     esc: esc,
     when: when,
     saveNow: saveNow,
+    pause: pause,
+    confirmLeave: confirmLeave,
+    openDraftFile: openDraftFile,
     detach: detach,
     showWindow: showWindow,
     openDraft: openDraft,

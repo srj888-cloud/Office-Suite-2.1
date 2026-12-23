@@ -246,6 +246,14 @@
     padding: 14px 16px;
   }
 
+  /* Template ▾: two choices, under the button */
+  .ab-menu {
+    right: auto;
+    width: 290px;
+    max-width: calc(100% - 16px);
+    padding: 6px;
+  }
+
   .ab-pop[hidden],
   .ab-merge[hidden] {
     display: none;

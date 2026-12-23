@@ -5,8 +5,8 @@
      [മലയാളം|English] [📑 Template ▾] [📊 Mail merge]    Saved · 📂 Drafts · 📝 Note · ⛶
    The existing controls are MOVED, not rebuilt, so they work as before:
      - the language switch goes into the bar;
-     - the Template row (common/templates.js) opens as a small menu under
-       the bar;
+     - Template ▾ opens a small menu: Templates, Create template
+       (common/templates.js);
      - the Mail Merge box stays at the top of the form, shown only when
        "Mail merge" is clicked; while a sheet is loaded the button shows the
        row ("Row 3 / 25").
@@ -37,9 +37,10 @@
     if (!pop) return;
     if (open) {
       pop.style.top = header.offsetTop + header.offsetHeight + 6 + "px";
+      pop.style.left = Math.max(8, tplBtn.getBoundingClientRect().left - form.getBoundingClientRect().left) + "px";
       pop.hidden = false;
       tplBtn.setAttribute("aria-expanded", "true");
-      var first = pop.querySelector("select:not([disabled]), button");
+      var first = pop.querySelector("[data-tpl]");
       if (first) first.focus();
     } else {
       pop.hidden = true;
@@ -106,11 +107,11 @@
     var anchor = el("templateSelect") || el("documentType");
     var group = anchor && anchor.closest(".form-group");
     if (group) {
-      tplBtn = barButton("Template ▾", "Start from a template, save this form as one, manage templates, or upload a file");
+      tplBtn = barButton("Template ▾", "Choose a template, or create one from this form");
       tplBtn.setAttribute("aria-haspopup", "true");
       tplBtn.setAttribute("aria-expanded", "false");
       pop = document.createElement("div");
-      pop.className = "ab-pop";
+      pop.className = "ab-pop ab-menu";
       pop.id = "abTemplateMenu";
       pop.hidden = true;
       pop.setAttribute("role", "dialog");
@@ -124,9 +125,6 @@
       // a template action opens its own window: close the menu
       pop.addEventListener("click", function (e) {
         if (e.target.closest("[data-tpl]")) setPop(false);
-      });
-      pop.addEventListener("change", function (e) {
-        if (e.target.id === "tplStart" && e.target.value) setPop(false);
       });
       left.appendChild(tplBtn);
     }

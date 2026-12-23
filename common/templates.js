@@ -5,14 +5,13 @@
    match the column headers of a data sheet. Templates are stored with the
    drafts (common/drafts.js, store "templates").
 
-   In each app this adds, in place of the old Template dropdown:
-     Start from …        opens a NEW draft filled from the template
-     Save as template    saves the current form (asks for a name), or updates
-                         the template the draft was started from
+   In each app this adds, in place of the old Template dropdown (Template ▾):
+     Create template     saves the current form (asks for a name), or updates
+                         the template the draft was started from; with an
+                         empty form it first shows what to fill in
      Templates           search, categories, recently used; use / edit, and under
                          ⋯ duplicate / update / delete (with Undo);
                          download / upload
-     Upload file         the app's own JSON file upload, as before
      Fill in details     a box for each {placeholder}; opens by itself for a
                          new draft from a template without a data sheet
    and in the Mail Merge panel:
@@ -129,11 +128,11 @@ var OfficeTemplates = (function () {
 
   /* ── styles ── */
   var CSS =
-    ".tpl-bar{margin-bottom:4px}" +
-    ".tpl-bar>label{display:block;font-weight:600;margin-bottom:6px}" +
-    ".tpl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}" +
-    ".tpl-row select{flex:1;min-width:180px}" +
-    ".tpl-row button{white-space:nowrap}" +
+    ".tpl-menu-item{display:block;width:100%;text-align:left;border:none;background:none;border-radius:8px;padding:9px 12px;font-family:inherit;color:#2c3e50;cursor:pointer}" +
+    ".tpl-menu-item:hover,.tpl-menu-item:focus-visible{background:#eef4fb}" +
+    ".tpl-menu-item b{display:block;font-size:14px;font-weight:600}" +
+    ".tpl-menu-item small{display:block;font-size:12px;color:#7f8c8d;margin-top:1px}" +
+    ".tpl-make{background:#eef4fb;border:1px solid #d5e3f1;border-left:4px solid #2980b9;border-radius:8px;padding:11px 14px;margin:0 0 14px;font-size:13px;line-height:1.55;color:#2c3e50;position:sticky;top:0;z-index:5}" +
     ".tpl-info{display:block;margin-top:6px;font-size:12px;color:#5d6d7e;line-height:1.5}" +
     ".tpl-chip{display:inline-block;background:#eef4fb;color:#2c3e50;border-radius:10px;padding:0 7px;margin:1px 2px;font-size:11.5px;font-family:inherit}" +
     ".tpl-chip.bad{background:#fdecea;color:#c0392b}" +
@@ -142,7 +141,6 @@ var OfficeTemplates = (function () {
     ".tpl-item strong{color:#2c3e50}" +
     ".tpl-item small{display:block;color:#7f8c8d;font-size:12px;margin-top:2px;word-break:break-all}" +
     ".tpl-item .tpl-subject{color:#34495e;font-size:13px;margin-top:3px;overflow-wrap:anywhere}" +
-    ".tpl-item .tpl-text{color:#6b7a86;font-size:12.5px;line-height:1.5;margin:3px 0 4px;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}" +
     ".tpl-search{width:100%;padding:8px 10px;margin-top:10px;border:1px solid #cfd8dc;border-radius:7px;font-size:14px;font-family:inherit}" +
     ".tpl-head{font-size:12px;font-weight:600;color:#5d6d7e;margin:4px 2px 6px;list-style:none}" +
     ".tpl-item[hidden],.tpl-head[hidden]{display:none}" +
@@ -273,34 +271,9 @@ var OfficeTemplates = (function () {
   /* ── the template bar in the form ── */
   var oldGroup = null;
 
-  // in groups by category once there are categories
-  function startOptions(list) {
-    function opts(part) {
-      return part.map(function (t) {
-        return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>";
-      }).join("");
-    }
-    var cats = categories(list);
-    if (!cats.length) return opts(list);
-    return cats.concat({ key: NO_CAT, name: "No category" }).map(function (c) {
-      var html = opts(list.filter(function (t) {
-        return inCat(t, c.key);
-      }));
-      return html && '<optgroup label="' + esc(c.name) + '">' + html + "</optgroup>";
-    }).join("");
-  }
-
+  // the bar shows only the placeholder line; the templates are in their window
   function renderBar() {
-    var bar = document.getElementById("tplBar");
-    if (!bar) return Promise.resolve();
-    return D.tplList(APP.draftApp).then(function (list) {
-      var sel = document.getElementById("tplStart");
-      sel.innerHTML =
-        '<option value="">' + (list.length ? "Start a new draft from a template…" : "No templates saved yet") + "</option>" +
-        startOptions(list);
-      sel.disabled = !list.length;
-      updateInfo();
-    }, function () {});
+    updateInfo();
   }
 
   function updateInfo() {
@@ -337,13 +310,8 @@ var OfficeTemplates = (function () {
     bar.className = "tpl-bar";
     bar.id = "tplBar";
     bar.innerHTML =
-      "<label for=\"tplStart\">Template</label>" +
-      '<div class="tpl-row">' +
-      '<select id="tplStart"></select>' +
-      '<button type="button" class="btn btn-small" data-tpl="save" title="Save the form as a reusable template">💾 Save as template</button>' +
-      '<button type="button" class="btn btn-small" data-tpl="manage" title="Use, rename, update or delete templates">📑 Templates</button>' +
-      '<button type="button" class="btn btn-import btn-small" data-tpl="upload" title="Load a draft or template file (.json) saved earlier">📂 Upload file</button>' +
-      "</div>" +
+      '<button type="button" class="tpl-menu-item" data-tpl="manage"><b>📑 Templates</b><small>Choose one for a new draft, edit or delete</small></button>' +
+      '<button type="button" class="tpl-menu-item" data-tpl="save"><b>💾 Create template</b><small>Save this form to use again</small></button>' +
       '<small class="tpl-info" id="tplInfo" style="display:none"></small>';
     oldGroup.insertBefore(bar, oldGroup.firstChild);
     bar.style.display = "";
@@ -351,15 +319,8 @@ var OfficeTemplates = (function () {
       var b = e.target.closest("[data-tpl]");
       if (!b) return;
       var act = b.getAttribute("data-tpl");
-      if (act === "save") saveDialog();
+      if (act === "save") createTemplate();
       if (act === "manage") openWindow();
-      if (act === "upload") {
-        var input = oldGroup.querySelector('input[type="file"]');
-        if (input) input.click();
-      }
-    });
-    document.getElementById("tplStart").addEventListener("change", function () {
-      if (this.value) D.openTemplate(this.value);
     });
     // the line moves out of the bar (common/app-bar.js), so it has its own listener
     document.getElementById("tplInfo").addEventListener("click", function (e) {
@@ -505,7 +466,77 @@ var OfficeTemplates = (function () {
     showToast("Could not save the template. " + (err && err.message ? err.message : ""), "error");
   }
 
-  /* ── Save as template ── */
+  /* ── Create template ──
+     Clicked on an empty form, there is nothing to save yet: a note at the top
+     of the form says what to do, with its own Save template button. Until
+     then the form is not kept as a draft (common/drafts.js, pause). */
+  var BODY_IDS = ["letterBody", "orderBodyText"];
+  var TITLE_IDS = ["documentTitle", "noticeTitle", "subject"];
+
+  function firstField(ids) {
+    for (var i = 0; i < ids.length; i++) {
+      var f = document.getElementById(ids[i]);
+      if (f) return f;
+    }
+    return null;
+  }
+  function isEmpty(ids) {
+    var f = firstField(ids);
+    return !f || !f.value.trim();
+  }
+
+  function createTemplate() {
+    if (!isEmpty(BODY_IDS)) return saveDialog();
+    startMaking();
+  }
+
+  function startMaking() {
+    var formBody = document.querySelector("#formPanel .panel-body");
+    if (!formBody) return;
+    if (!document.getElementById("tplMake")) {
+      var what = APP.draftApp === "letter" ? "the subject and the letter body" : "the title and the text";
+      var box = document.createElement("div");
+      box.className = "tpl-make";
+      box.id = "tplMake";
+      box.setAttribute("role", "status");
+      box.innerHTML =
+        "<b>Creating a template.</b> Fill in the form first: type " + what +
+        " as they should be in every draft. Where a detail changes each time, type its name in braces, e.g. <b>{Name}</b> or <b>{Amount}</b>." +
+        '<div class="tpl-btns"><button type="button" class="btn btn-success btn-small" data-make="save">Save template</button>' +
+        '<button type="button" class="btn btn-small" data-make="cancel">Cancel</button></div>';
+      formBody.insertBefore(box, formBody.firstChild);
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-make]");
+        if (!b) return;
+        if (b.getAttribute("data-make") === "cancel") {
+          stopMaking();
+          D.saveNow(); // from now on it is an ordinary draft
+        } else if (isEmpty(BODY_IDS)) {
+          showToast("The " + (APP.draftApp === "letter" ? "letter body" : "text") + " is still empty. Type it first, then save the template.", "error");
+          firstField(BODY_IDS).focus();
+        } else {
+          saveDialog();
+        }
+      });
+      D.pause(true);
+    }
+    formBody.scrollTop = 0;
+    var title = firstField(TITLE_IDS);
+    (title && !title.value.trim() ? title : firstField(BODY_IDS)).focus({ preventScroll: true });
+  }
+
+  function stopMaking() {
+    var box = document.getElementById("tplMake");
+    if (!box) return false;
+    box.remove();
+    D.pause(false);
+    return true;
+  }
+  // the template is saved: the form's text is in it, so it is not kept as a draft too
+  function madeTemplate() {
+    if (stopMaking()) D.detach();
+  }
+
   function saveDialog() {
     var o = D.getOrigin() || {};
     // the template this draft was started from, if it is still here
@@ -521,7 +552,7 @@ var OfficeTemplates = (function () {
     var data = APP.getDraftData();
     var ph = placeholders(data);
     showModal(
-      "Save as template",
+      "Create template",
       '<div class="tpl-form">' +
         (from
           ? '<div class="tpl-origin"><p>This draft was started from the template <b>' + esc(from.name) + "</b>.</p>" +
@@ -553,6 +584,7 @@ var OfficeTemplates = (function () {
         updateContent(from.id).then(function (done) {
           if (!done) return;
           closeModal();
+          madeTemplate();
           renderBar();
         }).catch(saveFailed);
       };
@@ -587,6 +619,7 @@ var OfficeTemplates = (function () {
         if (category) tpl.category = category;
         return D.tplPut(tpl).then(function () {
           closeModal();
+          madeTemplate();
           showToast((same ? "Template updated: " : "Template saved: ") + name);
           renderBar();
           refreshSheetRow();
@@ -605,7 +638,7 @@ var OfficeTemplates = (function () {
     return D.newChillu(s).toLowerCase().replace(/[\u200c\u200d]/g, "");
   }
 
-  // the subject and the start of the text, to tell templates apart
+  // the title or subject, shown in the lists; the text is for the search only
   function preview(t) {
     var d = t.data || {};
     var subject = String(d.documentTitle || d.noticeTitle || d.subject || d.orderNumber || d.refNumber || "").trim();
@@ -652,7 +685,7 @@ var OfficeTemplates = (function () {
       var html =
         '<p class="draft-hint" style="margin:0">Choosing <b>Use</b> starts a new draft from the template; your current draft stays saved.</p>' + undoHtml();
       if (!list.length) {
-        html += '<p class="draft-empty">No templates yet. Fill in the form (with {placeholders} where data goes) and click 💾 Save as template.</p>';
+        html += '<p class="draft-empty">No templates yet. Fill in the form (with {placeholders} where data goes) and choose Template ▾ → 💾 Create template.</p>';
       } else {
         html +=
           '<input type="search" class="tpl-search" id="tplSearch" autocomplete="off" aria-label="Search templates" placeholder="Search: any word in the name, subject or text">' +
@@ -683,7 +716,6 @@ var OfficeTemplates = (function () {
             esc(findable([t.name, catOf(t), pv.subject, pv.text, ph.join(" "), t.dataSheet && DS ? DS.refLabel(t.dataSheet) : ""].join(" "))) +
             '"><strong>' + esc(t.name) + "</strong>" +
             (pv.subject && pv.subject !== t.name ? '<div class="tpl-subject">' + esc(pv.subject) + "</div>" : "") +
-            (pv.text ? '<div class="tpl-text">' + esc(pv.text.slice(0, 400)) + "</div>" : "") +
             "<small>" +
             (ph.length ? ph.map(function (p) {
               return '<span class="tpl-chip">{' + esc(p) + "}</span>";
@@ -973,7 +1005,7 @@ var OfficeTemplates = (function () {
         return;
       }
       if (!json || json.type !== "office-suite-templates" || !Array.isArray(json.templates)) {
-        tell("This is not a templates file. (A single draft file goes in 📂 Upload file.)", "error");
+        tell("This is not a templates file. (A single draft file: 📂 Drafts → Open a draft file, in its app.)", "error");
         return;
       }
       var added = 0;
@@ -1146,7 +1178,6 @@ var OfficeTemplates = (function () {
       '<span class="rd-icon" aria-hidden="true">' + (D.APP_ICONS[t.app] || "") + "</span>" +
       '<span class="rd-info"><strong>' + esc(t.name) + "</strong>" +
       (t._pv.subject && t._pv.subject !== t.name ? '<span class="tp-subject">' + esc(t._pv.subject) + "</span>" : "") +
-      (t._pv.text ? '<span class="tp-text">' + esc(t._pv.text.slice(0, 400)) + "</span>" : "") +
       "<small>" + PAGE_APPS[t.app] + (catOf(t) ? " · <b>" + esc(catOf(t)) + "</b>" : "") + " · Saved " + esc(D.when(t.updated)) +
       (t.dataSheet ? " · 📚 " + esc(DS ? DS.refLabel(t.dataSheet) : t.dataSheet.sheet) : "") +
       (t._ph.length ? " · " + t._ph.map(function (p) {
@@ -1200,13 +1231,13 @@ var OfficeTemplates = (function () {
     if (keepNote) {
       keepNote = false;
     } else if (!pageCache.length) {
-      pageNote("No templates yet. In Letter, Proceedings or Circular, fill in the form and choose Template ▾ → 💾 Save as template.", "");
+      pageNote("No templates yet. In Letter, Proceedings or Circular, fill in the form and choose Template ▾ → 💾 Create template.", "");
     } else if (!shown.length) {
       pageNote("No template matches. Try fewer or other words.", "error");
     } else {
       pageNote(
         (shown.length < pageCache.length ? shown.length + " of " + pageCache.length : pageCache.length) + " template(s)" +
-          ". To change what a template says: Use it, edit the draft, then Template ▾ → 💾 Save as template → Update.",
+          ". To change what a template says: Use it, edit the draft, then Template ▾ → 💾 Create template → Update.",
         "",
       );
     }
@@ -1426,6 +1457,7 @@ var OfficeTemplates = (function () {
     renderBar: renderBar,
     showWindow: openWindow,
     saveDialog: saveDialog,
+    createTemplate: createTemplate,
     fillDialog: fillDialog,
     mount: mount,
     show: showPage,

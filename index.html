@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/mlfont.js?v=20261244"></script>
-    <script src="common/drafts.js?v=20261244"></script>
-    <script src="common/phrases.js?v=20261244"></script>
-    <script src="common/schedules.js?v=20261244"></script>
-    <script src="common/notes.js?v=20261244"></script>
-    <script src="common/files.js?v=20261244"></script>
-    <script src="common/datasheets.js?v=20261244"></script>
-    <script src="common/templates.js?v=20261244"></script>
+    <script src="common/mlfont.js?v=20261245"></script>
+    <script src="common/drafts.js?v=20261245"></script>
+    <script src="common/phrases.js?v=20261245"></script>
+    <script src="common/schedules.js?v=20261245"></script>
+    <script src="common/notes.js?v=20261245"></script>
+    <script src="common/files.js?v=20261245"></script>
+    <script src="common/datasheets.js?v=20261245"></script>
+    <script src="common/templates.js?v=20261245"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1359,19 +1359,6 @@
         font-size: 0.85rem;
         color: #34495e;
         overflow-wrap: anywhere;
-      }
-
-      .tp-text {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        overflow: hidden;
-        overflow-wrap: anywhere;
-        margin: 0.15rem 0;
-        font-size: 0.8rem;
-        line-height: 1.5;
-        color: #6b7a86;
       }
 
       .tp-item {
@@ -4563,7 +4550,7 @@
         }
         // another draft or template in an open app: let it save first
         saveFrame(frame).then(function () {
-          frame.src = appUrl(tab, opts);
+          if (okToLeave(frame)) frame.src = appUrl(tab, opts);
         });
       }
 
@@ -4575,6 +4562,15 @@
           }
         } catch (e) {}
         return Promise.resolve();
+      }
+
+      // text without a title is not saved: the app asks before it is lost
+      function okToLeave(frame) {
+        try {
+          var D = frame.contentWindow.OfficeDrafts;
+          if (D && D.confirmLeave) return D.confirmLeave();
+        } catch (e) {}
+        return true;
       }
 
       // The profile changed: reload open apps with it (each saves its draft first)
@@ -4590,6 +4586,7 @@
             return;
           }
           saveFrame(frame).then(function () {
+            if (!okToLeave(frame)) return; // it takes the new profile when it is next opened
             if (tab === "rti" && !readStoredProfile("rti")) {
               panel.innerHTML = "";
               if (currentTab === tab) ensureAppFrame(tab);
@@ -5107,7 +5104,7 @@
           })
           .join("");
         if (!draftCache.length) {
-          setDraftNote("No drafts yet. Drafts are saved automatically in this browser as you type in any app.");
+          setDraftNote("No drafts yet. A draft is saved automatically in this browser once it has a subject or title (or a File No.).");
         } else if (!shown.length) {
           setDraftNote("No draft matches. Try fewer or other words.", "error");
         } else {
