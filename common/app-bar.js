@@ -111,7 +111,7 @@
       tplBtn.setAttribute("aria-haspopup", "true");
       tplBtn.setAttribute("aria-expanded", "false");
       pop = document.createElement("div");
-      pop.className = "ab-pop ab-menu";
+      pop.className = "ab-pop ab-tpl-pop";
       pop.id = "abTemplateMenu";
       pop.hidden = true;
       pop.setAttribute("role", "dialog");

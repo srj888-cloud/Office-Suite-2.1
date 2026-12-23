@@ -247,7 +247,7 @@
   }
 
   /* Template ▾: two choices, under the button */
-  .ab-menu {
+  .ab-tpl-pop {
     right: auto;
     width: 290px;
     max-width: calc(100% - 16px);
