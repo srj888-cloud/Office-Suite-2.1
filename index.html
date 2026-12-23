@@ -4,13 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/mlfont.js?v=20261242"></script>
-    <script src="common/drafts.js?v=20261242"></script>
-    <script src="common/phrases.js?v=20261242"></script>
-    <script src="common/schedules.js?v=20261242"></script>
-    <script src="common/notes.js?v=20261242"></script>
-    <script src="common/files.js?v=20261242"></script>
-    <script src="common/datasheets.js?v=20261242"></script>
+    <script src="common/mlfont.js?v=20261243"></script>
+    <script src="common/drafts.js?v=20261243"></script>
+    <script src="common/phrases.js?v=20261243"></script>
+    <script src="common/schedules.js?v=20261243"></script>
+    <script src="common/notes.js?v=20261243"></script>
+    <script src="common/files.js?v=20261243"></script>
+    <script src="common/datasheets.js?v=20261243"></script>
+    <script src="common/templates.js?v=20261243"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -1341,8 +1342,56 @@
       }
 
       /* ── Drafts tab ── */
-      #panel-drafts .recent-drafts {
+      #panel-drafts .recent-drafts,
+      #panel-templates .recent-drafts {
         margin-top: 1.25rem;
+      }
+
+      /* ── Templates tab ── */
+      .tp-item .rd-info strong {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.4;
+      }
+
+      .tp-subject {
+        display: block;
+        font-size: 0.85rem;
+        color: #34495e;
+        overflow-wrap: anywhere;
+      }
+
+      .tp-text {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        margin: 0.15rem 0;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: #6b7a86;
+      }
+
+      .tp-foot {
+        margin-top: 0.9rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid #ecf0f1;
+      }
+
+      #tpList .tpl-head {
+        margin-top: 0.75rem;
+      }
+
+      @media (max-width: 640px) {
+        .tp-item {
+          flex-wrap: wrap;
+        }
+
+        .tp-item .rd-info {
+          flex-basis: calc(100% - 3rem);
+        }
       }
 
       .draft-search {
@@ -2694,6 +2743,17 @@
       <button
         type="button"
         role="tab"
+        id="tab-templates"
+        data-tab="templates"
+        aria-controls="panel-templates"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        📑 Templates
+      </button>
+      <button
+        type="button"
+        role="tab"
         id="tab-files"
         data-tab="files"
         aria-controls="panel-files"
@@ -2789,6 +2849,13 @@
             <ul class="rd-list" id="recentDraftList"></ul>
             <p class="rd-note" id="recentDraftNote" role="status"></p>
           </section>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-templates" role="tabpanel" aria-labelledby="tab-templates" hidden>
+        <div class="page-wrap">
+          <!-- Templates of all three apps (common/templates.js) -->
+          <section class="recent-drafts" id="templates" aria-labelledby="tpTitle"></section>
         </div>
       </section>
 
@@ -2921,7 +2988,7 @@
                   <strong>✍ Fill in — ഒരു ഡ്രാഫ്റ്റ് മാത്രം തയ്യാറാക്കാൻ</strong><br />
                   {Name}, {Amount} പോലുള്ള Placeholder ഉള്ള Template ൽ നിന്ന് ഡ്രാഫ്റ്റ് തുടങ്ങുമ്പോൾ ഓരോ വിവരവും
                   ചോദിക്കുന്ന ഒരു Form വരും. വിവരങ്ങൾ ടൈപ്പ് ചെയ്ത് <em>Fill the draft</em> ക്ലിക്ക് ചെയ്യുക. ഇതിന്
-                  Excel Sheet ആവശ്യമില്ല.
+                  Excel Sheet ആവശ്യമില്ല. എല്ലാ Template കളും <em>📑 Templates</em> ടാബിൽ കാണാം.
                 </li>
                 <li>
                   Mail Merge ലെ മുഴുവന്‍ കരടുകളും ഒരുമിച്ച് PDF ആയി കാണാന്‍
@@ -4245,7 +4312,7 @@
          App tabs show their app in an iframe, loaded the first time the tab
          is opened and kept loaded. The tab is kept in the address (#letter),
          so a reload or bookmark opens the same tab. */
-      var TABS = ["home", "letter", "proceedings", "circular", "rti", "notes", "drafts", "files", "guide", "settings"];
+      var TABS = ["home", "letter", "proceedings", "circular", "rti", "notes", "drafts", "templates", "files", "guide", "settings"];
       var APP_TABS = {
         letter: "Letter Generator.html",
         proceedings: "Proceedings.html",
@@ -4416,6 +4483,7 @@
           OfficeFiles.renderHome();
         }
         if (id === "drafts") renderRecentDrafts();
+        if (id === "templates") OfficeTemplates.show();
         if (id === "files") OfficeFiles.show(opts && opts.file);
         else OfficeFiles.flush();
         if (id === "notes") OfficeNotes.show(opts && opts.draft);
@@ -5207,6 +5275,7 @@
       window.addEventListener("pageshow", function () {
         skipUnloadPrompt = false;
         if (currentTab === "drafts") renderRecentDrafts(); // also when coming back with the Back button
+        if (currentTab === "templates") OfficeTemplates.show();
         if (currentTab === "files") OfficeFiles.show();
       });
       idxInitHeaderSettings();
@@ -5230,6 +5299,11 @@
         onCount: function (n) {
           homeCounts.schedules = n;
           showHomeCount();
+        },
+      });
+      OfficeTemplates.mount(document.getElementById("templates"), {
+        openTemplate: function (tpl) {
+          showTab(TAB_FOR_APP[tpl.app] || "letter", { template: tpl.id });
         },
       });
       OfficeNotes.mount(document.getElementById("notes"), {

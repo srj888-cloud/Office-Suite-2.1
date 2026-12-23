@@ -22,6 +22,9 @@
    started from it loads that sheet in Mail Merge by itself. Download
    templates puts the linked sheets in the file; Upload templates saves them.
 
+   The suite page (index.html) loads this file too, for its Templates tab:
+   mount(el, { openTemplate }) and show() list the templates of every app.
+
    Placeholders match column headers ignoring capital letters
    ({name} = "Name"); spelling and spaces must match. Near misses are
    pointed out by the check.
@@ -485,11 +488,7 @@ var OfficeTemplates = (function () {
   // the subject and the start of the text, to tell templates apart
   function preview(t) {
     var d = t.data || {};
-    var subject = "";
-    try {
-      subject = String(APP.draftTitle(d) || "").trim();
-    } catch (e) {}
-    if (/^Untitled /.test(subject)) subject = "";
+    var subject = String(d.documentTitle || d.noticeTitle || d.subject || d.orderNumber || d.refNumber || "").trim();
     var text = String(d.letterBody || d.orderBodyText || "")
       .replace(/\{\{[^{}]*\}\}/g, " [table] ")
       .replace(/<[^<>]*>/g, " ")
@@ -497,6 +496,24 @@ var OfficeTemplates = (function () {
       .replace(/\s+/g, " ")
       .trim();
     return { subject: subject, text: text };
+  }
+
+  // the ones used last (newest first), and the others as listed (A-Z)
+  function splitRecent(list) {
+    var recent = list
+      .filter(function (t) {
+        return t.used;
+      })
+      .sort(function (a, b) {
+        return b.used - a.used;
+      })
+      .slice(0, RECENT_MAX);
+    return {
+      recent: recent,
+      others: list.filter(function (t) {
+        return recent.indexOf(t) === -1;
+      }),
+    };
   }
 
   function openWindow() {
@@ -507,17 +524,9 @@ var OfficeTemplates = (function () {
 
   function showWindow() {
     D.tplList(APP.draftApp).then(function (list) {
-      var recent = list
-        .filter(function (t) {
-          return t.used;
-        })
-        .sort(function (a, b) {
-          return b.used - a.used;
-        })
-        .slice(0, RECENT_MAX);
-      var others = list.filter(function (t) {
-        return recent.indexOf(t) === -1;
-      });
+      var parts = splitRecent(list);
+      var recent = parts.recent;
+      var others = parts.others;
       var html =
         '<p class="draft-hint" style="margin:0">Choosing <b>Use</b> starts a new draft from the template; your current draft stays saved.</p>';
       if (!list.length) {
@@ -621,6 +630,23 @@ var OfficeTemplates = (function () {
     document.getElementById("tplNoMatch").hidden = shown > 0;
   }
 
+  function deleteQuestion(t) {
+    return 'Delete the template "' + t.name + '"? Drafts made from it are kept. This cannot be undone.';
+  }
+
+  function saveNameAndSheet(id, name, dataSel) {
+    return D.tplGet(id).then(function (t) {
+      if (!t) return;
+      t.name = name;
+      if (dataSel) {
+        t.dataSheet = selectedRef(dataSel, t.dataSheet);
+        if (t.dataSheet) t.sheetUrl = "";
+      }
+      t.updated = Date.now();
+      return D.tplPut(t);
+    });
+  }
+
   function onWindowClick(e) {
     var b = e.target.closest("[data-act]");
     if (!b) return;
@@ -643,16 +669,7 @@ var OfficeTemplates = (function () {
         showToast("Enter a name for the template.", "error");
         return;
       }
-      D.tplGet(id).then(function (t) {
-        if (!t) return;
-        t.name = name;
-        if (dataSel) {
-          t.dataSheet = selectedRef(dataSel, t.dataSheet);
-          if (t.dataSheet) t.sheetUrl = "";
-        }
-        t.updated = Date.now();
-        return D.tplPut(t);
-      }).then(function () {
+      saveNameAndSheet(id, name, dataSel).then(function () {
         editingId = null;
         showWindow();
         renderBar();
@@ -664,7 +681,7 @@ var OfficeTemplates = (function () {
       }).catch(saveFailed);
     } else if (act === "delete") {
       D.tplGet(id).then(function (t) {
-        if (!t || !confirm('Delete the template "' + t.name + '"? Drafts made from it are kept. This cannot be undone.')) return;
+        if (!t || !confirm(deleteQuestion(t))) return;
         return D.tplRemove(id).then(function () {
           showToast("Template deleted");
           showWindow();
@@ -672,14 +689,21 @@ var OfficeTemplates = (function () {
         });
       });
     } else if (act === "download") {
-      downloadTemplates();
+      downloadTemplates(APP.draftApp);
     } else if (act === "upload") {
       document.getElementById("tplUploadInput").click();
     }
   }
 
-  function downloadTemplates() {
-    D.tplList(APP.draftApp).then(function (list) {
+  // a message in an app is a toast; on the suite page it is the line under the list
+  function tell(text, kind) {
+    if (page) pageNote(text, kind || "ok");
+    else showToast(text, kind);
+  }
+
+  // app: the app's templates, or all of them when it is left out
+  function downloadTemplates(app) {
+    D.tplList(app).then(function (list) {
       var refs = list
         .map(function (t) {
           return t.dataSheet;
@@ -694,14 +718,14 @@ var OfficeTemplates = (function () {
       list.forEach(function (t) {
         delete t.used; // when it was last used here means nothing on another computer
       });
-      var out = { type: "office-suite-templates", version: 1, app: APP.draftApp, exported: new Date().toISOString(), templates: list };
+      var out = { type: "office-suite-templates", version: 1, app: app || "all", exported: new Date().toISOString(), templates: list };
       // the data sheets the templates use, so a colleague gets them too
       if (res.wbs.length) out.dataSheets = res.wbs;
       var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
-      a.download = "office_suite_templates_" + APP.draftApp + ".json";
+      a.download = "office_suite_templates_" + (app || "all") + ".json";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -709,7 +733,7 @@ var OfficeTemplates = (function () {
       var nSheets = res.wbs.reduce(function (n, w) {
         return n + w.sheets.length;
       }, 0);
-      showToast("Downloaded " + list.length + " template(s)" + (nSheets ? " with " + nSheets + " data sheet(s)" : "") + ".");
+      tell("Downloaded " + list.length + " template(s)" + (nSheets ? " with " + nSheets + " data sheet(s)" : "") + ".");
     });
   }
 
@@ -724,11 +748,11 @@ var OfficeTemplates = (function () {
       try {
         json = JSON.parse(r.result);
       } catch (e) {
-        showToast("Could not read the file. Choose a templates file.", "error");
+        tell("Could not read the file. Choose a templates file.", "error");
         return;
       }
       if (!json || json.type !== "office-suite-templates" || !Array.isArray(json.templates)) {
-        showToast("This is not a templates file. (A single draft file goes in 📂 Upload file.)", "error");
+        tell("This is not a templates file. (A single draft file goes in 📂 Upload file.)", "error");
         return;
       }
       var added = 0;
@@ -765,13 +789,244 @@ var OfficeTemplates = (function () {
         var sheetNote = shared.added || shared.updated
           ? " Data sheets: " + shared.added + " added" + (shared.updated ? ", " + shared.updated + " updated" : "") + " (Settings → Data sheets)."
           : "";
-        showToast("Templates added or updated: " + added + (skipped ? " (" + skipped + " already up to date)" : "") + "." + sheetNote);
-        showWindow();
-        renderBar();
+        tell("Templates added or updated: " + added + (skipped ? " (" + skipped + " already up to date)" : "") + "." + sheetNote);
+        if (page) {
+          keepNote = true;
+          paintPage();
+        } else {
+          showWindow();
+          renderBar();
+        }
       });
     };
     r.readAsText(file);
   }
+
+  /* ── the Templates tab on the suite page (index.html): every app's templates ── */
+  var page = null; // { list, note, search, chips, foot, openTemplate }
+  var pageApp = "all";
+  var pageCache = [];
+  var keepNote = false; // a message just given stays through the next drawing
+  var PAGE_APPS = { letter: "Letter", proceedings: "Proceedings", notice: "Circular" };
+
+  function mount(el, opts) {
+    addStyles();
+    el.innerHTML =
+      '<div class="rd-head"><h2 id="tpTitle">📑 Templates</h2>' +
+      '<input type="search" class="draft-search" id="tpSearch" autocomplete="off" placeholder="Search by name or any word in the template…" aria-label="Search templates"></div>' +
+      '<div class="sc-filters" id="tpFilters" role="group" aria-label="Show"></div>' +
+      '<ul class="rd-list" id="tpList"></ul>' +
+      '<p class="rd-note" id="tpNote" role="status"></p>' +
+      '<div class="rd-tools tp-foot"><button type="button" class="btn-sm btn-outline" id="tpDownload"></button>' +
+      '<button type="button" class="btn-sm btn-outline" id="tpUpload">⬆ Upload templates</button>' +
+      '<input type="file" id="tpFile" accept=".json,application/json" hidden></div>';
+    page = {
+      list: document.getElementById("tpList"),
+      note: document.getElementById("tpNote"),
+      search: document.getElementById("tpSearch"),
+      openTemplate: opts.openTemplate,
+    };
+    page.search.addEventListener("input", drawPage);
+    document.getElementById("tpFilters").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-app]");
+      if (!b) return;
+      pageApp = b.getAttribute("data-app");
+      drawPage();
+    });
+    page.list.addEventListener("click", onPageClick);
+    page.list.addEventListener("keydown", function (e) {
+      if (!editingId || !e.target.matches("input") || e.isComposing) return;
+      if (e.key === "Enter") savePageEdit();
+      if (e.key === "Escape") stopPageEdit();
+    });
+    document.getElementById("tpDownload").addEventListener("click", function () {
+      downloadTemplates(pageApp === "all" ? "" : pageApp);
+    });
+    document.getElementById("tpUpload").addEventListener("click", function () {
+      document.getElementById("tpFile").click();
+    });
+    document.getElementById("tpFile").addEventListener("change", uploadTemplates);
+  }
+
+  function pageNote(text, kind) {
+    page.note.textContent = text;
+    page.note.className = "rd-note" + (kind ? " " + kind : "");
+  }
+
+  // read the templates again and draw the list
+  function paintPage() {
+    if (!page) return Promise.resolve();
+    return D.tplList().then(
+      function (list) {
+        pageCache = list.filter(function (t) {
+          return PAGE_APPS[t.app];
+        });
+        pageCache.forEach(function (t) {
+          t._ph = placeholders(t.data);
+          t._pv = preview(t);
+          t._find = findable(
+            [t.name, t._pv.subject, t._pv.text, t._ph.join(" "), t.dataSheet && DS ? DS.refLabel(t.dataSheet) : ""].join(" "),
+          );
+        });
+        drawPage();
+      },
+      function () {
+        pageCache = [];
+        drawPage();
+        pageNote("Saved templates are not available in this browser (private window or storage blocked).", "error");
+      },
+    );
+  }
+
+  function pageItem(t) {
+    if (editingId === t.id) {
+      return (
+        '<li class="tpl-item tpl-form" data-id="' + esc(t.id) + '">' +
+        '<label for="tpEditName">Template name</label><input id="tpEditName" value="' + esc(t.name) + '">' +
+        (DS ? '<label for="tpEditData">Data sheet for mail merge</label>' + dataSelectHtml("tpEditData") : "") +
+        '<div class="tpl-btns"><button type="button" class="btn-sm btn-upload" data-act="save">Save</button>' +
+        '<button type="button" class="btn-sm btn-outline" data-act="cancel">Cancel</button></div></li>'
+      );
+    }
+    return (
+      '<li class="rd-item tp-item" data-id="' + esc(t.id) + '">' +
+      '<span class="rd-icon" aria-hidden="true">' + (D.APP_ICONS[t.app] || "") + "</span>" +
+      '<span class="rd-info"><strong>' + esc(t.name) + "</strong>" +
+      (t._pv.subject && t._pv.subject !== t.name ? '<span class="tp-subject">' + esc(t._pv.subject) + "</span>" : "") +
+      (t._pv.text ? '<span class="tp-text">' + esc(t._pv.text.slice(0, 400)) + "</span>" : "") +
+      "<small>" + PAGE_APPS[t.app] + " · Saved " + esc(D.when(t.updated)) +
+      (t.dataSheet ? " · 📚 " + esc(DS ? DS.refLabel(t.dataSheet) : t.dataSheet.sheet) : "") +
+      (t._ph.length ? " · " + t._ph.map(function (p) {
+        return '<span class="tpl-chip">{' + esc(p) + "}</span>";
+      }).join("") : "") +
+      "</small></span>" +
+      '<button type="button" class="btn-sm btn-upload" data-act="use" title="Start a new draft from this template">Use</button>' +
+      '<button type="button" class="btn-sm btn-outline" data-act="edit" title="Change the name or the data sheet">✎ Rename / link</button>' +
+      '<button type="button" class="btn-sm btn-outline" data-act="delete" title="Delete" aria-label="Delete ' + esc(t.name) + '">🗑</button></li>'
+    );
+  }
+
+  function drawPage() {
+    var counts = {};
+    pageCache.forEach(function (t) {
+      counts[t.app] = (counts[t.app] || 0) + 1;
+    });
+    if (pageApp !== "all" && !counts[pageApp]) pageApp = "all";
+    document.getElementById("tpFilters").innerHTML = pageCache.length
+      ? ["all"].concat(Object.keys(PAGE_APPS)).filter(function (a) {
+          return a === "all" || counts[a];
+        }).map(function (a) {
+          return (
+            '<button type="button" class="sc-chip" data-app="' + a + '" aria-pressed="' + (pageApp === a) + '">' +
+            (a === "all" ? "All" : PAGE_APPS[a]) + " <span>" + (a === "all" ? pageCache.length : counts[a]) + "</span></button>"
+          );
+        }).join("")
+      : "";
+    var words = findable(page.search.value).split(/\s+/).filter(Boolean);
+    var shown = pageCache.filter(function (t) {
+      return (pageApp === "all" || t.app === pageApp) && words.every(function (w) {
+        return t._find.indexOf(w) !== -1;
+      });
+    });
+    var parts = splitRecent(shown);
+    page.list.innerHTML =
+      (parts.recent.length ? '<li class="tpl-head">Recently used</li>' + parts.recent.map(pageItem).join("") : "") +
+      (parts.recent.length && parts.others.length ? '<li class="tpl-head">Other templates (A–Z)</li>' : "") +
+      parts.others.map(pageItem).join("");
+    var dl = document.getElementById("tpDownload");
+    dl.textContent = "⬇ Download " + (pageApp === "all" ? "all" : PAGE_APPS[pageApp]) + " templates";
+    dl.disabled = !pageCache.length;
+    if (keepNote) {
+      keepNote = false;
+    } else if (!pageCache.length) {
+      pageNote("No templates yet. In Letter, Proceedings or Circular, fill in the form and choose Template ▾ → 💾 Save as template.", "");
+    } else if (!shown.length) {
+      pageNote("No template matches. Try fewer or other words.", "error");
+    } else {
+      pageNote(
+        (shown.length < pageCache.length ? shown.length + " of " + pageCache.length : pageCache.length) + " template(s)" +
+          ". To change what a template says: Use it, edit the draft, then Template ▾ → 💾 Save as template → Update.",
+        "",
+      );
+    }
+    var sel = document.getElementById("tpEditData");
+    if (sel) {
+      fillDataSelect(sel, (pageCache.filter(function (t) {
+        return t.id === editingId;
+      })[0] || {}).dataSheet);
+    }
+  }
+
+  function stopPageEdit() {
+    editingId = null;
+    drawPage();
+  }
+
+  function savePageEdit() {
+    var id = editingId;
+    var nameEl = document.getElementById("tpEditName");
+    var name = nameEl.value.trim();
+    if (!name) {
+      pageNote("Enter a name for the template.", "error");
+      nameEl.focus();
+      return;
+    }
+    saveNameAndSheet(id, name, document.getElementById("tpEditData")).then(function () {
+      editingId = null;
+      pageNote("Saved: " + name, "ok");
+      keepNote = true;
+      return paintPage();
+    }).catch(function (err) {
+      pageNote("Could not save the template. " + (err && err.message ? err.message : ""), "error");
+    });
+  }
+
+  function onPageClick(e) {
+    var b = e.target.closest("[data-act]");
+    if (!b) return;
+    var act = b.getAttribute("data-act");
+    var id = b.closest("[data-id]").getAttribute("data-id");
+    var t = pageCache.filter(function (x) {
+      return x.id === id;
+    })[0];
+    if (!t) return;
+    if (act === "use") {
+      page.openTemplate(t);
+    } else if (act === "edit") {
+      editingId = id;
+      drawPage();
+      var nameEl = document.getElementById("tpEditName");
+      nameEl.focus();
+      nameEl.select();
+    } else if (act === "cancel") {
+      stopPageEdit();
+    } else if (act === "save") {
+      savePageEdit();
+    } else if (act === "delete") {
+      if (!confirm(deleteQuestion(t))) return;
+      D.tplRemove(id).then(function () {
+        pageNote("Deleted " + t.name + ".", "ok");
+        keepNote = true;
+        return paintPage();
+      });
+    }
+  }
+
+  // the tab was opened
+  function showPage() {
+    editingId = null;
+    return paintPage();
+  }
+
+  // the templates changed in another tab or app: read them again
+  var signalTimer = null;
+  window.addEventListener("storage", function (e) {
+    if (!D || e.key !== D.TPL_SIGNAL) return;
+    clearTimeout(signalTimer);
+    signalTimer = setTimeout(function () {
+      document.dispatchEvent(new Event("officetemplates:changed"));
+    }, 150);
+  });
 
   /* ── mail merge: check, save rows, Google Sheet ── */
   function mergePanelBox() {
@@ -886,6 +1141,7 @@ var OfficeTemplates = (function () {
   document.addEventListener("officedrafts:ready", initApp);
   document.addEventListener("officetemplates:changed", function () {
     renderBar();
+    if (page && !editingId && page.list.offsetParent) paintPage(); // the tab is open
   });
 
   return {
@@ -897,5 +1153,7 @@ var OfficeTemplates = (function () {
     showWindow: openWindow,
     saveDialog: saveDialog,
     fillDialog: fillDialog,
+    mount: mount,
+    show: showPage,
   };
 })();

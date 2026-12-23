@@ -298,15 +298,24 @@ var OfficeDrafts = (function () {
       return s.get(id);
     }, TSTORE);
   }
+  // tells the suite page and the open apps that the templates changed (they
+  // get a "storage" event; common/templates.js reads the list again)
+  var TPL_SIGNAL = "os21_templates_changed";
+  function tplChanged(r) {
+    try {
+      localStorage.setItem(TPL_SIGNAL, newId());
+    } catch (e) {}
+    return r;
+  }
   function tplPut(tpl) {
     return run("readwrite", function (s) {
       return s.put(tpl);
-    }, TSTORE);
+    }, TSTORE).then(tplChanged);
   }
   function tplRemove(id) {
     return run("readwrite", function (s) {
       return s.delete(id);
-    }, TSTORE);
+    }, TSTORE).then(tplChanged);
   }
   // by name (A-Z); app is optional
   function tplList(app) {
@@ -1286,6 +1295,7 @@ var OfficeDrafts = (function () {
     tplPut: tplPut,
     tplRemove: tplRemove,
     tplList: tplList,
+    TPL_SIGNAL: TPL_SIGNAL,
     newId: newId,
     openTemplate: openTemplate,
     getOrigin: getOrigin,
