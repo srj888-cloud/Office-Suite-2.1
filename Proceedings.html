@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Proceedings</title>
-    <link rel="stylesheet" href="common/office.css?v=20261248" />
+    <link rel="stylesheet" href="common/office.css?v=20261249" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -977,7 +977,7 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261248" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261249" />
   </head>
 
   <body>
@@ -1692,13 +1692,13 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/mlfont.js?v=20261248"></script>
-    <script src="common/office-core.js?v=20261248"></script>
-    <script src="common/drafts.js?v=20261248"></script>
-    <script src="common/phrases.js?v=20261248"></script>
-    <script src="common/datasheets.js?v=20261248"></script>
-    <script src="common/templates.js?v=20261248"></script>
-    <script src="common/app-bar.js?v=20261248"></script>
+    <script src="common/mlfont.js?v=20261249"></script>
+    <script src="common/office-core.js?v=20261249"></script>
+    <script src="common/drafts.js?v=20261249"></script>
+    <script src="common/phrases.js?v=20261249"></script>
+    <script src="common/datasheets.js?v=20261249"></script>
+    <script src="common/templates.js?v=20261249"></script>
+    <script src="common/app-bar.js?v=20261249"></script>
     <!-- Address manager dialog -->
     <div
       id="modal"
@@ -2182,31 +2182,8 @@
         if (!file) return;
 
         const placeholderId = file.placeholderId;
-        const placeholderText = `[TABLE_${placeholderId}]`;
-
-        // Remove the placeholder from the order body text
         const orderBodyText = document.getElementById("orderBodyText");
-        let currentText = orderBodyText.value;
-
-        // Remove the placeholder and surrounding newlines
-        currentText = currentText.replace(
-          new RegExp(`\\n\\n\\[TABLE_${placeholderId}\\]\\n\\n`, "g"),
-          "\n",
-        );
-        currentText = currentText.replace(
-          new RegExp(`\\[TABLE_${placeholderId}\\]\\n\\n`, "g"),
-          "",
-        );
-        currentText = currentText.replace(
-          new RegExp(`\\n\\n\\[TABLE_${placeholderId}\\]`, "g"),
-          "",
-        );
-        currentText = currentText.replace(
-          new RegExp(`\\[TABLE_${placeholderId}\\]`, "g"),
-          "",
-        );
-
-        orderBodyText.value = currentText;
+        orderBodyText.value = removeTableTag(orderBodyText.value, placeholderId);
 
         // Remove from data structures
         delete excelFiles[fileId];
@@ -2220,42 +2197,22 @@
         const files = event.target.files;
         if (!files || files.length === 0) return;
 
-        // Find the first empty placeholder or create a new one
-        let emptyPlaceholder = Object.values(tablePlaceholders).find(
-          (p) => !p.hasContent,
-        );
-
-        if (!emptyPlaceholder) {
-          // Auto-create if none exists
-          emptyPlaceholder = insertTablePlaceholder();
-        }
-
         // Only handle the first file
         const file = files[0];
-        const reader = new FileReader();
-
-        reader.onload = function (e) {
-          try {
-            let data;
-            if (file.name.endsWith(".csv")) {
-              // Handle CSV files
-              const text = e.target.result;
-              const lines = text.split("\n");
-              data = lines.map((line) => line.split(","));
-            } else {
-              // Handle Excel files
-              const workbook = XLSX.read(e.target.result, { type: "binary" });
-              const sheetName = workbook.SheetNames[0];
-              const worksheet = workbook.Sheets[sheetName];
-              data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-            }
+        OfficeData.readTable(file)
+          .then((table) => {
+            // Fill the first empty placeholder, or add one at the cursor
+            const emptyPlaceholder =
+              Object.values(tablePlaceholders).find((p) => !p.hasContent) ||
+              insertTablePlaceholder();
 
             // Store the file data in the placeholder
             const fileId = ++fileIdCounter;
             excelFiles[fileId] = {
               id: fileId,
               name: file.name,
-              data: data,
+              data: table.cells,
+              merges: table.merges,
               uploadDate: new Date().toLocaleString(),
               placeholderId: emptyPlaceholder.id,
               splitAfterRows: [],
@@ -2269,16 +2226,8 @@
             displayExcelFiles();
             generateDocument();
             updatePlaceholderStatus();
-          } catch (error) {
-            showToast("Error reading file: " + error.message, "error");
-          }
-        };
-
-        if (file.name.endsWith(".csv")) {
-          reader.readAsText(file);
-        } else {
-          reader.readAsBinaryString(file);
-        }
+          })
+          .catch((error) => showToast(error.message, "error"));
 
         // Clear the input so same file can be uploaded again
         event.target.value = "";
@@ -2368,162 +2317,9 @@
         const gridEl = document.getElementById("tableEditGrid_" + fileId);
         if (!gridEl) return;
         const file = excelFiles[fileId];
-        if (!file || !file.data) {
-          gridEl.innerHTML =
-            '<div style="color:#888; font-size:12px;">No editable data found for this table.</div>';
-          return;
-        }
-
-        const table = document.createElement("table");
-        table.style.cssText =
-          "border-collapse: collapse; width: max-content; font-size: 12px;";
-
-        let cols = 0;
-        file.data.forEach((row) => (cols = Math.max(cols, (row || []).length)));
-        table.appendChild(
-          tableColumnDeleteRow(file.data[0], cols, function (col) {
-            deleteTableColumn(excelFiles[fileId].data, col);
-            regenerateTableFromFile(fileId);
-            renderEditableTableGrid(fileId);
-          }),
+        drawTableEditor(gridEl, { cells: file && file.data, merges: file && file.merges }, () =>
+          regenerateTableFromFile(fileId),
         );
-
-        for (let r = 0; r < file.data.length; r++) {
-          const tr = document.createElement("tr");
-          const row = file.data[r] || [];
-          for (let c = 0; c < row.length; c++) {
-            const td = document.createElement("td");
-            td.style.cssText = "border: 1px solid #ddd; padding: 2px;";
-            const input = document.createElement("input");
-            input.type = "text";
-            input.value = row[c] == null ? "" : row[c];
-            input.style.cssText =
-              "width: 96px; padding: 3px 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; box-sizing: border-box;" +
-              (r === 0 ? " font-weight: bold; background: #f7f7f7;" : "");
-            input.addEventListener("input", function () {
-              excelFiles[fileId].data[r][c] = this.value;
-              regenerateTableFromFile(fileId);
-            });
-            td.appendChild(input);
-            tr.appendChild(td);
-          }
-
-          const delTd = document.createElement("td");
-          delTd.style.cssText = "border: none; padding: 2px;";
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.textContent = "🗑";
-          delBtn.title = "Delete row";
-          delBtn.style.cssText =
-            "cursor: pointer; background: #e74c3c; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size: 11px;";
-          delBtn.addEventListener("click", function () {
-            if (excelFiles[fileId].data.length <= 1) {
-              showToast("Table must have at least one row.");
-              return;
-            }
-            excelFiles[fileId].data.splice(r, 1);
-            regenerateTableFromFile(fileId);
-            renderEditableTableGrid(fileId);
-          });
-          delTd.appendChild(delBtn);
-          tr.appendChild(delTd);
-
-          table.appendChild(tr);
-        }
-
-        gridEl.innerHTML = "";
-        gridEl.appendChild(table);
-
-        const addRowBtn = document.createElement("button");
-        addRowBtn.type = "button";
-        addRowBtn.textContent = "+ Add Row";
-        addRowBtn.style.cssText =
-          "margin-top: 6px; cursor: pointer; background: #2e7d32; color: white; border: none; border-radius: 3px; padding: 4px 10px; font-size: 11px;";
-        addRowBtn.addEventListener("click", function () {
-          const numCols =
-            excelFiles[fileId].data[0] ? excelFiles[fileId].data[0].length : 1;
-          const newRow = [];
-          for (let k = 0; k < numCols; k++) newRow.push("");
-          excelFiles[fileId].data.push(newRow);
-          regenerateTableFromFile(fileId);
-          renderEditableTableGrid(fileId);
-        });
-        gridEl.appendChild(addRowBtn);
-      }
-
-      function insertFileTable(fileId) {
-        const file = excelFiles[fileId];
-        if (!file) return;
-
-        const placeholderText = `[EXCEL_TABLE_${fileId}]`;
-
-        const orderBodyText = document.getElementById("orderBodyText");
-        const cursorPos = orderBodyText.selectionStart;
-        const textBefore = orderBodyText.value.substring(0, cursorPos);
-        const textAfter = orderBodyText.value.substring(cursorPos);
-
-        orderBodyText.value =
-          textBefore + "\n\n" + placeholderText + "\n\n" + textAfter;
-
-        // Move cursor after the placeholder
-        const newCursorPos = cursorPos + placeholderText.length + 4;
-        orderBodyText.setSelectionRange(newCursorPos, newCursorPos);
-        orderBodyText.focus();
-
-        generateDocument();
-      }
-
-      function previewFile(fileId) {
-        const file = excelFiles[fileId];
-        if (!file) return;
-
-        let previewHTML = `<h3>Preview: ${file.name}</h3>`;
-        previewHTML +=
-          '<table border="1" style="width: 100%; border-collapse: collapse; margin: 10px 0;">';
-
-        // Display first 10 rows as preview
-        const previewRows = Math.min(10, file.data.length);
-        for (let i = 0; i < previewRows; i++) {
-          previewHTML += "<tr>";
-          for (let j = 0; j < file.data[i].length; j++) {
-            const cellData = file.data[i][j] || "";
-            if (i === 0) {
-              previewHTML += `<th style="padding: 5px; background: #f0f0f0;">${cellData}</th>`;
-            } else {
-              previewHTML += `<td style="padding: 5px;">${cellData}</td>`;
-            }
-          }
-          previewHTML += "</tr>";
-        }
-
-        if (file.data.length > 10) {
-          previewHTML += `<tr><td colspan="${file.data[0].length}" style="text-align: center; font-style: italic; padding: 10px;">... and ${file.data.length - 10} more rows</td></tr>`;
-        }
-
-        previewHTML += "</table>";
-
-        // Create modal-like preview
-        const modal = document.createElement("div");
-        modal.style.cssText = `
-                position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); 
-                z-index: 10000; display: flex; justify-content: center; align-items: center;
-            `;
-
-        const content = document.createElement("div");
-        content.style.cssText = `
-                background: white; padding: 20px; border-radius: 10px; max-width: 80%; max-height: 80%; 
-                overflow: auto; position: relative;
-            `;
-
-        content.innerHTML = `
-                <button onclick="this.closest('div[style*=\"position: fixed\"]').remove()" 
-                        style="position: absolute; top: 10px; right: 15px; background: #ff6b6b; color: white; border: none; 
-                               border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 16px;">×</button>
-                ${previewHTML}
-            `;
-
-        modal.appendChild(content);
-        document.body.appendChild(modal);
       }
 
       function removeFile(fileId) {
@@ -2619,7 +2415,7 @@
         if (!file || !file.data || file.data.length === 0) {
           return '<p style="color: red; text-align: center; padding: 20px;">File data not found.</p>';
         }
-        return buildTableHTMLFromData(file.data, file.splitAfterRows || []);
+        return buildTableHTMLFromData(file.data, file.splitAfterRows || [], file.merges);
       }
 
       function applyTableSplit(fileId, rowNums) {
@@ -2659,16 +2455,12 @@
 
         // Substitute table placeholders first, so the block parser only
         // ever sees plain text or already-rendered HTML
-        const substituted = text.replace(/\[TABLE_(\d+)\]/g, (match, idStr) => {
-          const placeholderId = parseInt(idStr);
+        const substituted = replaceTableTags(text, (placeholderId) => {
           const placeholder = tablePlaceholders[placeholderId];
           if (placeholder && placeholder.hasContent) {
             // built afresh from the file's cells, so an older draft gets the current table layout
             const file = placeholder.fileId != null ? excelFiles[placeholder.fileId] : null;
-            const html = file && file.data
-              ? currentTableHTML(file.data, file.splitAfterRows, placeholder.content)
-              : placeholder.content;
-            return mergeSubstitute(html); // fill {placeholders} in table cells
+            return bodyTableHTML(file && file.data, file && file.splitAfterRows, file && file.merges, placeholder.content);
           }
           return `<div style="background: #fff3cd; border: 2px dashed #ffc107; border-radius: 8px; padding: 20px; margin: 15px 0; text-align: center; color: #856404; font-weight: bold; font-family: mandaram, 'Noto Sans Malayalam', 'Malayalam Sangam MN', serif;">📋 Table ${placeholderId} - Upload Excel file to fill this table</div>`;
         });
@@ -3376,6 +3168,7 @@
                       uploadDate: file.uploadDate,
                       placeholderId: file.placeholderId,
                       splitAfterRows: file.splitAfterRows || [],
+                      merges: file.merges || [],
                     },
                   ]),
                 )

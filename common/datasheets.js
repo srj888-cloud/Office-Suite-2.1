@@ -181,6 +181,8 @@ var OfficeData = (function () {
         return pad(d.getDate()) + "-" + pad(d.getMonth() + 1) + "-" + d.getFullYear();
       }
     }
+    // a long number (an account number) in full, not as 1.23457E+11
+    if (c.t === "n" && /E\+/.test(String(c.w || "")) && Number.isSafeInteger(c.v)) return String(c.v);
     if (c.w != null) return String(c.w).trim();
     return c.v == null ? "" : String(c.v).trim();
   }
@@ -239,6 +241,56 @@ var OfficeData = (function () {
 
   function isCsv(file) {
     return /\.(csv|txt)$/i.test(file.name || "");
+  }
+
+  // A File -> the table on its first sheet, for the text of a draft:
+  // { cells: [[text]], merges: [{ r, c, rs, cs }] }. Every row has the same
+  // number of cells; empty rows and columns around the table are left out.
+  function readTable(file) {
+    var csv = isCsv(file);
+    return Promise.all([ensureXlsx(), csv ? file.text() : file.arrayBuffer()]).then(function (res) {
+      var X = res[0];
+      var wb;
+      try {
+        wb = csv
+          ? X.read(res[1].replace(/^\uFEFF/, ""), { type: "string", raw: true })
+          : X.read(new Uint8Array(res[1]), { type: "array", cellDates: true, cellNF: true });
+      } catch (e) {
+        throw new Error("Could not read " + file.name + ". Is it an Excel or CSV file?");
+      }
+      var ws = wb.Sheets[wb.SheetNames[0]] || {};
+      var found = [];
+      var r0 = Infinity, c0 = Infinity, r1 = -1, c1 = -1;
+      Object.keys(ws).forEach(function (k) {
+        if (k.charAt(0) === "!") return;
+        var text = cellText(ws[k]).replace(/\r\n?/g, "\n");
+        if (!text) return;
+        var at = X.utils.decode_cell(k);
+        found.push({ r: at.r, c: at.c, text: text });
+        r0 = Math.min(r0, at.r);
+        c0 = Math.min(c0, at.c);
+        r1 = Math.max(r1, at.r);
+        c1 = Math.max(c1, at.c);
+      });
+      if (!found.length) throw new Error("The first sheet of " + file.name + " is empty.");
+      var cells = [];
+      for (var r = r0; r <= r1; r++) {
+        var row = [];
+        for (var c = c0; c <= c1; c++) row.push("");
+        cells.push(row);
+      }
+      found.forEach(function (f) {
+        cells[f.r - r0][f.c - c0] = f.text;
+      });
+      var merges = [];
+      (ws["!merges"] || []).forEach(function (m) {
+        var top = Math.max(m.s.r, r0), left = Math.max(m.s.c, c0);
+        var rs = Math.min(m.e.r, r1) - top + 1, cs = Math.min(m.e.c, c1) - left + 1;
+        if (rs < 1 || cs < 1 || rs * cs < 2) return;
+        merges.push({ r: top - r0, c: left - c0, rs: rs, cs: cs });
+      });
+      return { cells: cells, merges: merges };
+    });
   }
 
   // a File -> {sheets:[..]} (not saved)
@@ -881,6 +933,7 @@ var OfficeData = (function () {
     sheetData: sheetData,
     upload: upload,
     readFile: readFile,
+    readTable: readTable,
     rename: rename,
     remove: remove,
     put: put,

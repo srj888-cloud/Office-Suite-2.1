@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Letter</title>
-    <link rel="stylesheet" href="common/office.css?v=20261248" />
+    <link rel="stylesheet" href="common/office.css?v=20261249" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -843,19 +843,19 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261248" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261249" />
     <script>
       // RTI replies (opened from the RTI tab) get the RTI colour
       if (/[?&]mode=rti(&|$)/.test(location.search)) document.documentElement.classList.add("rti-mode");
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/mlfont.js?v=20261248"></script>
-    <script src="common/office-core.js?v=20261248"></script>
-    <script src="common/drafts.js?v=20261248"></script>
-    <script src="common/phrases.js?v=20261248"></script>
-    <script src="common/datasheets.js?v=20261248"></script>
-    <script src="common/templates.js?v=20261248"></script>
-    <script src="common/app-bar.js?v=20261248"></script>
+    <script src="common/mlfont.js?v=20261249"></script>
+    <script src="common/office-core.js?v=20261249"></script>
+    <script src="common/drafts.js?v=20261249"></script>
+    <script src="common/phrases.js?v=20261249"></script>
+    <script src="common/datasheets.js?v=20261249"></script>
+    <script src="common/templates.js?v=20261249"></script>
+    <script src="common/app-bar.js?v=20261249"></script>
   </head>
 
   <body>
@@ -1235,7 +1235,7 @@
               <input
                 type="file"
                 id="excelUpload"
-                accept=".xlsx,.xls"
+                accept=".xlsx,.xls,.csv"
                 style="display: none"
                 multiple
               />
@@ -2218,27 +2218,13 @@
 
           for (var f = 0; f < files.length; f++) {
             (function (file) {
-              var reader = new FileReader();
-              reader.onload = function (e) {
-                try {
-                  var workbook = XLSX.read(new Uint8Array(e.target.result), {
-                    type: "array",
-                  });
-                  var sheetName = workbook.SheetNames[0];
-                  var sheet = workbook.Sheets[sheetName];
-
-                  var rawHTML = XLSX.utils.sheet_to_html(sheet, {
-                    header: "",
-                    editable: false,
-                  });
-
-                  var tableNum = findNextTableNumber();
-                  var tableId = "TABLE_" + tableNum;
-                  var cellData = extractCellDataFromRawHTML(rawHTML);
-
+              OfficeData.readTable(file)
+                .then(function (table) {
+                  var tableId = "TABLE_" + findNextTableNumber();
                   data.tables[tableId] = {
-                    html: buildTableHTMLFromData(cellData, []),
-                    cellData: cellData,
+                    html: buildTableHTMLFromData(table.cells, [], table.merges),
+                    cellData: table.cells,
+                    merges: table.merges,
                     fileName: file.name,
                     splitAfterRows: [],
                   };
@@ -2248,18 +2234,11 @@
 
                   updateTablesDisplay();
                   updatePreview();
-                  showToast(
-                    'Excel file "' +
-                      file.name +
-                      '" uploaded as {{' +
-                      tableId +
-                      "}}",
-                  );
-                } catch (error) {
-                  showToast("Error reading Excel file");
-                }
-              };
-              reader.readAsArrayBuffer(file);
+                  showToast('Excel file "' + file.name + '" uploaded as [' + tableId + "]");
+                })
+                .catch(function (error) {
+                  showToast(error.message, "error");
+                });
             })(files[f]);
           }
           event.target.value = "";
@@ -2697,136 +2676,6 @@
         return renderBodyBlocksHTML(blocks, numbered, pStyle);
       }
 
-      function processRawExcelHTML(rawHTML, splitAfterRows) {
-        var cellData = extractCellDataFromRawHTML(rawHTML);
-        if (cellData.length === 0) return rawHTML;
-        return buildTableHTMLFromData(cellData, splitAfterRows);
-      }
-
-      function createUniformTable(tableData) {
-        if (!tableData || tableData.length === 0) return "";
-
-        var html =
-          '<table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-family: inherit; font-size: 11pt;">';
-
-        for (var rowIndex = 0; rowIndex < tableData.length; rowIndex++) {
-          var row = tableData[rowIndex];
-          if (
-            !row ||
-            row.every(function (cell) {
-              return !cell;
-            })
-          )
-            continue;
-
-          html += "<tr>";
-          for (var cellIndex = 0; cellIndex < row.length; cellIndex++) {
-            var cellValue = row[cellIndex] || "";
-
-            // All cells use exactly the same processing - no special header treatment
-            var style =
-              "border: 1px solid #333; padding: 8px; text-align: left; white-space: pre-wrap;";
-
-            // Only visual styling difference for first row (bold + background)
-            if (rowIndex === 0) {
-              style += " background-color: #f0f0f0; font-weight: bold;";
-            }
-
-            html += '<td style="' + style + '">' + cellValue + "</td>";
-          }
-          html += "</tr>";
-        }
-
-        html += "</table>";
-        return html;
-      }
-
-      function createCleanTable(jsonData, workbook, sheetName) {
-        if (!jsonData || jsonData.length === 0) return "";
-
-        // Get the worksheet for additional formatting info
-        var worksheet = workbook.Sheets[sheetName];
-
-        var html =
-          '<table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-family: inherit; font-size: 11pt;">';
-
-        for (var rowIndex = 0; rowIndex < jsonData.length; rowIndex++) {
-          var row = jsonData[rowIndex];
-          if (
-            !row ||
-            row.every(function (cell) {
-              return !cell;
-            })
-          )
-            continue;
-
-          html += "<tr>";
-          for (var cellIndex = 0; cellIndex < row.length; cellIndex++) {
-            var cellValue = (row[cellIndex] || "").toString();
-
-            // Get cell reference (A1, B1, etc.)
-            var cellRef = XLSX.utils.encode_cell({ r: rowIndex, c: cellIndex });
-            var cellObj = worksheet[cellRef];
-
-            // Always use the exact cell value as displayed in Excel
-            if (cellObj && cellObj.w) {
-              cellValue = cellObj.w; // Use formatted display value
-            } else if (cellObj && cellObj.v !== undefined) {
-              cellValue = cellObj.v.toString(); // Use raw value
-            }
-
-            // Apply same styling to all rows - no special header treatment
-            var tag = "td";
-            var style =
-              "border: 1px solid #333; padding: 8px; text-align: left; white-space: pre-wrap;";
-
-            // Only make first row bold for visual distinction, but same content processing
-            if (rowIndex === 0) {
-              style += " background-color: #f0f0f0; font-weight: bold;";
-            }
-
-            // Check for merged cells
-            if (worksheet["!merges"]) {
-              for (var i = 0; i < worksheet["!merges"].length; i++) {
-                var merge = worksheet["!merges"][i];
-                if (
-                  rowIndex >= merge.s.r &&
-                  rowIndex <= merge.e.r &&
-                  cellIndex >= merge.s.c &&
-                  cellIndex <= merge.e.c
-                ) {
-                  if (rowIndex === merge.s.r && cellIndex === merge.s.c) {
-                    // This is the top-left cell of merged range
-                    var colspan = merge.e.c - merge.s.c + 1;
-                    var rowspan = merge.e.r - merge.s.r + 1;
-                    if (colspan > 1) style += '" colspan="' + colspan;
-                    if (rowspan > 1) style += '" rowspan="' + rowspan;
-                  } else {
-                    // Skip cells that are part of merged range but not top-left
-                    continue;
-                  }
-                }
-              }
-            }
-
-            html +=
-              "<" +
-              tag +
-              ' style="' +
-              style +
-              '">' +
-              cellValue +
-              "</" +
-              tag +
-              ">";
-          }
-          html += "</tr>";
-        }
-
-        html += "</table>";
-        return html;
-      }
-
       function findNextTableNumber() {
         var num = 1;
         while (data.tables["TABLE_" + num]) num++;
@@ -2928,8 +2777,7 @@
 
         // Remove placeholder from letter body
         var letterBody = document.getElementById("letterBody");
-        var placeholder = "{{" + tableId + "}}";
-        letterBody.value = letterBody.value.replace(placeholder, "");
+        letterBody.value = removeTableTag(letterBody.value, tableId.replace("TABLE_", ""));
 
         updateTablesDisplay();
         updatePreview();
@@ -2938,15 +2786,6 @@
 
       // Make sure deleteTable is globally available
       window.deleteTable = deleteTable;
-
-      function removeTable(tableId) {
-        if (confirm("Remove table {{" + tableId + "}}?")) {
-          delete data.tables[tableId];
-          updateTablesDisplay();
-          updatePreview();
-          showToast("Table removed");
-        }
-      }
 
       function updateDropdowns() {
         var addressDropdowns = document.querySelectorAll(".address-dropdown");
@@ -3217,13 +3056,7 @@
           }
         }
 
-        var processedBody = letterBody;
-        for (var tableId in data.tables) {
-          processedBody = processedBody.replace(
-            "{{" + tableId + "}}",
-            mergeSubstitute(currentTableHTML(data.tables[tableId].cellData, data.tables[tableId].splitAfterRows, data.tables[tableId].html)),
-          );
-        }
+        var processedBody = putTablesInBody(letterBody, data.tables);
 
         var bodyParagraphs = processedBody.split("\n").filter(function (p) {
           return p.trim();
@@ -3565,13 +3398,7 @@
             enclosures.push(mergeSubstitute(enclosureInputs[i].value.trim()));
         }
 
-        var processedBody = letterBody;
-        for (var tableId in data.tables) {
-          processedBody = processedBody.replace(
-            "{{" + tableId + "}}",
-            mergeSubstitute(currentTableHTML(data.tables[tableId].cellData, data.tables[tableId].splitAfterRows, data.tables[tableId].html)),
-          );
-        }
+        var processedBody = putTablesInBody(letterBody, data.tables);
 
         var _p1 = getOfficeProfile();
         var _n1 =
@@ -3861,13 +3688,7 @@
             enclosures.push(mergeSubstitute(enclosureInputs[i].value.trim()));
         }
 
-        var processedBody = letterBody;
-        for (var tableId in data.tables) {
-          processedBody = processedBody.replace(
-            "{{" + tableId + "}}",
-            mergeSubstitute(currentTableHTML(data.tables[tableId].cellData, data.tables[tableId].splitAfterRows, data.tables[tableId].html)),
-          );
-        }
+        var processedBody = putTablesInBody(letterBody, data.tables);
 
         var _p2 = getOfficeProfile();
         var _n2 =

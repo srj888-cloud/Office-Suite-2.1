@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Circular/Notice</title>
-    <link rel="stylesheet" href="common/office.css?v=20261248" />
+    <link rel="stylesheet" href="common/office.css?v=20261249" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -939,15 +939,15 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261248" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261249" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/mlfont.js?v=20261248"></script>
-    <script src="common/office-core.js?v=20261248"></script>
-    <script src="common/drafts.js?v=20261248"></script>
-    <script src="common/phrases.js?v=20261248"></script>
-    <script src="common/datasheets.js?v=20261248"></script>
-    <script src="common/templates.js?v=20261248"></script>
-    <script src="common/app-bar.js?v=20261248"></script>
+    <script src="common/mlfont.js?v=20261249"></script>
+    <script src="common/office-core.js?v=20261249"></script>
+    <script src="common/drafts.js?v=20261249"></script>
+    <script src="common/phrases.js?v=20261249"></script>
+    <script src="common/datasheets.js?v=20261249"></script>
+    <script src="common/templates.js?v=20261249"></script>
+    <script src="common/app-bar.js?v=20261249"></script>
   </head>
 
   <body>
@@ -1285,7 +1285,7 @@
               <input
                 type="file"
                 id="excelUpload"
-                accept=".xlsx,.xls"
+                accept=".xlsx,.xls,.csv"
                 style="display: none"
                 multiple
               />
@@ -2105,7 +2105,7 @@
 
           const files = Array.from(e.dataTransfer.files);
           const excelFiles = files.filter(
-            (file) => file.name.endsWith(".xlsx") || file.name.endsWith(".xls"),
+            (file) => /\.(xlsx|xls|csv)$/i.test(file.name),
           );
 
           if (excelFiles.length > 0) {
@@ -2263,26 +2263,13 @@
       // Excel file handling
       function handleExcelUpload(files) {
         files.forEach((file) => {
-          const reader = new FileReader();
-          reader.onload = function (e) {
-            try {
-              const workbook = XLSX.read(new Uint8Array(e.target.result), {
-                type: "array",
-              });
-              const sheetName = workbook.SheetNames[0];
-              const sheet = workbook.Sheets[sheetName];
-              const rawHTML = XLSX.utils.sheet_to_html(sheet, {
-                header: "",
-                editable: false,
-              });
-
-              const tableNum = getNextTableNumber();
-              const tableId = `TABLE_${tableNum}`;
-              const cellData = extractCellDataFromRawHTML(rawHTML);
-
+          OfficeData.readTable(file)
+            .then((table) => {
+              const tableId = `TABLE_${getNextTableNumber()}`;
               appData.tables[tableId] = {
-                html: buildTableHTMLFromData(cellData, []),
-                cellData: cellData,
+                html: buildTableHTMLFromData(table.cells, [], table.merges),
+                cellData: table.cells,
+                merges: table.merges,
                 fileName: file.name,
                 splitAfterRows: [],
               };
@@ -2290,13 +2277,9 @@
               updateTablesDisplay();
               insertTablePlaceholder(tableId);
               updatePreview();
-              showToast(`Excel file "${file.name}" uploaded as {{${tableId}}}`);
-            } catch (error) {
-              console.error("Excel processing error:", error);
-              showToast(`Error processing Excel file "${file.name}"`, "error");
-            }
-          };
-          reader.readAsArrayBuffer(file);
+              showToast(`Excel file "${file.name}" uploaded as [${tableId}]`);
+            })
+            .catch((error) => showToast(error.message, "error"));
         });
       }
 
@@ -2438,20 +2421,17 @@
       }
 
       function removeTable(tableId) {
-        if (!confirm(`Remove table {{${tableId}}}?`)) return;
+        if (!confirm(`Remove table [${tableId}]?`)) return;
 
         delete appData.tables[tableId];
 
         // Remove placeholder from letter body
         const letterBody = document.getElementById("letterBody");
-        letterBody.value = letterBody.value.replace(
-          new RegExp(`\\{\\{${tableId}\\}\\}`, "g"),
-          "",
-        );
+        letterBody.value = removeTableTag(letterBody.value, tableId.replace("TABLE_", ""));
 
         updateTablesDisplay();
         updatePreview();
-        showToast(`Table {{${tableId}}} removed`);
+        showToast(`Table [${tableId}] removed`);
       }
 
       // Dynamic field management
@@ -2739,13 +2719,7 @@
         const preview = document.getElementById("letterPreview");
 
         // Process letter body with table replacements
-        let processedBody = data.letterBody;
-        Object.keys(appData.tables).forEach((tableId) => {
-          processedBody = processedBody.replace(
-            `{{${tableId}}}`,
-            mergeSubstitute(currentTableHTML(appData.tables[tableId].cellData, appData.tables[tableId].splitAfterRows, appData.tables[tableId].html)),
-          );
-        });
+        const processedBody = putTablesInBody(data.letterBody, appData.tables);
 
         const letterHTML = generateLetterHTML(data, processedBody);
         preview.innerHTML = letterHTML;
@@ -2980,15 +2954,7 @@
 
       function copyLetter() {
         const data = applyMergeToData(gatherFormData());
-        let processedBody = data.letterBody;
-
-        // Replace table placeholders
-        Object.keys(appData.tables).forEach((tableId) => {
-          processedBody = processedBody.replace(
-            `{{${tableId}}}`,
-            mergeSubstitute(currentTableHTML(appData.tables[tableId].cellData, appData.tables[tableId].splitAfterRows, appData.tables[tableId].html)),
-          );
-        });
+        const processedBody = putTablesInBody(data.letterBody, appData.tables);
 
         const letterContent = createCopyableContent(data, processedBody);
 

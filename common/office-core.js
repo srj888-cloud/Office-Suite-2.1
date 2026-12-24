@@ -1691,9 +1691,12 @@ function renderBodyBlocksHTML(blocks, numbered, pStyleBase) {
    ══════════════════════════════════════ */
 // Table HTML for the preview and the e-Office copy. The outline stops
 // e-Office from dropping the outer border. splitAfterRows starts a new
-// table (with the header row repeated) after those row numbers.
-function buildTableHTMLFromData(cellData, splitAfterRows) {
+// table (with the header rows repeated) after those row numbers. merges:
+// the merged cells, [{ r, c, rs, cs }] (row, column, rows, columns); only
+// the text of the first cell of each is shown.
+function buildTableHTMLFromData(cellData, splitAfterRows, merges) {
   if (!cellData || cellData.length === 0) return "";
+  merges = merges || [];
 
   var tableOpenTag =
     '<table style="width: 588px; max-width: 588px; table-layout: fixed; border-collapse: collapse; margin: 0 auto; border: 1px solid #000; outline: 1px solid #000; outline-offset: -1px; font-family: mandaram, \'Noto Sans Malayalam\', \'Malayalam Sangam MN\', serif; margin-left: auto; margin-right: auto; display: table;">';
@@ -1720,15 +1723,8 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
   splitRows.sort(function (a, b) {
     return a - b;
   });
-  var headerRowHTML = "";
-
-  var numCols = 0;
-  for (var r0 = 0; r0 < cellData.length; r0++) {
-    if (cellData[r0] && cellData[r0].length > 0) {
-      numCols = cellData[r0].length;
-      break;
-    }
-  }
+  var numCols = tableColumnCount(cellData);
+  var headRows = tableHeaderRows(cellData, merges);
   // a table of 6 or more columns takes the full width of the text (about
   // 640px on the page); the columns are worked out for that and given in
   // percent, so on a narrower page they keep the same proportions
@@ -1737,10 +1733,10 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
   // smaller text when there are many columns; smaller still (down to
   // 10pt) while the words do not fit their columns
   var pt = numCols >= 7 ? 11 : numCols >= 5 ? 12 : 13;
-  var layout = tableColumnWidths(cellData, numCols, TOTAL_TABLE_WIDTH, pt + "pt");
+  var layout = tableColumnWidths(cellData, numCols, TOTAL_TABLE_WIDTH, pt + "pt", merges, headRows);
   while (!layout.fits && pt > 10) {
     pt -= 0.5;
-    layout = tableColumnWidths(cellData, numCols, TOTAL_TABLE_WIDTH, pt + "pt");
+    layout = tableColumnWidths(cellData, numCols, TOTAL_TABLE_WIDTH, pt + "pt", merges, headRows);
   }
   var cellFontSize = pt + "pt";
   var colWidths = layout.widths;
@@ -1752,74 +1748,168 @@ function buildTableHTMLFromData(cellData, splitAfterRows) {
     tableOpenTagSplit = toFull(tableOpenTagSplit);
   }
 
-  for (var i = 0; i < cellData.length; i++) {
-    var cells = cellData[i];
-    if (!cells || cells.length === 0) continue;
-
-    if (splitRows.indexOf(i) !== -1) {
-      cleanedHTML +=
-        "</table>" +
-        splitDividerHTML +
-        tableOpenTagSplit +
-        headerRowHTML;
-    }
-
-    cleanedHTML += "<tr>";
-    var rowHTML = "<tr>";
-
-    for (var j = 0; j < cells.length; j++) {
-      // keep a 0 in a cell (it used to show as blank)
-      var cleanText =
-        cells[j] === null || cells[j] === undefined ? "" : String(cells[j]).trim();
-
-      var colWidthPx =
-        colWidths.length > j
-          ? colWidths[j]
-          : Math.floor(588 / cells.length);
-      var colWidthCss = fullWidth
-        ? Math.round((colWidthPx / TOTAL_TABLE_WIDTH) * 10000) / 100 + "%"
-        : colWidthPx + "px";
-      // a long number or code with no spaces wraps inside its cell
-      var cellStyle =
-        "border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; width: " +
-        colWidthCss +
-        ";";
-      var cellAttrs = ' style="' + cellStyle;
-
-      if (i === 0) {
-        cellAttrs += " background-color: #f0f0f0;";
-      }
-
-      cellAttrs += '"';
-
-      // Times New Roman first: English letters and numbers come from it (in
-      // mandaram they look bold); it has no Malayalam, so Malayalam letters
-      // still come from mandaram
-      var spanStyle =
-        "font-family: " +
-        TABLE_FONT +
-        "; font-size: " +
-        cellFontSize +
-        ";" +
-        (i === 0 ? " font-weight: bold;" : "");
-      var cellText =
-        '<span style="' + spanStyle + '">' + cleanText + "</span>";
-
-      var cellHTML = "<td" + cellAttrs + ">" + cellText + "</td>";
-      cleanedHTML += cellHTML;
-      rowHTML += cellHTML;
-    }
-
-    cleanedHTML += "</tr>";
-    rowHTML += "</tr>";
-
-    if (i === 0) {
-      headerRowHTML = rowHTML;
-    }
+  function widthCss(from, count) {
+    var px = 0;
+    for (var k = from; k < from + count; k++) px += colWidths[k] || 0;
+    return fullWidth ? Math.round((px / TOTAL_TABLE_WIDTH) * 10000) / 100 + "%" : px + "px";
   }
+
+  // with merged cells the first row may not have every column, so the
+  // widths are also given in a colgroup
+  var colgroup = "";
+  if (merges.length) {
+    colgroup = "<colgroup>";
+    for (var g = 0; g < numCols; g++) colgroup += '<col style="width: ' + widthCss(g, 1) + ';">';
+    colgroup += "</colgroup>";
+  }
+
+  // rows from .. to - 1. A merged cell cut by a split goes on in the next
+  // table, with its text again.
+  function rowsHTML(from, to) {
+    var span = {},
+      covered = {};
+    merges.forEach(function (m) {
+      var top = Math.max(m.r, from),
+        end = Math.min(m.r + m.rs, to);
+      if (top >= end) return;
+      for (var r = top; r < end; r++) for (var c = m.c; c < m.c + m.cs; c++) covered[r + "," + c] = true;
+      span[top + "," + m.c] = { rs: end - top, cs: m.cs, text: (cellData[m.r] || [])[m.c] };
+    });
+    var html = "";
+    for (var i = from; i < to; i++) {
+      var cells = cellData[i];
+      if (!cells || cells.length === 0) continue; // an empty row of an older draft
+      html += "<tr>";
+      for (var j = 0; j < numCols; j++) {
+        var s = span[i + "," + j];
+        if (!s && covered[i + "," + j]) continue;
+        // a long number or code with no spaces wraps inside its cell
+        var cellStyle =
+          "border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; width: " +
+          widthCss(j, s ? s.cs : 1) +
+          ";";
+        // Times New Roman first: English letters and numbers come from it (in
+        // mandaram they look bold); it has no Malayalam, so Malayalam letters
+        // still come from mandaram
+        var spanStyle =
+          "font-family: " + TABLE_FONT + "; font-size: " + cellFontSize + ";" + (i < headRows ? " font-weight: bold;" : "");
+        html +=
+          "<td" +
+          (s && s.cs > 1 ? ' colspan="' + s.cs + '"' : "") +
+          (s && s.rs > 1 ? ' rowspan="' + s.rs + '"' : "") +
+          ' style="' +
+          cellStyle +
+          '"><span style="' +
+          spanStyle +
+          '">' +
+          tableCellHTML(s ? s.text : cells[j]) +
+          "</span></td>";
+      }
+      html += "</tr>";
+    }
+    return html;
+  }
+
+  // a split inside the header rows is left out
+  splitRows = splitRows.filter(function (n) {
+    return n >= headRows && n < cellData.length;
+  });
+  var start = 0;
+  splitRows.concat(cellData.length).forEach(function (end) {
+    cleanedHTML +=
+      (start ? "</table>" + splitDividerHTML + tableOpenTagSplit : "") +
+      colgroup +
+      (start ? rowsHTML(0, headRows) : "") +
+      rowsHTML(start, end);
+    start = end;
+  });
 
   cleanedHTML += "</table>" + (APP.tableWrapper ? "</div>" : "");
   return cleanedHTML;
+}
+
+// The text of a cell as HTML, on one line of code: a line break in the cell
+// (Alt+Enter in Excel) would cut the table in two when the text of the draft
+// is split into paragraphs. < and > show as typed, except simple tags.
+function tableCellHTML(value) {
+  return (value === null || value === undefined ? "" : String(value).trim())
+    .replace(/&(?!(?:[a-z]+|#\d+);)/gi, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/&lt;(\/?(?:b|i|u|strong|em|sup|sub)|br ?\/?)&gt;/gi, "<$1>")
+    .replace(/\r\n?|\n/g, "<br>");
+}
+
+function tableColumnCount(cellData) {
+  var n = 0;
+  for (var r = 0; r < cellData.length; r++) n = Math.max(n, (cellData[r] || []).length);
+  return n;
+}
+
+// How many rows at the top are headings: one, or as many as the merged cells
+// show (a title across the table; a heading over two rows, or over two
+// columns with their own headings below).
+function tableHeaderRows(cellData, merges) {
+  var cols = tableColumnCount(cellData);
+  var top = 0;
+  function startingAt(row) {
+    return merges.filter(function (m) {
+      return m.r === row && m.rs <= 3;
+    });
+  }
+  function title(m) {
+    return m.c === 0 && m.cs >= cols;
+  }
+  while (cols > 1 && startingAt(top).some(title)) top += startingAt(top).filter(title)[0].rs;
+  var here = startingAt(top);
+  var rows = here.reduce(function (n, m) {
+    return Math.max(n, m.rs);
+  }, 1);
+  if (rows === 1 && here.length) {
+    var below = (cellData[top + 1] || []).filter(function (t) {
+      return String(t === null || t === undefined ? "" : t).trim();
+    });
+    var words = below.length && below.every(function (t) {
+      return !/^[\d.,\s₹%\/-]+$/.test(String(t));
+    });
+    if (words) rows = 2;
+  }
+  return Math.max(1, Math.min(top + rows, cellData.length));
+}
+
+/* The place of a table in the text: [TABLE_1]. Letter and Circular used to
+   write {{TABLE_1}}, which older drafts and templates still have. */
+function replaceTableTags(text, htmlOf) {
+  return String(text).replace(/\[TABLE_(\d+)\]|\{\{TABLE_(\d+)\}\}/g, function (tag, a, b) {
+    var html = htmlOf(parseInt(a || b, 10));
+    return html === null || html === undefined ? tag : html;
+  });
+}
+
+function removeTableTag(text, num) {
+  var tag = "(?:\\[TABLE_" + num + "\\]|\\{\\{TABLE_" + num + "\\}\\})";
+  return String(text)
+    .replace(new RegExp("\\n\\n" + tag + "\\n\\n", "g"), "\n\n")
+    .replace(new RegExp(tag + "\\n\\n", "g"), "")
+    .replace(new RegExp("\\n\\n" + tag, "g"), "")
+    .replace(new RegExp(tag, "g"), "");
+}
+
+// a table for the text of the draft: its {placeholders} filled, on one line
+function bodyTableHTML(cellData, splitAfterRows, merges, fallbackHtml) {
+  var built = !!(cellData && cellData.length);
+  return mergeSubstitute(currentTableHTML(cellData, splitAfterRows, fallbackHtml, merges)).replace(
+    /\r\n?|\n/g,
+    built ? "<br>" : " ",
+  );
+}
+
+// Letter and Circular: the text with its tables ({ TABLE_1: {...} }) in place
+function putTablesInBody(text, tables) {
+  return replaceTableTags(text, function (num) {
+    var t = tables["TABLE_" + num];
+    return t ? bodyTableHTML(getTableCellData(t), t.splitAfterRows, t.merges, t.html) : null;
+  });
 }
 
 // Column widths that suit the text. Each column first gets room for its
@@ -1840,7 +1930,14 @@ function tableTextWidth(text, fontSize, bold) {
   }
 }
 
-function tableColumnWidths(cellData, numCols, total, fontSize) {
+function tableColumnWidths(cellData, numCols, total, fontSize, merges, headRows) {
+  // a cell merged across columns does not widen any one of them
+  var wide = {};
+  (merges || []).forEach(function (m) {
+    if (m.cs < 2) return;
+    for (var r = m.r; r < m.r + m.rs; r++) for (var c = m.c; c < m.c + m.cs; c++) wide[r + "," + c] = true;
+  });
+  headRows = headRows || 1;
   if (!numCols) return { widths: [], fits: true };
   var PAD = 8; // cell padding and border
   var MIN = Math.min(36, Math.floor(total / numCols));
@@ -1859,18 +1956,18 @@ function tableColumnWidths(cellData, numCols, total, fontSize) {
     var row = cellData[r] || [];
     for (var k = 0; k < numCols; k++) {
       var t = row[k] === null || row[k] === undefined ? "" : String(row[k]).trim();
-      if (!t) continue;
+      if (!t || wide[r + "," + k]) continue;
       var words = t.split(/\s+/);
       for (var w = 0; w < words.length; w++) {
-        var ww = Math.min(tableTextWidth(words[w], fontSize, r === 0) + PAD, cap);
+        var ww = Math.min(tableTextWidth(words[w], fontSize, r < headRows) + PAD, cap);
         if (ww > full[k]) full[k] = ww;
         // words stay whole (names, headings); in the rows a number or code
         // (anything with a digit) may wrap
-        if (r > 0 && /\d/.test(words[w])) ww = Math.min(ww, latinCap);
+        if (r >= headRows && /\d/.test(words[w])) ww = Math.min(ww, latinCap);
         if (ww > need[k]) need[k] = ww;
       }
       // a heading may wrap, so only the data rows ask for more room
-      if (r === 0) continue;
+      if (r < headRows) continue;
       var tw = Math.min(tableTextWidth(t, fontSize, false) + PAD, total / 3);
       if (tw > textW[k]) textW[k] = tw;
     }
@@ -1930,21 +2027,21 @@ function tableColumnWidths(cellData, numCols, total, fontSize) {
 // saved in an older draft also gets it. Kept for the same cells and splits.
 var tableHtmlCache = {},
   tableHtmlCacheSize = 0;
-function currentTableHTML(cellData, splitAfterRows, fallbackHtml) {
+function currentTableHTML(cellData, splitAfterRows, fallbackHtml, merges) {
   if (!cellData || !cellData.length) return fallbackHtml || "";
-  var key = JSON.stringify([cellData, splitAfterRows || []]);
+  var key = JSON.stringify([cellData, splitAfterRows || [], merges || []]);
   if (tableHtmlCache[key] === undefined) {
     if (tableHtmlCacheSize > 40) {
       tableHtmlCache = {};
       tableHtmlCacheSize = 0;
     }
-    tableHtmlCache[key] = buildTableHTMLFromData(cellData, splitAfterRows || []);
+    tableHtmlCache[key] = buildTableHTMLFromData(cellData, splitAfterRows || [], merges);
     tableHtmlCacheSize++;
   }
   return tableHtmlCache[key];
 }
 
-/* Letter and Notice table editor ({{TABLE_n}} placeholders, data in
+/* Letter and Notice table editor ([TABLE_n] placeholders, data in
    APP.getTables()). Proceedings has its own table system and defines its
    own insertTablePlaceholder, renderEditableTableGrid and applyTableSplit,
    which replace these when its script loads. */
@@ -1994,7 +2091,7 @@ function regenerateTableHTML(tableId) {
   var tbl = APP.getTables()[tableId];
   var cellData = getTableCellData(tbl);
   if (!tbl || !cellData) return;
-  tbl.html = buildTableHTMLFromData(cellData, tbl.splitAfterRows || []);
+  tbl.html = buildTableHTMLFromData(cellData, tbl.splitAfterRows || [], tbl.merges);
   APP.refreshPreview();
 }
 
@@ -2006,7 +2103,7 @@ function applyTableSplit(tableId, rowNums) {
     return;
   }
   tbl.splitAfterRows = rowNums;
-  tbl.html = buildTableHTMLFromData(cellData, rowNums);
+  tbl.html = buildTableHTMLFromData(cellData, rowNums, tbl.merges);
   APP.refreshPreview();
   showToast(
     rowNums.length > 0
@@ -2018,7 +2115,7 @@ function applyTableSplit(tableId, rowNums) {
 function insertTablePlaceholder(tableId) {
   var letterBody = document.getElementById("letterBody");
   var cursorPos = letterBody.selectionStart || letterBody.value.length;
-  var placeholder = "{{" + tableId + "}}";
+  var placeholder = "[" + tableId + "]";
   var before = letterBody.value.substring(0, cursorPos);
   var after = letterBody.value.substring(cursorPos);
   letterBody.value = before + placeholder + after;
@@ -2062,55 +2159,98 @@ function tableColumnDeleteRow(headers, numCols, onDelete) {
   return tr;
 }
 
-// remove column col from every row of a table's cells
-function deleteTableColumn(cellData, col) {
+// Take one row or column out of a table. Its merged cells get smaller; the
+// text of a merged cell moves on when its first row or column goes.
+function deleteTableRow(cellData, merges, row) {
+  shrinkMerges(merges, "r", "rs", row, function (m) {
+    if (cellData[row + 1]) cellData[row + 1][m.c] = (cellData[row] || [])[m.c];
+  });
+  cellData.splice(row, 1);
+}
+
+function deleteTableColumn(cellData, merges, col) {
+  shrinkMerges(merges, "c", "cs", col, function (m) {
+    if (cellData[m.r]) cellData[m.r][col + 1] = cellData[m.r][col];
+  });
   for (var r = 0; r < cellData.length; r++) {
     if (cellData[r] && cellData[r].length > col) cellData[r].splice(col, 1);
   }
 }
 
-function renderEditableTableGrid(tableId) {
-  var gridEl = document.getElementById("tableEditGrid_" + tableId);
-  if (!gridEl) return;
-  var tbl = APP.getTables()[tableId];
-  var cellData = getTableCellData(tbl);
-  if (!cellData) {
+function shrinkMerges(merges, at, size, index, moveText) {
+  if (!merges) return;
+  for (var i = merges.length - 1; i >= 0; i--) {
+    var m = merges[i];
+    if (index < m[at]) m[at]--;
+    else if (index < m[at] + m[size]) {
+      if (index === m[at] && m[size] > 1) moveText(m);
+      m[size]--;
+      if (m[size] < 1 || m.rs * m.cs < 2) merges.splice(i, 1);
+    }
+  }
+}
+
+// The table editor, in all three apps. table: { cells, merges }, changed in
+// place; onChange() after every change.
+function drawTableEditor(gridEl, table, onChange) {
+  var cells = table.cells;
+  var merges = table.merges || [];
+  if (!cells || !cells.length) {
     gridEl.innerHTML =
       '<div style="color:#888; font-size:12px;">No editable data found for this table.</div>';
     return;
   }
+  function redraw() {
+    onChange();
+    drawTableEditor(gridEl, table, onChange);
+  }
 
-  var table = document.createElement("table");
-  table.style.cssText =
-    "border-collapse: collapse; width: max-content; font-size: 12px;";
+  var cols = tableColumnCount(cells);
+  var headRows = tableHeaderRows(cells, merges);
+  var first = {},
+    covered = {};
+  merges.forEach(function (m) {
+    first[m.r + "," + m.c] = m;
+    for (var r = m.r; r < m.r + m.rs; r++) for (var c = m.c; c < m.c + m.cs; c++) covered[r + "," + c] = true;
+  });
 
-  var cols = 0;
-  for (var r0 = 0; r0 < cellData.length; r0++) cols = Math.max(cols, (cellData[r0] || []).length);
-  table.appendChild(
-    tableColumnDeleteRow(cellData[0], cols, function (col) {
-      deleteTableColumn(APP.getTables()[tableId].cellData, col);
-      regenerateTableHTML(tableId);
-      renderEditableTableGrid(tableId);
+  var el = document.createElement("table");
+  el.style.cssText = "border-collapse: collapse; width: max-content; font-size: 12px;";
+  el.appendChild(
+    tableColumnDeleteRow(cells[headRows - 1], cols, function (col) {
+      deleteTableColumn(cells, merges, col);
+      redraw();
     }),
   );
 
-  for (var r = 0; r < cellData.length; r++) {
+  cells.forEach(function (row, r) {
     var tr = document.createElement("tr");
-    for (var c = 0; c < cellData[r].length; c++) {
+    for (var c = 0; c < (row || []).length; c++) {
+      var m = first[r + "," + c];
+      if (!m && covered[r + "," + c]) continue;
       var td = document.createElement("td");
       td.style.cssText = "border: 1px solid #ddd; padding: 2px;";
-      var input = document.createElement("input");
-      input.type = "text";
-      input.value = cellData[r][c];
+      if (m) {
+        td.colSpan = m.cs;
+        td.rowSpan = m.rs;
+      }
+      var value = row[c] === null || row[c] === undefined ? "" : String(row[c]);
+      // a cell with line breaks needs a box that keeps them
+      var lines = value.split("\n").length;
+      var input = document.createElement(lines > 1 ? "textarea" : "input");
+      if (lines > 1) input.rows = lines;
+      else input.type = "text";
+      input.value = value;
       input.style.cssText =
-        "width: 96px; padding: 3px 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; box-sizing: border-box;" +
-        (r === 0 ? " font-weight: bold; background: #f7f7f7;" : "");
-      (function (row, col) {
+        (m && m.cs > 1 ? "width: 100%; min-width: 96px;" : "width: 96px;") +
+        " min-height: 0; margin: 0; resize: vertical; padding: 3px 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; box-sizing: border-box;" +
+        (r < headRows ? " font-weight: bold;" : "");
+      (function (col) {
         input.addEventListener("input", function () {
-          APP.getTables()[tableId].cellData[row][col] = this.value;
-          regenerateTableHTML(tableId);
+          row[col] = this.value;
+          onChange();
         });
-      })(r, c);
+      })(c);
       td.appendChild(input);
       tr.appendChild(td);
     }
@@ -2123,25 +2263,21 @@ function renderEditableTableGrid(tableId) {
     delBtn.title = "Delete row";
     delBtn.style.cssText =
       "cursor: pointer; background: #e74c3c; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size: 11px;";
-    (function (row) {
-      delBtn.addEventListener("click", function () {
-        if (APP.getTables()[tableId].cellData.length <= 1) {
-          showToast("Table must have at least one row.");
-          return;
-        }
-        APP.getTables()[tableId].cellData.splice(row, 1);
-        regenerateTableHTML(tableId);
-        renderEditableTableGrid(tableId);
-      });
-    })(r);
+    delBtn.addEventListener("click", function () {
+      if (cells.length <= 1) {
+        showToast("Table must have at least one row.");
+        return;
+      }
+      deleteTableRow(cells, merges, r);
+      redraw();
+    });
     delTd.appendChild(delBtn);
     tr.appendChild(delTd);
-
-    table.appendChild(tr);
-  }
+    el.appendChild(tr);
+  });
 
   gridEl.innerHTML = "";
-  gridEl.appendChild(table);
+  gridEl.appendChild(el);
 
   var addRowBtn = document.createElement("button");
   addRowBtn.type = "button";
@@ -2149,17 +2285,21 @@ function renderEditableTableGrid(tableId) {
   addRowBtn.style.cssText =
     "margin-top: 6px; cursor: pointer; background: #2e7d32; color: white; border: none; border-radius: 3px; padding: 4px 10px; font-size: 11px;";
   addRowBtn.addEventListener("click", function () {
-    var numCols =
-      APP.getTables()[tableId].cellData[0]
-        ? APP.getTables()[tableId].cellData[0].length
-        : 1;
     var newRow = [];
-    for (var k = 0; k < numCols; k++) newRow.push("");
-    APP.getTables()[tableId].cellData.push(newRow);
-    regenerateTableHTML(tableId);
-    renderEditableTableGrid(tableId);
+    for (var k = 0; k < cols; k++) newRow.push("");
+    cells.push(newRow);
+    redraw();
   });
   gridEl.appendChild(addRowBtn);
+}
+
+function renderEditableTableGrid(tableId) {
+  var gridEl = document.getElementById("tableEditGrid_" + tableId);
+  if (!gridEl) return;
+  var tbl = APP.getTables()[tableId];
+  drawTableEditor(gridEl, { cells: getTableCellData(tbl), merges: tbl && tbl.merges }, function () {
+    regenerateTableHTML(tableId);
+  });
 }
 
 /* ══════════════════════════════════════

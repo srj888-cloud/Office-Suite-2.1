@@ -727,7 +727,7 @@ var OfficeTemplates = (function () {
     var d = t.data || {};
     var subject = String(d.documentTitle || d.noticeTitle || d.subject || d.orderNumber || d.refNumber || "").trim();
     var text = String(d.letterBody || d.orderBodyText || "")
-      .replace(/\{\{[^{}]*\}\}/g, " [table] ")
+      .replace(/\{\{[^{}]*\}\}|\[TABLE_\d+\]/g, " [table] ")
       .replace(/<[^<>]*>/g, " ")
       .replace(/\*\*/g, "")
       .replace(/\s+/g, " ")
