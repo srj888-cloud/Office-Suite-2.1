@@ -1783,16 +1783,18 @@ function buildTableHTMLFromData(cellData, splitAfterRows, merges) {
       for (var j = 0; j < numCols; j++) {
         var s = span[i + "," + j];
         if (!s && covered[i + "," + j]) continue;
-        // a long number or code with no spaces wraps inside its cell
+        // a long number or code with no spaces wraps inside its cell; the line
+        // spacing is set here, or the cells take the wide one of the text
+        // around them (or e-Office's)
         var cellStyle =
-          "border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; width: " +
+          "border: 1px solid #000; padding: 2px; line-height: 1.15; text-align: center; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; width: " +
           widthCss(j, s ? s.cs : 1) +
           ";";
         // Times New Roman first: English letters and numbers come from it (in
         // mandaram they look bold); it has no Malayalam, so Malayalam letters
         // still come from mandaram
         var spanStyle =
-          "font-family: " + TABLE_FONT + "; font-size: " + cellFontSize + ";" + (i < headRows ? " font-weight: bold;" : "");
+          "font-family: " + TABLE_FONT + "; font-size: " + cellFontSize + "; line-height: 1.15;" + (i < headRows ? " font-weight: bold;" : "");
         html +=
           "<td" +
           (s && s.cs > 1 ? ' colspan="' + s.cs + '"' : "") +
