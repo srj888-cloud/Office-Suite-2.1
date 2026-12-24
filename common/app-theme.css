@@ -574,3 +574,68 @@
   outline: 3px solid #f39c12;
   outline-offset: 2px;
 }
+
+/* mail merge table: a wide sheet keeps its words whole and scrolls sideways;
+   the {placeholders} and column names stay at the top */
+.merge-table-wrap {
+  max-height: 230px;
+}
+.merge-table-wrap table {
+  margin: 0;
+  border-radius: 0;
+  overflow: visible; /* or the top rows cannot stay in place (Circular) */
+  width: max-content;
+  min-width: 100%;
+}
+.merge-table-wrap td {
+  max-width: 260px;
+  padding: 4px 8px;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.merge-placeholder-row td,
+.merge-header-row td {
+  max-width: none;
+  white-space: nowrap;
+}
+.merge-table-wrap thead {
+  position: sticky;
+  top: -1px; /* no sliver of a row above it */
+  z-index: 1;
+}
+.merge-placeholder-row td {
+  padding: 0;
+  user-select: auto;
+}
+.merge-data-row {
+  scroll-margin-top: 54px;
+}
+.ph-copy {
+  border: none;
+  background: none;
+  color: #1a6fa8;
+  font: inherit;
+  cursor: pointer;
+}
+.merge-placeholder-row .ph-copy {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  text-align: left;
+}
+.ph-copy.tpl-chip {
+  margin: 2px 4px 2px 0;
+  padding: 2px 9px;
+  border: 1px solid #b8d4f0;
+  background: #fff;
+  color: #1a5f92;
+  font-size: 12.5px;
+}
+.ph-copy:hover,
+.ph-copy:focus-visible {
+  background: #1f6fb2;
+  color: #fff;
+}
+.ph-copy:active {
+  background: #174f80;
+}

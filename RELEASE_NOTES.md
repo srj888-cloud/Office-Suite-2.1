@@ -68,6 +68,9 @@
 
 - **💾 Create template** in every app saves the form (with `{placeholders}` such as `{Name}`, `{Amount}`) under a name you type (the box starts empty; the subject is not used), optionally with the saved data sheet it uses. In a draft started from a template, **Update “…”** puts your changes into that template in one click (it warns if placeholders would be lost), or **Save as new** keeps both.
 - **Create template on an empty form** does not ask for a name yet: a note at the top of the form says what to fill in, with its own **Save template** button. The form is not kept as a draft meanwhile.
+- **Data sheet while creating a template:** the note has a **Data sheet** list and **⬆ Upload** for an Excel or CSV file (it is saved with the others in Settings → Data sheets). The sheet's `{placeholders}` are then listed in the note, which stays in sight while you type; the template is saved with that sheet.
+- **Click a `{placeholder}` to copy it**, in the note or in the blue row of the mail merge table, and press Ctrl+V. The cursor stays in the field you were typing in.
+- **Wide data sheets:** the mail merge table no longer breaks words into single letters; it scrolls sideways, and the placeholder and column name rows stay at the top.
 - **Use** in the Templates window opens a new draft from a template. The draft you were working on stays saved.
 - **📑 Templates** tab on the main page: the templates of Letter, Proceedings and Circular in one list, with a search box, filters, the ones used last at the top and the title or subject of each. **Use** starts a new draft in the right tab; Edit, Duplicate, Delete, Download and Upload are there too.
 - **Categories** for templates (Salary, Purchase, Leave… or your own): type or choose one in Create template or **Edit**, then filter by it.

@@ -1015,11 +1015,13 @@ function renderMergeTable() {
   html += '<tr class="merge-placeholder-row">';
   mergeState.headers.forEach(function (h) {
     html +=
-      '<td title="Copy this placeholder into your ' +
-APP.mergeFieldsLabel +
-'">' +
+      '<td><button type="button" class="ph-copy" data-ph="' +
+      escMerge(h) +
+      '" title="Click to copy, then paste it into your ' +
+      APP.mergeFieldsLabel +
+      '">' +
       escMerge("{" + h + "}") +
-      "</td>";
+      "</button></td>";
   });
   html += "</tr>";
   // Header row
@@ -1047,6 +1049,7 @@ APP.mergeFieldsLabel +
     html += "</tr>";
   });
   html += "</tbody></table>";
+  var left = container.scrollLeft; // a wide table stays where it was scrolled to
   container.innerHTML = html;
   var count = document.getElementById("mergeSearchCount");
   if (count) {
@@ -1058,6 +1061,47 @@ APP.mergeFieldsLabel +
     var activeRow = container.querySelector("tr.active");
     if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
   }
+  container.scrollLeft = left;
+}
+
+/* A click on a {placeholder} (any button with data-ph) copies it. The cursor
+   stays in the field being typed in, so Ctrl+V puts it there at once. */
+document.addEventListener("mousedown", function (e) {
+  if (e.target.closest && e.target.closest("[data-ph]")) e.preventDefault();
+});
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-ph]");
+  if (!b) return;
+  var text = "{" + b.getAttribute("data-ph") + "}";
+  var at = document.activeElement;
+  var typing = !!at && /^(TEXTAREA|INPUT)$/.test(at.tagName);
+  copyPlainText(text).then(function (ok) {
+    if (ok) {
+      showToast("Copied " + text + (typing ? ". Press Ctrl+V to paste it at the cursor." : ". Click where it should go and press Ctrl+V."));
+    } else showToast("Could not copy " + text + ". Type it in the field instead.", "error");
+  });
+});
+
+function copyPlainText(text) {
+  function old() {
+    var at = document.activeElement;
+    var t = document.createElement("textarea");
+    t.value = text;
+    t.style.cssText = "position:fixed;top:0;left:-9999px";
+    document.body.appendChild(t);
+    t.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {}
+    t.remove();
+    if (at && at.focus) at.focus({ preventScroll: true });
+    return ok;
+  }
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return Promise.resolve(old());
+  return navigator.clipboard.writeText(text).then(function () {
+    return true;
+  }, old);
 }
 
 function applyMergeRow(index) {

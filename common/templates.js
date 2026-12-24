@@ -133,6 +133,16 @@ var OfficeTemplates = (function () {
     ".tpl-menu-item b{display:block;font-size:14px;font-weight:600}" +
     ".tpl-menu-item small{display:block;font-size:12px;color:#7f8c8d;margin-top:1px}" +
     ".tpl-make{background:#eef4fb;border:1px solid #d5e3f1;border-left:4px solid #2980b9;border-radius:8px;padding:11px 14px;margin:0 0 14px;font-size:13px;line-height:1.55;color:#2c3e50;position:sticky;top:0;z-index:5}" +
+    ".tpl-make-how{margin:0 0 8px}" +
+    ".tpl-make.has-sheet .tpl-make-how{display:none}" +
+    ".tpl-make-sheet{display:flex;flex-wrap:wrap;align-items:center;gap:8px}" +
+    ".tpl-make-sheet label{font-weight:600;margin:0}" +
+    "#tplMake select{flex:0 1 200px;min-width:0;width:auto;height:auto;padding:5px 8px;border:1px solid #cfd8dc;border-radius:7px;font:inherit;background:#fff}" +
+    "#tplMake .btn{margin:0;padding:6px 12px;font-size:13px}" +
+    ".tpl-make-end{display:flex;gap:8px;margin-left:auto}" +
+    ".tpl-make-ph{margin-top:7px;border-top:1px solid #d5e3f1;padding-top:5px}" +
+    ".tpl-make-ph>div{max-height:62px;overflow-y:auto}" +
+    ".tpl-make-ph small{color:#5d6d7e}" +
     ".tpl-info{display:block;margin-top:6px;font-size:12px;color:#5d6d7e;line-height:1.5}" +
     ".tpl-chip{display:inline-block;background:#eef4fb;color:#2c3e50;border-radius:10px;padding:0 7px;margin:1px 2px;font-size:11.5px;font-family:inherit}" +
     ".tpl-chip.bad{background:#fdecea;color:#c0392b}" +
@@ -331,7 +341,10 @@ var OfficeTemplates = (function () {
     document.addEventListener("input", function (e) {
       if (!e.target.closest || !e.target.closest("#formPanel")) return;
       clearTimeout(t);
-      t = setTimeout(updateInfo, 600);
+      t = setTimeout(function () {
+        updateInfo();
+        if (typeof mergeState !== "undefined" && mergeState.headers.length) afterMergeLoad(); // the check follows too
+      }, 600);
     }, true);
     renderBar();
   }
@@ -500,10 +513,17 @@ var OfficeTemplates = (function () {
       box.id = "tplMake";
       box.setAttribute("role", "status");
       box.innerHTML =
-        "<b>Creating a template.</b> Fill in the form first: type " + what +
-        " as they should be in every draft. Where a detail changes each time, type its name in braces, e.g. <b>{Name}</b> or <b>{Amount}</b>." +
-        '<div class="tpl-btns"><button type="button" class="btn btn-success btn-small" data-make="save">Save template</button>' +
-        '<button type="button" class="btn btn-small" data-make="cancel">Cancel</button></div>';
+        '<p class="tpl-make-how"><b>Creating a template.</b> Type ' + what +
+        " as they should be in every draft. Where a detail changes each time, put its name in braces, e.g. <b>{Name}</b> or <b>{Amount}</b>.</p>" +
+        '<div class="tpl-make-sheet">' +
+        (DS
+          ? '<label for="tplMakeData">Data sheet</label>' + dataSelectHtml("tplMakeData") +
+            '<button type="button" class="btn btn-small" data-make="upload" title="Upload an Excel or CSV file. It is saved in this browser, with the others in Settings → Data sheets">⬆ Upload</button>' +
+            '<input type="file" id="tplMakeFile" accept=".xlsx,.xls,.csv" hidden>'
+          : "") +
+        '<span class="tpl-make-end"><button type="button" class="btn btn-success btn-small" data-make="save">Save template</button>' +
+        '<button type="button" class="btn btn-small" data-make="cancel">Cancel</button></span></div>' +
+        '<div class="tpl-make-ph" id="tplMakePh" hidden></div>';
       formBody.insertBefore(box, formBody.firstChild);
       box.addEventListener("click", function (e) {
         var b = e.target.closest("[data-make]");
@@ -511,6 +531,8 @@ var OfficeTemplates = (function () {
         if (b.getAttribute("data-make") === "cancel") {
           stopMaking();
           D.saveNow(); // from now on it is an ordinary draft
+        } else if (b.getAttribute("data-make") === "upload") {
+          document.getElementById("tplMakeFile").click();
         } else if (isEmpty(BODY_IDS)) {
           showToast("The " + (APP.draftApp === "letter" ? "letter body" : "text") + " is still empty. Type it first, then save the template.", "error");
           firstField(BODY_IDS).focus();
@@ -519,16 +541,78 @@ var OfficeTemplates = (function () {
         }
       });
       D.pause(true);
+      if (DS) {
+        document.getElementById("tplMakeData").addEventListener("change", function () {
+          var ref = selectedRef(this, null);
+          if (ref) DS.loadRef(ref).then(showMakeSheet);
+          else clearMergeData();
+        });
+        document.getElementById("tplMakeFile").addEventListener("change", function () {
+          var file = this.files[0];
+          this.value = "";
+          if (file) uploadMakeSheet(file);
+        });
+      }
+      showMakeSheet();
     }
     formBody.scrollTop = 0;
     var title = firstField(TITLE_IDS);
     (title && !title.value.trim() ? title : firstField(BODY_IDS)).focus({ preventScroll: true });
   }
 
+  // the sheet is saved with the others (Settings → Data sheets), so that the
+  // template can load it again
+  function uploadMakeSheet(file) {
+    DS.upload(file).then(function (res) {
+      if (!res) return;
+      var sheets = res.wb.sheets.filter(function (s) {
+        return s.rows.length;
+      });
+      if (sheets.length === 1) return DS.loadRef({ wb: res.wb.id, wbName: res.wb.name, sheet: sheets[0].name });
+      return showMakeSheet().then(function () {
+        if (!sheets.length) return showToast("“" + res.wb.name + "” has no rows below its column names.", "error");
+        showToast("Saved “" + res.wb.name + "”. It has " + sheets.length + " sheets: choose the one to use.");
+        var sel = document.getElementById("tplMakeData");
+        if (sel) sel.focus();
+      });
+    }).catch(function (err) {
+      showToast(err && err.message ? err.message : "Could not read the file.", "error");
+    });
+  }
+
+  // the note's data sheet and its {placeholders}: the note stays in sight
+  // while the form is scrolled, the mail merge table does not
+  function showMakeSheet() {
+    var box = document.getElementById("tplMakePh");
+    if (!box) return Promise.resolve();
+    var heads = (typeof mergeState !== "undefined" && mergeState.headers) || [];
+    box.hidden = !heads.length;
+    box.innerHTML = heads.length
+      ? "<div><small>Click to copy, then Ctrl+V:</small> " +
+        heads.map(function (h) {
+          return '<button type="button" class="ph-copy tpl-chip" data-ph="' + esc(h) + '">{' + esc(h) + "}</button>";
+        }).join("") + "</div>"
+      : "";
+    // with a sheet the note is only the controls and the placeholders
+    document.getElementById("tplMake").classList.toggle("has-sheet", !!heads.length);
+    roomForNote();
+    return fillDataSelect(document.getElementById("tplMakeData"), mergeState.source);
+  }
+  // a field that gets the cursor is scrolled to below the note, not under it
+  function roomForNote() {
+    var formBody = document.querySelector("#formPanel .panel-body");
+    var box = document.getElementById("tplMake");
+    if (formBody) formBody.style.scrollPaddingTop = box ? box.offsetHeight + 34 + "px" : "";
+  }
+  window.addEventListener("resize", roomForNote);
+  document.addEventListener("officemerge:loaded", showMakeSheet);
+  document.addEventListener("officemerge:cleared", showMakeSheet);
+
   function stopMaking() {
     var box = document.getElementById("tplMake");
     if (!box) return false;
     box.remove();
+    roomForNote();
     D.pause(false);
     return true;
   }
@@ -1374,10 +1458,7 @@ var OfficeTemplates = (function () {
     }
     if (!ph.length) {
       html +=
-        '<span class="muted">This draft has no {placeholders} yet. Write a column name in braces where its value should go: </span>' +
-        headers.map(function (h) {
-          return '<span class="tpl-chip">{' + esc(h) + "}</span>";
-        }).join("");
+        '<span class="muted">This draft has no {placeholders} yet. Click a blue one in the table to copy it, then paste it where its value should go.</span>';
     } else if (!missing.length) {
       html += '<span class="ok">✓ All ' + ph.length + " placeholder(s) match columns in the sheet.</span>";
     } else {
