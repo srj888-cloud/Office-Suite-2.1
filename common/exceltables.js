@@ -5,13 +5,13 @@
    Paste from Excel   the same window, for cells copied in Excel (or Google
                       Sheets, Word): no file needed.
    Replace            on a table's card: a corrected file or pasted cells take
-                      the place of the table; its place in the text, splits and
-                      column alignment stay.
+                      the place of the table; its place in the text and its
+                      splits stay.
 
    Files are read by OfficeData.readTables (common/datasheets.js); the table is
    drawn by buildTableHTMLFromData (common/office-core.js). Each app gives
-     APP.excelTables = { add(table, name), get(id), replace(id, table, name) }
-   where table is { cells, merges } and get returns { align, splits }.
+     APP.excelTables = { add(table, name), replace(id, table, name) }
+   where table is { cells, merges }.
    Styles: common/app-theme.css (.xt-...).
 */
 var ExcelTables = (function () {
@@ -114,7 +114,7 @@ var ExcelTables = (function () {
   }
 
   // Resolves to { table, name }, or null when cancelled.
-  // o: { title, ok, file, note, align, splits }
+  // o: { title, ok, file, note }
   function ask(o) {
     if (openBox) return Promise.resolve(null);
     return new Promise(function (resolve) {
@@ -186,7 +186,6 @@ var ExcelTables = (function () {
           part ? t.cells.slice(0, PREVIEW_ROWS) : t.cells,
           [],
           merges,
-          o.align,
         );
         body.querySelector(".xt-count").textContent =
           rows + (rows === 1 ? " row, " : " rows, ") + tableColumnCount(t.cells) + " columns" +
@@ -279,7 +278,7 @@ var ExcelTables = (function () {
   function add(result) {
     if (!result) return;
     var tag = APP.excelTables.add(result.table, result.name);
-    showToast("Table added as " + tag + ". Use Edit Table to change its text or alignment.");
+    showToast("Table added as " + tag + ". Use Edit Table to change its text.");
   }
 
   // one window after the other when more files are chosen
@@ -303,12 +302,10 @@ var ExcelTables = (function () {
   }
 
   function replace(id) {
-    var now = APP.excelTables.get(id) || {};
     return ask({
       title: "Replace table " + String(id).replace("TABLE_", ""),
       ok: "Replace table",
-      note: "The table keeps its place in the text, its splits and its column alignment. Changes made in Edit Table are lost.",
-      align: now.align,
+      note: "The table keeps its place in the text and its splits. Changes made in Edit Table are lost.",
     }).then(function (result) {
       if (!result) return;
       APP.excelTables.replace(id, result.table, result.name);

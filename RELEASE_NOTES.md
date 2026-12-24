@@ -13,8 +13,8 @@
 - **Line spacing in tables** is 1.15 in all the apps; Letter and Circular tables had a much wider one.
 - **Upload Excel shows the table first:** a window shows the table as it will be in the draft, and a workbook with more than one sheet lets you choose the sheet. **Insert table** puts it at the cursor. More files at once are shown one after the other.
 - **📋 Paste from Excel:** copy the cells in Excel (or Google Sheets, Word) and paste them, with no file to save. Merged cells are kept.
-- **⟳ Replace** on a table's card puts a corrected file, or pasted cells, in place of the table. Its place in the text, splits and column alignment stay; changes made in Edit Table are lost.
-- **Column alignment:** in **Edit Table**, choose Left, Centre or Right above each column, for example Right for amounts. Headings stay centred.
+- **⟳ Replace** on a table's card puts a corrected file, or pasted cells, in place of the table. Its place in the text and its splits stay; changes made in Edit Table are lost.
+- **Column widths can be dragged in eOffice** also in a table with merged cells, and numbers get a little more room so the last digit stays on the line.
 - **[TABLE_1]** marks the place of a table in all the apps. Letter and Circular used `{{TABLE_1}}`; older drafts and templates with it still work.
 - **Proceedings:** the signature no longer falls outside the page in the preview when a cell of a table has a line break.
 - **Edit Table:** the editor stays inside its panel (it scrolls sideways for many columns) and uses the full width of the table card. A 🗑 above each column deletes that column, after asking.
