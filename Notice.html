@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Circular/Notice</title>
-    <link rel="stylesheet" href="common/office.css?v=20261250" />
+    <link rel="stylesheet" href="common/office.css?v=20261251" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -939,15 +939,16 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261250" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261251" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/mlfont.js?v=20261250"></script>
-    <script src="common/office-core.js?v=20261250"></script>
-    <script src="common/drafts.js?v=20261250"></script>
-    <script src="common/phrases.js?v=20261250"></script>
-    <script src="common/datasheets.js?v=20261250"></script>
-    <script src="common/templates.js?v=20261250"></script>
-    <script src="common/app-bar.js?v=20261250"></script>
+    <script src="common/mlfont.js?v=20261251"></script>
+    <script src="common/office-core.js?v=20261251"></script>
+    <script src="common/drafts.js?v=20261251"></script>
+    <script src="common/phrases.js?v=20261251"></script>
+    <script src="common/datasheets.js?v=20261251"></script>
+    <script src="common/exceltables.js?v=20261251"></script>
+    <script src="common/templates.js?v=20261251"></script>
+    <script src="common/app-bar.js?v=20261251"></script>
   </head>
 
   <body>
@@ -1295,6 +1296,14 @@
                 onclick="document.getElementById('excelUpload').click()"
               >
                 Upload Excel
+              </button>
+              <button
+                type="button"
+                class="btn btn-import btn-small"
+                onclick="ExcelTables.paste()"
+                title="Copy the cells in Excel, then paste them here; no file needed"
+              >
+                📋 Paste from Excel
               </button>
             </div>
             <div id="uploadedTables"></div>
@@ -1803,6 +1812,9 @@
         getTables: function () {
           return appData.tables;
         },
+        excelTables: letterExcelTables(function () {
+          updateTablesDisplay();
+        }),
         getDataSheets: function () {
           return appData.dataSheets;
         },
@@ -2262,25 +2274,7 @@
 
       // Excel file handling
       function handleExcelUpload(files) {
-        files.forEach((file) => {
-          OfficeData.readTable(file)
-            .then((table) => {
-              const tableId = `TABLE_${getNextTableNumber()}`;
-              appData.tables[tableId] = {
-                html: buildTableHTMLFromData(table.cells, [], table.merges),
-                cellData: table.cells,
-                merges: table.merges,
-                fileName: file.name,
-                splitAfterRows: [],
-              };
-
-              updateTablesDisplay();
-              insertTablePlaceholder(tableId);
-              updatePreview();
-              showToast(`Excel file "${file.name}" uploaded as [${tableId}]`);
-            })
-            .catch((error) => showToast(error.message, "error"));
-        });
+        ExcelTables.upload(files);
       }
 
       // ===== Data Sheet feature =====
@@ -2368,13 +2362,14 @@
             '<div style="background: rgba(39, 174, 96, 0.08); border: 2px solid #27ae60; border-radius: 10px; padding: 15px; margin: 10px 0;">' +
             '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">' +
             '<div style="flex:1 1 0; min-width:200px; max-width:100%;">' +
-            `<h4 style="margin:0 0 5px 0; color:#27ae60;">📊 ${tbl.fileName}</h4>` +
+            `<h4 style="margin:0 0 5px 0; color:#27ae60;">📊 ${escapeHtml(tbl.fileName || "Table")}</h4>` +
             `<p style="margin:0; font-size:12px; color:#6c757d;">${tableLabel}</p>` +
             '<div style="display:flex; align-items:center; gap:4px; flex-wrap: wrap; margin-top: 8px;">' +
             '<label style="font-size:11px; color:#555;">Split after rows:</label>' +
             `<input type="text" placeholder="e.g. 8,15" value="${curSplits.join(",")}" data-split-table-id="${tableId}" class="table-split-input" style="width:70px; padding:2px 4px; font-size:11px;">` +
             ` <button data-apply-split-id="${tableId}" class="table-split-apply-btn" style="cursor: pointer; background: #2e7d32; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size:11px;">Apply</button>` +
             ` <button data-edit-table-id="${tableId}" class="table-edit-toggle-btn" style="cursor: pointer; background: #1565c0; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size:11px;">✎ Edit Table</button>` +
+            ` <button type="button" onclick="ExcelTables.replace('${tableId}')" class="table-replace-btn" title="Put a corrected Excel file in place of this table">⟳ Replace</button>` +
             "</div>" +
             "</div>" +
             ` <button onclick="removeTable('${tableId}')" style="cursor: pointer; background: #e74c3c; color: white; border: none; border-radius: 6px; padding: 6px 12px; flex-shrink: 0;">× Remove</button>` +

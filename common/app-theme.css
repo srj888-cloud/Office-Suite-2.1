@@ -639,3 +639,119 @@
 .ph-copy:active {
   background: #174f80;
 }
+
+/* adding a table from Excel (common/exceltables.js) */
+.xt-dialog {
+  width: 760px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 18px 22px;
+  border: none;
+  border-top: 4px solid #3498db;
+  border-radius: 8px;
+  color: #2c3e50;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.xt-dialog::backdrop {
+  background: rgba(20, 30, 45, 0.45);
+}
+.xt-dialog h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.xt-dialog p {
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.xt-dialog .xt-paste {
+  width: 100%;
+  min-height: 90px;
+  padding: 12px;
+  border: 2px dashed #9bb8d3;
+  border-radius: 8px;
+  background: #f6fafe;
+  font: inherit;
+  box-sizing: border-box;
+}
+.xt-sheet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.xt-dialog .xt-sheet select {
+  flex: 0 1 340px;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #b8c4d0;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 400;
+}
+.xt-preview {
+  max-height: 50vh;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #d5dde5;
+  border-radius: 6px;
+}
+.xt-dialog .xt-count {
+  color: #5d6d7e;
+  font-size: 13px;
+}
+.xt-notes p {
+  color: #a04000;
+}
+.xt-dialog .xt-error {
+  color: #c0392b;
+}
+.xt-error:empty {
+  display: none;
+}
+.xt-btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.xt-btns button,
+.xt-file {
+  padding: 9px 16px;
+  border: 1px solid #b8c4d0;
+  border-radius: 6px;
+  background: #fff;
+  color: #2c3e50;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.xt-btns .xt-ok {
+  border-color: #1f6fb2;
+  background: #1f6fb2;
+  color: #fff;
+  font-weight: 600;
+}
+.xt-dialog button[hidden] {
+  display: none;
+}
+.xt-dialog button:focus-visible {
+  outline: 3px solid #f39c12;
+  outline-offset: 2px;
+}
+.table-replace-btn {
+  padding: 2px 6px;
+  border: none;
+  border-radius: 3px;
+  background: #5d6d7e;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Letter</title>
-    <link rel="stylesheet" href="common/office.css?v=20261250" />
+    <link rel="stylesheet" href="common/office.css?v=20261251" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -843,19 +843,20 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261250" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261251" />
     <script>
       // RTI replies (opened from the RTI tab) get the RTI colour
       if (/[?&]mode=rti(&|$)/.test(location.search)) document.documentElement.classList.add("rti-mode");
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/mlfont.js?v=20261250"></script>
-    <script src="common/office-core.js?v=20261250"></script>
-    <script src="common/drafts.js?v=20261250"></script>
-    <script src="common/phrases.js?v=20261250"></script>
-    <script src="common/datasheets.js?v=20261250"></script>
-    <script src="common/templates.js?v=20261250"></script>
-    <script src="common/app-bar.js?v=20261250"></script>
+    <script src="common/mlfont.js?v=20261251"></script>
+    <script src="common/office-core.js?v=20261251"></script>
+    <script src="common/drafts.js?v=20261251"></script>
+    <script src="common/phrases.js?v=20261251"></script>
+    <script src="common/datasheets.js?v=20261251"></script>
+    <script src="common/exceltables.js?v=20261251"></script>
+    <script src="common/templates.js?v=20261251"></script>
+    <script src="common/app-bar.js?v=20261251"></script>
   </head>
 
   <body>
@@ -1250,6 +1251,15 @@
                 "
               >
                 Upload Excel
+              </button>
+              <button
+                type="button"
+                class="btn"
+                onclick="ExcelTables.paste()"
+                title="Copy the cells in Excel, then paste them here; no file needed"
+                style="margin: 0"
+              >
+                📋 Paste from Excel
               </button>
             </div>
             <div id="uploadedTables"></div>
@@ -1862,6 +1872,9 @@
         getTables: function () {
           return data.tables;
         },
+        excelTables: letterExcelTables(function () {
+          updateTablesDisplay();
+        }),
         getDataSheets: function () {
           return data.dataSheets;
         },
@@ -2216,31 +2229,7 @@
           var files = event.target.files;
           if (!files.length) return;
 
-          for (var f = 0; f < files.length; f++) {
-            (function (file) {
-              OfficeData.readTable(file)
-                .then(function (table) {
-                  var tableId = "TABLE_" + findNextTableNumber();
-                  data.tables[tableId] = {
-                    html: buildTableHTMLFromData(table.cells, [], table.merges),
-                    cellData: table.cells,
-                    merges: table.merges,
-                    fileName: file.name,
-                    splitAfterRows: [],
-                  };
-
-                  // Insert placeholder at cursor position (like Notice)
-                  insertTablePlaceholder(tableId);
-
-                  updateTablesDisplay();
-                  updatePreview();
-                  showToast('Excel file "' + file.name + '" uploaded as [' + tableId + "]");
-                })
-                .catch(function (error) {
-                  showToast(error.message, "error");
-                });
-            })(files[f]);
-          }
+          ExcelTables.upload(files);
           event.target.value = "";
         };
       };
@@ -2676,12 +2665,6 @@
         return renderBodyBlocksHTML(blocks, numbered, pStyle);
       }
 
-      function findNextTableNumber() {
-        var num = 1;
-        while (data.tables["TABLE_" + num]) num++;
-        return num;
-      }
-
       function updateTablesDisplay() {
         var container = document.getElementById("uploadedTables");
         if (Object.keys(data.tables).length === 0) {
@@ -2699,7 +2682,7 @@
             '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">' +
             '<div style="flex:1 1 0; min-width:200px; max-width:100%;">' +
             '<h4 style="margin:0 0 5px 0; color:#27ae60;">\uD83D\uDCCA ' +
-            tbl.fileName +
+            escapeHtml(tbl.fileName || "Table") +
             "</h4>" +
             '<p style="margin:0; font-size:12px; color:#6c757d;">' +
             tableLabel +
@@ -2717,6 +2700,9 @@
             ' <button data-edit-table-id="' +
             tableId +
             '" class="table-edit-toggle-btn" style="cursor: pointer; background: #1565c0; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size:11px;">✎ Edit Table</button>' +
+            ' <button type="button" onclick="ExcelTables.replace(\'' +
+            tableId +
+            '\')" class="table-replace-btn" title="Put a corrected Excel file in place of this table">⟳ Replace</button>' +
             "</div>" +
             "</div>" +
             " <button onclick=\"deleteTable('" +

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Proceedings</title>
-    <link rel="stylesheet" href="common/office.css?v=20261250" />
+    <link rel="stylesheet" href="common/office.css?v=20261251" />
     <style>
       :root {
         --primary: #2c3e50;
@@ -977,7 +977,7 @@
       }
     </style>
     <!-- loaded last: the suite look (light page, navy bars) over the older styles -->
-    <link rel="stylesheet" href="common/app-theme.css?v=20261250" />
+    <link rel="stylesheet" href="common/app-theme.css?v=20261251" />
   </head>
 
   <body>
@@ -1293,6 +1293,14 @@
           <div style="display: flex; gap: 10px; margin: 15px 0; flex-wrap: wrap;">
             <button class="btn btn-info btn-small" onclick="showFileUpload()">
               Upload Excel
+            </button>
+            <button
+              type="button"
+              class="btn btn-info btn-small"
+              onclick="ExcelTables.paste()"
+              title="Copy the cells in Excel, then paste them here; no file needed"
+            >
+              📋 Paste from Excel
             </button>
           </div>
 
@@ -1692,13 +1700,14 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="common/mlfont.js?v=20261250"></script>
-    <script src="common/office-core.js?v=20261250"></script>
-    <script src="common/drafts.js?v=20261250"></script>
-    <script src="common/phrases.js?v=20261250"></script>
-    <script src="common/datasheets.js?v=20261250"></script>
-    <script src="common/templates.js?v=20261250"></script>
-    <script src="common/app-bar.js?v=20261250"></script>
+    <script src="common/mlfont.js?v=20261251"></script>
+    <script src="common/office-core.js?v=20261251"></script>
+    <script src="common/drafts.js?v=20261251"></script>
+    <script src="common/phrases.js?v=20261251"></script>
+    <script src="common/datasheets.js?v=20261251"></script>
+    <script src="common/exceltables.js?v=20261251"></script>
+    <script src="common/templates.js?v=20261251"></script>
+    <script src="common/app-bar.js?v=20261251"></script>
     <!-- Address manager dialog -->
     <div
       id="modal"
@@ -1754,6 +1763,11 @@
         bodyHtmlAtLineStart: true, // substituted tables sit at the start of a line
         bodyBlockTag: "div", // body paragraphs as <div> blocks
         tableWrapper: true, // tables centred in a <div>
+        excelTables: {
+          add: (table, name) => addExcelTable(table, name),
+          get: (id) => excelFiles[id],
+          replace: (id, table, name) => replaceExcelTable(id, table, name),
+        },
         getDataSheets: function () {
           return dataSheets;
         },
@@ -2193,41 +2207,48 @@
         generateDocument();
       }
 
+      // for common/exceltables.js (APP.excelTables)
+      function addExcelTable(table, name) {
+        // Fill the first empty placeholder, or add one at the cursor
+        const placeholder =
+          Object.values(tablePlaceholders).find((p) => !p.hasContent) ||
+          insertTablePlaceholder();
+
+        const fileId = ++fileIdCounter;
+        excelFiles[fileId] = {
+          id: fileId,
+          name: name,
+          data: table.cells,
+          merges: table.merges,
+          uploadDate: new Date().toLocaleString(),
+          placeholderId: placeholder.id,
+          splitAfterRows: [],
+        };
+        placeholder.hasContent = true;
+        placeholder.content = generateTableFromFile(fileId);
+        placeholder.fileId = fileId;
+
+        displayExcelFiles();
+        generateDocument();
+        return `[TABLE_${placeholder.id}]`;
+      }
+
+      function replaceExcelTable(fileId, table, name) {
+        const file = excelFiles[fileId];
+        if (!file) return;
+        file.data = table.cells;
+        file.merges = table.merges;
+        file.name = name;
+        file.uploadDate = new Date().toLocaleString();
+        displayExcelFiles();
+        regenerateTableFromFile(fileId);
+      }
+
       function handleFileUpload(event) {
         const files = event.target.files;
         if (!files || files.length === 0) return;
 
-        // Only handle the first file
-        const file = files[0];
-        OfficeData.readTable(file)
-          .then((table) => {
-            // Fill the first empty placeholder, or add one at the cursor
-            const emptyPlaceholder =
-              Object.values(tablePlaceholders).find((p) => !p.hasContent) ||
-              insertTablePlaceholder();
-
-            // Store the file data in the placeholder
-            const fileId = ++fileIdCounter;
-            excelFiles[fileId] = {
-              id: fileId,
-              name: file.name,
-              data: table.cells,
-              merges: table.merges,
-              uploadDate: new Date().toLocaleString(),
-              placeholderId: emptyPlaceholder.id,
-              splitAfterRows: [],
-            };
-
-            // Update placeholder with content
-            emptyPlaceholder.hasContent = true;
-            emptyPlaceholder.content = generateTableFromFile(fileId);
-            emptyPlaceholder.fileId = fileId;
-
-            displayExcelFiles();
-            generateDocument();
-            updatePlaceholderStatus();
-          })
-          .catch((error) => showToast(error.message, "error"));
+        ExcelTables.upload(files);
 
         // Clear the input so same file can be uploaded again
         event.target.value = "";
@@ -2262,13 +2283,14 @@
           const curSplits = file.splitAfterRows || [];
           fileDiv.innerHTML = `
                     <div class="excel-file-info">
-                        <h4>📊 ${file.name}</h4>
+                        <h4>📊 ${escapeHtml(file.name || "Table")}</h4>
                         <p>Table ${file.placeholderId}</p>
                         <div style="display:flex; align-items:center; gap:4px; flex-wrap: wrap; margin-top: 4px;">
                           <label style="font-size:11px; color:#555;">Split after rows:</label>
                           <input type="text" placeholder="e.g. 8,15" value="${curSplits.join(",")}" data-split-file-id="${file.id}" class="table-split-input" style="width:70px; padding:2px 4px; font-size:11px;">
                           <button data-apply-split-id="${file.id}" class="table-split-apply-btn" style="cursor: pointer; background: #2e7d32; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size:11px;">Apply</button>
                           <button data-edit-table-id="${file.id}" class="table-edit-toggle-btn" style="cursor: pointer; background: #1565c0; color: white; border: none; border-radius: 3px; padding: 2px 6px; font-size:11px;">✎ Edit Table</button>
+                          <button type="button" onclick="ExcelTables.replace(${file.id})" class="table-replace-btn" title="Put a corrected Excel file in place of this table">⟳ Replace</button>
                         </div>
                     </div>
                     <div class="file-actions">
@@ -2317,9 +2339,15 @@
         const gridEl = document.getElementById("tableEditGrid_" + fileId);
         if (!gridEl) return;
         const file = excelFiles[fileId];
-        drawTableEditor(gridEl, { cells: file && file.data, merges: file && file.merges }, () =>
-          regenerateTableFromFile(fileId),
-        );
+        const table = {
+          cells: file && file.data,
+          merges: file && file.merges,
+          align: file && file.align,
+          setAlign: (a) => {
+            file.align = a;
+          },
+        };
+        drawTableEditor(gridEl, table, () => regenerateTableFromFile(fileId));
       }
 
       function removeFile(fileId) {
@@ -2415,7 +2443,7 @@
         if (!file || !file.data || file.data.length === 0) {
           return '<p style="color: red; text-align: center; padding: 20px;">File data not found.</p>';
         }
-        return buildTableHTMLFromData(file.data, file.splitAfterRows || [], file.merges);
+        return buildTableHTMLFromData(file.data, file.splitAfterRows || [], file.merges, file.align);
       }
 
       function applyTableSplit(fileId, rowNums) {
@@ -2460,7 +2488,7 @@
           if (placeholder && placeholder.hasContent) {
             // built afresh from the file's cells, so an older draft gets the current table layout
             const file = placeholder.fileId != null ? excelFiles[placeholder.fileId] : null;
-            return bodyTableHTML(file && file.data, file && file.splitAfterRows, file && file.merges, placeholder.content);
+            return bodyTableHTML(file && file.data, file && file.splitAfterRows, file && file.merges, placeholder.content, file && file.align);
           }
           return `<div style="background: #fff3cd; border: 2px dashed #ffc107; border-radius: 8px; padding: 20px; margin: 15px 0; text-align: center; color: #856404; font-weight: bold; font-family: mandaram, 'Noto Sans Malayalam', 'Malayalam Sangam MN', serif;">📋 Table ${placeholderId} - Upload Excel file to fill this table</div>`;
         });
@@ -3169,6 +3197,7 @@
                       placeholderId: file.placeholderId,
                       splitAfterRows: file.splitAfterRows || [],
                       merges: file.merges || [],
+                      align: file.align || [],
                     },
                   ]),
                 )
