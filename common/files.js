@@ -52,7 +52,6 @@ var OfficeFiles = (function () {
   var KEY = "os21_files";
   var PLANS_KEY = "os21_file_plans";
   var NONE = "__none__"; // the page of drafts without a file number
-  var FORMAT = /([A-Za-z][A-Za-z.]*)\s*\/\s*(\d+)\s*\/\s*(\d{4})\s*-\s*([A-Za-z]+\s*\d*)/;
 
   // the tabs a step's draft can be written in, and the app (draft store name) of each
   var APPS = { letter: "Letter", proceedings: "Proceedings", circular: "Circular", rti: "RTI" };
@@ -196,22 +195,9 @@ var OfficeFiles = (function () {
   }
 
   /* ── file numbers ── */
-  // the key a file number is grouped by ("" when there is none)
-  function normalize(raw) {
-    var s = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
-    if (!s) return "";
-    var m = FORMAT.exec(s);
-    if (m) {
-      return (
-        m[1].replace(/\.$/, "") + "/" + parseInt(m[2], 10) + "/" + m[3] + "-" + m[4].replace(/\s+/g, "")
-      ).toUpperCase();
-    }
-    return s.toUpperCase();
-  }
-
-  function isEofficeFormat(raw) {
-    return FORMAT.test(String(raw || ""));
-  }
+  // (shared with the check before Copy for eOffice: common/drafts.js)
+  var normalize = OfficeDrafts.fileKey;
+  var isEofficeFormat = OfficeDrafts.isEofficeFormat;
 
   // the section at the end of the number: GCUDM/100/2026-A1 -> A1
   function sectionOf(key) {

@@ -196,8 +196,97 @@
   var copyPop = null;
   var moreBtn = null;
 
+  /* ── the File No. is checked before every copy ──
+     A draft pasted under a wrong File No. has to be processed again in
+     eOffice, so Copy first shows the number (or says it is empty) and copies
+     on Enter. It is a <dialog> of its own: a window that is open stays. */
+  var checkBox = null;
+
+  function fileRecord(key) {
+    try {
+      return JSON.parse(localStorage.getItem("os21_files") || "[]").filter(function (r) {
+        return r.key === key;
+      })[0];
+    } catch (e) {
+      return null;
+    }
+  }
+
   function copyNow() {
-    if (origCopy) origCopy.click(); // each app's own copy, unchanged
+    if (!origCopy) return;
+    var D = OfficeDrafts;
+    var input = el("refNumber") || el("orderNumber");
+    if (!input || !window.HTMLDialogElement) return origCopy.click();
+    if (checkBox) return; // already asking
+    var no = mergeSubstitute(input.value).trim(); // the merge row's number, as printed
+    var blank = !no;
+    var hole = /\{[^{}]+\}/.test(no);
+    var rec = blank ? null : fileRecord(D.fileKey(no));
+    var warn = [];
+    if (blank) warn.push("Type the File No. of the eOffice file before you copy the draft.");
+    else if (hole) warn.push("The {placeholder} in the number is not filled in.");
+    else if (!D.isEofficeFormat(no)) warn.push("This does not look like an eOffice number, for example GCUDM/100/2026-A1.");
+    if (rec && rec.status === "closed") warn.push("This file is marked Closed in the Files tab.");
+
+    var box = (checkBox = document.createElement("dialog"));
+    box.className = "ab-check" + (blank || hole ? " ab-check-bad" : "");
+    box.setAttribute("aria-labelledby", "abCheckTitle");
+    box.innerHTML =
+      '<h3 id="abCheckTitle">' + (blank ? "⚠ File No. is empty" : "Is this the right File No.?") + "</h3>" +
+      (blank ? "" : '<div class="ab-check-no">' + D.esc(no) + "</div>") +
+      (rec && rec.description ? '<p class="ab-check-desc">📁 ' + D.esc(rec.description) + "</p>" : "") +
+      '<div class="ab-check-warn">' +
+      warn.map(function (w) {
+        return "<p>" + (blank ? "" : "⚠ ") + D.esc(w) + "</p>";
+      }).join("") +
+      "</div>" +
+      (blank ? "" : '<p class="ab-check-hint">Compare it with the file open in eOffice.</p>') +
+      '<div class="ab-check-btns">' +
+      '<button type="button" class="ab-check-copy">' + (blank ? "Copy without it" : hole ? "Copy anyway" : "✓ Yes, copy") + "</button>" +
+      '<button type="button" class="ab-check-edit">' + (blank ? "Type the File No." : "Change it") + "</button></div>";
+    document.body.appendChild(box);
+
+    function done() {
+      if (box.open) box.close();
+      box.remove();
+      checkBox = null;
+    }
+    box.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      done();
+    });
+    box.addEventListener("click", function (e) {
+      if (e.target === box) done(); // outside the box
+    });
+    var copyBtn = box.querySelector(".ab-check-copy");
+    var editBtn = box.querySelector(".ab-check-edit");
+    copyBtn.addEventListener("click", function () {
+      done();
+      origCopy.click(); // each app's own copy, unchanged
+    });
+    editBtn.addEventListener("click", function () {
+      done();
+      input.scrollIntoView({ block: "center" });
+      input.focus();
+      input.select();
+    });
+    box.showModal();
+    // Enter copies, or goes to the field when the number is missing
+    var main = blank || hole ? editBtn : copyBtn;
+    main.classList.add("ab-check-main");
+    main.focus();
+
+    // a number that came along with a copy or a template is the likely wrong one
+    if (!blank && !hole)
+      D.fileNoSource(no).then(function (src) {
+        if (!src || checkBox !== box) return;
+        var p = document.createElement("p");
+        p.textContent =
+          src.kind === "copy"
+            ? "⚠ This draft is a copy, and the number is still that of the original: “" + D.shortTitle(src.title) + "”."
+            : "⚠ This number came with the template “" + src.title + "”.";
+        box.querySelector(".ab-check-warn").appendChild(p);
+      });
   }
 
   function setCopyPop(open) {

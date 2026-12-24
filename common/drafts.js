@@ -1211,6 +1211,49 @@ var OfficeDrafts = (function () {
     });
   }
 
+  /* ── file numbers (also used by common/files.js) ── */
+  var FORMAT = /([A-Za-z][A-Za-z.]*)\s*\/\s*(\d+)\s*\/\s*(\d{4})\s*-\s*([A-Za-z]+\s*\d*)/;
+
+  // the key a file number is grouped by ("" when there is none)
+  function fileKey(raw) {
+    var s = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    var m = FORMAT.exec(s);
+    if (m) {
+      return (
+        m[1].replace(/\.$/, "") + "/" + parseInt(m[2], 10) + "/" + m[3] + "-" + m[4].replace(/\s+/g, "")
+      ).toUpperCase();
+    }
+    return s.toUpperCase();
+  }
+
+  function isEofficeFormat(raw) {
+    return FORMAT.test(String(raw || ""));
+  }
+
+  // Where this draft got a File No. it still has unchanged: the draft it is a
+  // copy of, or its template. Resolves to { kind, title } or null.
+  function fileNoSource(raw) {
+    var key = fileKey(raw);
+    var from = current && current.clonedFrom;
+    var src = current || origin;
+    function same(d) {
+      var x = (d && d.data) || {};
+      return !!key && fileKey(x.refNumber || x.orderNumber) === key;
+    }
+    return (from ? get(from) : Promise.resolve(null))
+      .then(function (d) {
+        if (same(d)) return { kind: "copy", title: d.title };
+        if (!src || !src.templateId) return null;
+        return tplGet(src.templateId).then(function (t) {
+          return same(t) ? { kind: "template", title: t.name } : null;
+        });
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
   // "📁 File" in the draft bar: the suite opens this draft's file (by its File No.)
   function openFile() {
     var el = document.getElementById("refNumber") || document.getElementById("orderNumber");
@@ -1433,6 +1476,9 @@ var OfficeDrafts = (function () {
     restore: restore,
     openNote: openNote,
     openFile: openFile,
+    fileKey: fileKey,
+    isEofficeFormat: isEofficeFormat,
+    fileNoSource: fileNoSource,
     // templates
     tplGet: tplGet,
     tplPut: tplPut,
