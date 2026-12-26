@@ -74,7 +74,13 @@ function todayFormatted() {
    Office profile (read from URL parameter or browser storage)
    ══════════════════════════════════════ */
 
+// The profile with the details of the officer chosen for this draft.
 function getOfficeProfile() {
+  var p = storedOfficeProfile();
+  return p && chosenOfficer ? profileOfOfficer(p, chosenOfficer) : p;
+}
+
+function storedOfficeProfile() {
   // 1. Try URL parameter (passed by index.html — works reliably with file:// protocol)
   try {
     var params = new URLSearchParams(window.location.search);
@@ -92,6 +98,185 @@ function getOfficeProfile() {
   }
 }
 
+/* ══════════════════════════════════════
+   Approving officer
+   ══════════════════════════════════════
+   The office head's details are the profile's own fields. Other officers who
+   approve drafts are in profile.officers (Settings → Office Profile), each
+   { id, approverName, designation, proceedingsTitle, fromAddress } and the
+   same with "En". A draft keeps the officer chosen for it (officer, null for
+   the office head) and whether the name is printed (showOfficerName). The box
+   is drawn where the page has its hidden #principalName field. */
+var chosenOfficer = null; // null = the office head
+var printOfficerName = null; // null = not set yet: the profile's choice
+var OFFICER_KEYS = ["approverName", "designation", "proceedingsTitle", "fromAddress"];
+
+function isRtiPage() {
+  return /[?&]mode=rti(&|$)/.test(location.search);
+}
+
+// read from the browser's storage: they are not in the address of the page,
+// which would get too long
+function otherOfficers() {
+  if (isRtiPage()) return []; // the S.P.I.O. signs
+  try {
+    var p = JSON.parse(localStorage.getItem("officeProfile") || "null");
+    return p && Array.isArray(p.officers) ? p.officers.filter(Boolean) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function profileOfOfficer(p, o) {
+  var out = Object.assign({}, p);
+  delete out.principalName;
+  delete out.principalNameEn;
+  OFFICER_KEYS.forEach(function (k) {
+    // an empty From Address or Proceedings Title is the office head's
+    if ((k === "proceedingsTitle" || k === "fromAddress") && !o[k] && !o[k + "En"]) return;
+    out[k] = o[k] || "";
+    out[k + "En"] = o[k + "En"] || "";
+  });
+  return out;
+}
+
+// the chosen officer has a Proceedings Title of their own
+function officerHasTitle() {
+  return !!(chosenOfficer && (chosenOfficer.proceedingsTitle || chosenOfficer.proceedingsTitleEn));
+}
+
+function setOfficer(o) {
+  chosenOfficer = o || null;
+  // nothing of the officer before stays behind
+  document.getElementById("principalName").value = "";
+  labels.ml.principal = "";
+  labels.en.principal = "";
+  loadOfficeProfile();
+}
+
+// for the draft's data
+function draftOfficer() {
+  return chosenOfficer ? Object.assign({}, chosenOfficer) : null;
+}
+
+function officerNamePrinted() {
+  if (printOfficerName === null) {
+    var p = storedOfficeProfile();
+    printOfficerName = !(p && p.hideOfficerName);
+  }
+  return printOfficerName;
+}
+
+// Called before a draft, template or file fills the form.
+function useDraftOfficer(d) {
+  var o = isRtiPage() ? null : d.officer || null;
+  if (o) {
+    // today's details if the officer is still in the profile, else those kept
+    // in the draft
+    o =
+      otherOfficers().filter(function (x) {
+        return x.id === o.id;
+      })[0] || o;
+  }
+  if (o || chosenOfficer) setOfficer(o);
+  if (typeof d.showOfficerName === "boolean") printOfficerName = d.showOfficerName;
+  // older drafts print the name as before; a new draft from an older template
+  // follows the profile
+  else printOfficerName = /[?&]template=/.test(location.search) ? null : true;
+  drawOfficerBox();
+}
+
+// the officer's name above the designation, or nothing
+function signatureNameHtml(name, style) {
+  if (!name || !officerNamePrinted()) return "";
+  return "<div" + (style ? ' style="' + style + '"' : "") + ">" + name + "</div>";
+}
+
+function drawOfficerBox() {
+  var at = document.getElementById("principalName");
+  if (!at) return;
+  var box = document.getElementById("officerBox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "officerBox";
+    box.className = "form-group officer-box";
+    at.parentNode.insertBefore(box, at.nextSibling);
+  }
+  var list = otherOfficers();
+  // an officer no longer in the profile stays in the list for this draft
+  if (
+    chosenOfficer &&
+    !list.some(function (o) {
+      return o.id === chosenOfficer.id;
+    })
+  )
+    list = list.concat(chosenOfficer);
+  var head = storedOfficeProfile() || {};
+  function nameOf(o) {
+    return (
+      [o.approverName || o.principalName || o.approverNameEn || o.principalNameEn, o.designation || o.designationEn]
+        .filter(Boolean)
+        .join(", ")
+        .replace(/\s*\n\s*/g, ", ") || "Office head"
+    );
+  }
+  box.innerHTML =
+    (list.length
+      ? '<label for="officerSelect">Approving officer:</label><select id="officerSelect"><option value="">' +
+        escapeHtml(nameOf(head)) +
+        "</option>" +
+        list
+          .map(function (o) {
+            return '<option value="' + escapeHtml(o.id) + '">' + escapeHtml(nameOf(o)) + "</option>";
+          })
+          .join("") +
+        "</select>"
+      : "") +
+    '<label class="officer-name"><input type="checkbox" id="officerNameOn"> Print the officer\'s name above the designation</label>' +
+    "<small>Untick it when the name comes with the digital signature in eOffice.</small>" +
+    '<small class="officer-note" id="officerNote" role="status"></small>';
+  var tick = document.getElementById("officerNameOn");
+  tick.checked = officerNamePrinted();
+  tick.onchange = function () {
+    printOfficerName = tick.checked;
+    APP.refreshPreview();
+  };
+  var note = document.getElementById("officerNote");
+  if (APP.key === "proceedings" && officerHasTitle()) {
+    var mode = localStorage.getItem("headerMode_proceedings");
+    if (headerImage("officeHeaderProc") && (!mode || mode === "header"))
+      note.textContent =
+        "The header image has the office head's title, so this draft shows the title of this officer as text.";
+  }
+  var sel = document.getElementById("officerSelect");
+  if (!sel) return;
+  sel.value = chosenOfficer ? chosenOfficer.id : "";
+  sel.onchange = function () {
+    var from = document.getElementById("fromAddress");
+    var typed = from ? from.value : "";
+    // a From address typed in by hand is kept
+    var known = [head].concat(list).reduce(function (all, o) {
+      return all.concat(o.fromAddress || "", o.fromAddressEn || "");
+    }, [""]);
+    var keep = from && known.indexOf(typed.trim()) === -1;
+    setOfficer(
+      list.filter(function (o) {
+        return o.id === sel.value;
+      })[0],
+    );
+    if (keep) {
+      from.value = typed;
+      showToast("The From address was changed by hand, so it is kept. Check it.");
+    }
+    drawOfficerBox();
+    document.getElementById("officerSelect").focus();
+    APP.refreshPreview();
+  };
+}
+
+window.addEventListener("load", function () {
+  if (typeof APP !== "undefined") drawOfficerBox();
+});
 
 /* ══════════════════════════════════════
    Preview zoom and fullscreen
@@ -638,6 +823,14 @@ function officeLogos() {
     });
   });
   return out;
+}
+
+// The header image for the draft's language: key is the Malayalam one, key +
+// "En" the English. With only one uploaded, it is used for both.
+function headerImage(key) {
+  var ml = localStorage.getItem(key);
+  var en = localStorage.getItem(key + "En");
+  return currentLang === "en" ? en || ml : ml || en;
 }
 
 // The ഭരണഭാഷ line, if ticked, on top of a header that does not already
@@ -2351,7 +2544,7 @@ function renderEditableTableGrid(tableId) {
    back from the browser's Back/Forward cache, redraw the preview so it
    shows the current setting. */
 (function () {
-  var KEYS = ["officeHeader", "officeHeaderProc"].concat(SLOGAN_KEYS);
+  var KEYS = ["officeHeader", "officeHeaderEn", "officeHeaderProc", "officeHeaderProcEn"].concat(SLOGAN_KEYS);
   LOGO_SLOTS.forEach(function (s) {
     KEYS.push(s.key, s.key + "Pos", s.key + "Size");
   });
@@ -2435,7 +2628,8 @@ if (document.readyState === "loading") {
    Header image maker
    ══════════════════════════════════════
    Settings → Header & Logo → "Make from logos & text" loads Letter or
-   Proceedings with ?makeHeader=1 in a hidden frame. The app draws its
+   Proceedings with ?makeHeader=1 (&lang=en for the English one) in a hidden
+   frame. The app draws its
    "logo with text" header (ഭരണഭാഷ line, logos, office name, address)
    three times larger than on the page, trims the white border so the
    picture has no margin of its own, and posts the PNG to the home page. */
@@ -2486,7 +2680,7 @@ function trimCanvas(canvas) {
   return out;
 }
 
-function renderHtmlToPng(html, cssWidth, scale) {
+function renderHtmlToPng(html, cssWidth, scale, font) {
   // Measure on a blank page: the picture is drawn without this page's
   // style sheet, so the size must be taken without it too.
   var frame = document.createElement("iframe");
@@ -2513,8 +2707,9 @@ function renderHtmlToPng(html, cssWidth, scale) {
   box.style.cssText =
     "width:" +
     cssWidth +
-    "px;background:#fff;color:#000;display:flow-root;font-size:13pt;" +
-    "font-family:mandaram, 'Noto Sans Malayalam', 'Malayalam Sangam MN', serif;";
+    "px;background:#fff;color:#000;display:flow-root;font-size:13pt;font-family:" +
+    font +
+    ";";
   box.innerHTML = (fontCss ? "<style>" + fontCss + "</style>" : "") + html;
   doc.body.appendChild(box);
   var waits = Array.prototype.map.call(box.querySelectorAll("img"), function (i) {
@@ -2594,10 +2789,11 @@ function renderHtmlToPng(html, cssWidth, scale) {
       }, 100);
       return;
     }
+    if (/[?&]lang=en(&|$)/.test(location.search) && currentLang !== "en") setLanguage("en");
     (document.fonts ? document.fonts.ready : Promise.resolve())
       .then(function () {
         // Page text is about 640px wide; three times that prints sharply.
-        return renderHtmlToPng(headerHtmlForImage(), 640, 3);
+        return renderHtmlToPng(headerHtmlForImage(), 640, 3, labels[currentLang].font);
       })
       .then(
         function (png) {

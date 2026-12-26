@@ -8,9 +8,9 @@ No installation, no server, no login. Everything runs in your browser and stays 
 
 - **Three apps** — Letter Generator, Proceedings, and Circular/Notice, with a live preview as you type.
 - **Settings in one place** — click **⚙ Settings** (or the 🏢 office button at the top right):
-  - **Office Profile** — fill in your office details once; all apps use them. Use **Download filled profile** / **Upload profile** to move them to another browser or computer, or **Download sample profile** for a file with every field to fill in.
+  - **Office Profile** — fill in your office details once; all apps use them. Use **Download filled profile** / **Upload profile** to move them to another browser or computer, or **Download sample profile** for a file with every field to fill in. Add other approving officers here to choose one in each draft.
   - **RTI Profile** — a separate Name of S.P.I.O., From Address, Designation and Appellate Authority for RTI replies (RTI replies open in the **RTI** tab).
-  - **Header & Logo** — upload a logo and/or a full header image, and choose per app: *Text only*, *Logo with text* or *Header image*.
+  - **Header & Logo** — upload a logo and/or full header images (Malayalam and English), and choose per app: *Text only*, *Logo with text* or *Header image*.
   - **Phrases** — manage the phrase list, **Download phrases** / **Upload phrases** as an Excel CSV file.
 - **Schedules** — on the Home tab, list the work that comes round every year, half-year, quarter, month or week (Annual Stock Verification, Professional Tax, Income Tax filing…) and one-time work, with the next due date. Overdue and due-soon work is highlighted and counted on the Home tab. **✓ Done** moves recurring work to its next date; **✍ Draft** opens a new draft from a linked template; **📆 Calendar file** adds the dates, with reminders, to Google Calendar or Outlook.
 - **Notes** — the **📝 Notes** tab holds a short note for each draft, for the eOffice note sheet. Click the common words above the note to add them (change the list in **Settings → Note words**), then **📋 Copy for eOffice**. Open it from **📝 Note** in an app's draft bar or in the Drafts tab.

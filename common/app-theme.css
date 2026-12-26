@@ -755,3 +755,35 @@
   font-size: 11px;
   cursor: pointer;
 }
+
+/* who approves the draft, and whether the name is printed (office-core.js) */
+.officer-box select {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.officer-box .officer-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  cursor: pointer;
+}
+.officer-box .officer-name input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.officer-box small {
+  display: block;
+  margin-top: 4px;
+  color: #5d6d7e;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.officer-box .officer-note {
+  color: #a04000;
+}
+.officer-box .officer-note:empty {
+  display: none;
+}

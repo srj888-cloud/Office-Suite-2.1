@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>e-Office Suite</title>
-    <script src="common/mlfont.js?v=20261252"></script>
-    <script src="common/drafts.js?v=20261252"></script>
-    <script src="common/phrases.js?v=20261252"></script>
-    <script src="common/schedules.js?v=20261252"></script>
-    <script src="common/notes.js?v=20261252"></script>
-    <script src="common/files.js?v=20261252"></script>
-    <script src="common/datasheets.js?v=20261252"></script>
-    <script src="common/templates.js?v=20261252"></script>
+    <script src="common/mlfont.js?v=20261253"></script>
+    <script src="common/drafts.js?v=20261253"></script>
+    <script src="common/phrases.js?v=20261253"></script>
+    <script src="common/schedules.js?v=20261253"></script>
+    <script src="common/notes.js?v=20261253"></script>
+    <script src="common/files.js?v=20261253"></script>
+    <script src="common/datasheets.js?v=20261253"></script>
+    <script src="common/templates.js?v=20261253"></script>
     <style>
       :root {
         --primary: #2c3e50;
@@ -881,6 +881,31 @@
         align-items: center;
         gap: 0.6rem;
         margin-top: 0.5rem;
+      }
+
+      .hl-lang {
+        flex: 0 0 84px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #2c3e50;
+      }
+
+      .officer-card {
+        margin-bottom: 0.75rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid #e3e9ed;
+        border-radius: 10px;
+        background: #fbfcfd;
+      }
+
+      .officer-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        color: var(--primary);
+        font-size: 0.92rem;
+        font-weight: 600;
       }
 
       .hl-label {
@@ -2903,6 +2928,14 @@
                   <em>Download sample profile</em> ല്‍ ലഭിക്കും.
                 </li>
                 <li>
+                  <strong>ഒന്നിലധികം Approving Officer</strong><br />
+                  ചില ഡ്രാഫ്റ്റുകള്‍ മറ്റൊരു ഉദ്യോഗസ്ഥനാണ് അംഗീകരിക്കുന്നതെങ്കില്‍ <em>Office Profile</em> ലെ
+                  <em>+ Add officer</em> വഴി പേര്, Designation, Proceedings Title, From Address എന്നിവ
+                  ചേര്‍ത്ത് Save ചെയ്യുക. തുടര്‍ന്ന് ഓരോ ഡ്രാഫ്റ്റിലും <em>Approving officer</em>
+                  തിരഞ്ഞെടുക്കാം. e-Office ലെ Digital Signature ല്‍ പേര് ഉള്ളതിനാല്‍ ഡ്രാഫ്റ്റില്‍ പേര്
+                  ആവശ്യമില്ലെങ്കില്‍ <em>Print the officer's name</em> എന്ന ടിക്ക് ഒഴിവാക്കുക.
+                </li>
+                <li>
                   <strong>RTI പ്രൊഫൈൽ</strong><br />
                   വിവരാവകാശ മറുപടികള്‍ക്കായി Settings ലെ <em>RTI Profile</em> ടാബില്‍
                   Name of S.P.I.O., From Address, Designation, Appellate Authority
@@ -2923,7 +2956,8 @@
                   ഈ Application ലെ Default Header, Logo Combination
                   ആവശ്യമില്ലെങ്കില്‍ Full Header Image Option തിരഞ്ഞെടുക്കാം.
                   ഇതിനായി JPG/PNG ഫോര്‍മാറ്റിലുള്ള Full Header Image തയ്യാറാക്കി
-                  Upload ചെയ്യുക. Header image തയ്യാറാക്കുമ്പോള്‍ Margin ഇല്ലാതെ
+                  Upload ചെയ്യുക. മലയാളത്തിനും ഇംഗ്ലീഷിനും വെവ്വേറെ Image നല്‍കാം; ഒന്നു മാത്രമെങ്കില്‍
+                  രണ്ടിനും അത് ഉപയോഗിക്കും. Header image തയ്യാറാക്കുമ്പോള്‍ Margin ഇല്ലാതെ
                   ശ്രദ്ധിക്കുക. e-Office ല്‍ draft Save ചെയ്യുമ്പോള്‍ Margine
                   വരും.Windows ല്‍ Screen shot എടുക്കുന്നതിനായി Window key + Shift +
                   S ഉപയാഗിക്കാം.
@@ -3165,6 +3199,31 @@
             >
               <div role="tabpanel" id="panel_office" aria-labelledby="tab_office">
                 <div id="profileFields"></div>
+                <h3 class="hl-title">Other approving officers</h3>
+                <p class="pf-note">
+                  For drafts approved by an officer other than the office head
+                  above. Each draft then has a list,
+                  <strong>Approving officer</strong>, to choose from.
+                </p>
+                <div id="officerCards"></div>
+                <button
+                  type="button"
+                  class="btn-sm btn-outline"
+                  id="addOfficerBtn"
+                  onclick="addOfficer()"
+                >
+                  + Add officer
+                </button>
+                <h3 class="hl-title">Name in the draft</h3>
+                <label class="hl-check">
+                  <input type="checkbox" id="pf_printName" checked onchange="onProfileInput()" />
+                  Print the officer's name above the designation in new drafts
+                </label>
+                <p class="pf-note">
+                  Untick it if the drafts are digitally signed in eOffice, where
+                  the signature already has the name. It can be changed in each
+                  draft; drafts already saved stay as they are.
+                </p>
               </div>
               <div
                 role="tabpanel"
@@ -3346,95 +3405,7 @@
                 </div>
               </div>
 
-              <div class="hl-card">
-                <div class="hl-card-head">
-                  <div>
-                    <strong>Header image: Letter and Circular</strong>
-                    <small>A full-width picture used instead of the logos, office name and address</small>
-                  </div>
-                  <span id="idxHeaderThumb" class="hl-thumb"></span>
-                </div>
-                <div class="hl-row">
-                  <input
-                    type="file"
-                    id="idxHeaderUpload"
-                    accept="image/*"
-                    style="display: none"
-                    onchange="idxHandleHeaderUpload(event, 'letter')"
-                  />
-                  <button
-                    type="button"
-                    class="btn-sm btn-upload"
-                    id="idxHeaderMakeBtn"
-                    onclick="idxMakeHeaderImage('letter')"
-                    title="Draw the header as the app shows it with Logo with text (ഭരണഭാഷ line, logos, office name, address) as a sharp picture with no margin"
-                  >
-                    Make from logos &amp; text
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-sm btn-outline"
-                    id="idxHeaderUploadBtn"
-                    onclick="document.getElementById('idxHeaderUpload').click()"
-                  >
-                    Upload header image
-                  </button>
-                  <button
-                    type="button"
-                    id="idxHeaderClearBtn"
-                    class="btn-sm btn-outline"
-                    onclick="idxClearHeader('letter')"
-                    style="display: none"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-
-              <div class="hl-card">
-                <div class="hl-card-head">
-                  <div>
-                    <strong>Header image: Proceedings</strong>
-                    <small>Its own picture, with the Proceedings title and address</small>
-                  </div>
-                  <span id="idxHeaderProcThumb" class="hl-thumb"></span>
-                </div>
-                <div class="hl-row">
-                  <input
-                    type="file"
-                    id="idxHeaderProcUpload"
-                    accept="image/*"
-                    style="display: none"
-                    onchange="idxHandleHeaderUpload(event, 'proceedings')"
-                  />
-                  <button
-                    type="button"
-                    class="btn-sm btn-upload"
-                    id="idxHeaderProcMakeBtn"
-                    onclick="idxMakeHeaderImage('proceedings')"
-                    title="Draw the header as the app shows it with Logo with text (ഭരണഭാഷ line, logos, office name, address) as a sharp picture with no margin"
-                  >
-                    Make from logos &amp; text
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-sm btn-outline"
-                    id="idxHeaderProcUploadBtn"
-                    onclick="document.getElementById('idxHeaderProcUpload').click()"
-                  >
-                    Upload header image
-                  </button>
-                  <button
-                    type="button"
-                    id="idxHeaderProcClearBtn"
-                    class="btn-sm btn-outline"
-                    onclick="idxClearHeader('proceedings')"
-                    style="display: none"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
+              <div id="idxHeaderCards"></div>
 
               <p class="hl-app-note warn" id="idxImageNote" role="status"></p>
 
@@ -3704,15 +3675,69 @@
         reader.readAsDataURL(file);
         event.target.value = "";
       }
-      // Header images: officeHeader (Letter and Circular), officeHeaderProc
-      // (Proceedings).
+      // Header images: officeHeader (Letter and Circular) and officeHeaderProc
+      // (Proceedings) for Malayalam drafts, the same with "En" for English.
+      // With only one of a pair, the apps use it for both languages.
       var HEADER_IMAGES = {
-        letter: { key: "officeHeader", sfx: "", apps: ["letter", "notice"], name: "Letter and Circular" },
-        proceedings: { key: "officeHeaderProc", sfx: "Proc", apps: ["proceedings"], name: "Proceedings" },
+        letter: {
+          key: "officeHeader", sfx: "", apps: ["letter", "notice"], name: "Letter and Circular",
+          about: "A full-width picture used instead of the logos, office name and address",
+        },
+        proceedings: {
+          key: "officeHeaderProc", sfx: "Proc", apps: ["proceedings"], name: "Proceedings",
+          about: "Its own picture, with the Proceedings title and address",
+        },
       };
-      function idxSaveHeaderImage(which, dataUrl) {
+      var HEADER_LANGS = [
+        { sfx: "", name: "Malayalam" },
+        { sfx: "En", name: "English" },
+      ];
+      function idxBuildHeaderCards() {
+        var wrap = document.getElementById("idxHeaderCards");
+        if (!wrap || wrap.childElementCount) return;
+        Object.keys(HEADER_IMAGES).forEach(function (which) {
+          var cfg = HEADER_IMAGES[which];
+          var card = document.createElement("div");
+          card.className = "hl-card";
+          card.innerHTML =
+            '<div class="hl-card-head"><div><strong>Header image: ' + cfg.name + "</strong><small>" +
+            cfg.about + ". If only one is uploaded, it is used for both languages.</small></div></div>" +
+            HEADER_LANGS.map(function (l) {
+              var id = "idxHeader" + cfg.sfx + l.sfx;
+              return (
+                '<div class="hl-row" role="group" aria-label="' + l.name + " header image, " + cfg.name + '">' +
+                '<span class="hl-lang">' + l.name + "</span>" +
+                '<input type="file" id="' + id + 'Upload" accept="image/*" style="display: none" />' +
+                '<button type="button" class="btn-sm btn-upload" id="' + id + 'MakeBtn" title="Draw the header as the app shows it with Logo with text (ഭരണഭാഷ line, logos, office name, address) as a sharp picture with no margin">Make from logos &amp; text</button>' +
+                '<button type="button" class="btn-sm btn-outline" id="' + id + 'UploadBtn"></button>' +
+                '<button type="button" class="btn-sm btn-outline" id="' + id + 'ClearBtn">Remove</button>' +
+                '<span id="' + id + 'Thumb" class="hl-thumb"></span></div>'
+              );
+            }).join("");
+          wrap.appendChild(card);
+          HEADER_LANGS.forEach(function (l) {
+            var id = "idxHeader" + cfg.sfx + l.sfx;
+            var input = document.getElementById(id + "Upload");
+            input.onchange = function (event) {
+              idxHandleHeaderUpload(event, which, l.sfx);
+            };
+            document.getElementById(id + "UploadBtn").onclick = function () {
+              input.click();
+            };
+            document.getElementById(id + "MakeBtn").onclick = function () {
+              idxMakeHeaderImage(which, l);
+            };
+            document.getElementById(id + "ClearBtn").onclick = function () {
+              localStorage.removeItem(cfg.key + l.sfx);
+              idxRefreshHeaderUI();
+              idxRefreshAllModes();
+            };
+          });
+        });
+      }
+      function idxSaveHeaderImage(which, langSfx, dataUrl) {
         try {
-          localStorage.setItem(HEADER_IMAGES[which].key, dataUrl);
+          localStorage.setItem(HEADER_IMAGES[which].key + langSfx, dataUrl);
         } catch (err) {
           alertImageTooBig();
           return false;
@@ -3722,19 +3747,20 @@
         idxRefreshAllModes();
         return true;
       }
-      function idxHandleHeaderUpload(event, which) {
+      function idxHandleHeaderUpload(event, which, langSfx) {
         var file = event.target.files[0];
         if (!file) return;
         var reader = new FileReader();
         reader.onload = function (e) {
-          idxSaveHeaderImage(which, e.target.result);
+          idxSaveHeaderImage(which, langSfx, e.target.result);
         };
         reader.readAsDataURL(file);
         event.target.value = "";
       }
       // Draw the app's "logo with text" header as a picture: the app does
       // it in a hidden frame (?makeHeader=1) and posts the PNG back.
-      function idxMakeHeaderImage(which) {
+      // l: a HEADER_LANGS entry
+      function idxMakeHeaderImage(which, l) {
         var cfg = HEADER_IMAGES[which];
         var note = document.getElementById("idxImageNote");
         var p = readStoredProfile("office") || {};
@@ -3743,12 +3769,20 @@
           note.textContent = "Fill in and save the Office Profile first: the header is made from it.";
           return;
         }
+        if (l.sfx && !(p.officeNameEn && (which === "proceedings" ? p.proceedingsTitleEn : p.officeAddressEn))) {
+          note.className = "hl-app-note warn";
+          note.textContent =
+            "Fill in the English Office Name and " +
+            (which === "proceedings" ? "Proceedings Title" : "Office Address") +
+            " in the Office Profile first: the English header is made from them.";
+          return;
+        }
         if (
-          localStorage.getItem(cfg.key) &&
-          !confirm("Replace the current " + cfg.name + " header image with a new one made from the logos and text?")
+          localStorage.getItem(cfg.key + l.sfx) &&
+          !confirm("Replace the current " + l.name + " " + cfg.name + " header image with a new one made from the logos and text?")
         )
           return;
-        var btn = document.getElementById("idxHeader" + cfg.sfx + "MakeBtn");
+        var btn = document.getElementById("idxHeader" + cfg.sfx + l.sfx + "MakeBtn");
         var label = btn.textContent;
         btn.disabled = true;
         btn.textContent = "Making…";
@@ -3776,7 +3810,7 @@
             finish("The header image could not be made: " + e.data.error, true);
             return;
           }
-          if (!idxSaveHeaderImage(which, e.data.png)) {
+          if (!idxSaveHeaderImage(which, l.sfx, e.data.png)) {
             finish("", true);
             return;
           }
@@ -3784,13 +3818,13 @@
             localStorage.setItem("headerMode_" + app, "header");
           });
           idxRefreshAllModes();
-          finish("Header image made and chosen for " + cfg.name + ". To change it, change the logos or the profile and make it again.");
+          finish(l.name + " header image made and chosen for " + cfg.name + ". To change it, change the logos or the profile and make it again.");
         }
         window.addEventListener("message", onMessage);
         timer = setTimeout(function () {
           finish("The header image could not be made (the app did not answer). Please try again.", true);
         }, 20000);
-        fr.src = (which === "proceedings" ? "Proceedings.html" : "Letter%20Generator.html") + "?makeHeader=1";
+        fr.src = (which === "proceedings" ? "Proceedings.html" : "Letter%20Generator.html") + "?makeHeader=1" + (l.sfx ? "&lang=en" : "");
         document.body.appendChild(fr);
       }
       // Images are kept in browser storage (about 5 MB in all); a very large
@@ -3801,11 +3835,6 @@
       }
       function clearImageNote() {
         document.getElementById("idxImageNote").textContent = "";
-      }
-      function idxClearHeader(which) {
-        localStorage.removeItem(HEADER_IMAGES[which || "letter"].key);
-        idxRefreshHeaderUI();
-        idxRefreshAllModes();
       }
       function idxRefreshLogoUI() {
         idxBuildLogoCards();
@@ -3900,17 +3929,18 @@
         document.getElementById("idxSloganSizeLabel").textContent = size + "px";
       }
       function idxRefreshHeaderUI() {
+        idxBuildHeaderCards();
         Object.keys(HEADER_IMAGES).forEach(function (which) {
           var cfg = HEADER_IMAGES[which];
-          var header = localStorage.getItem(cfg.key);
-          var id = "idxHeader" + cfg.sfx;
-          document.getElementById(id + "Thumb").innerHTML = header
-            ? '<img src="' + header + '" alt="' + cfg.name + ' header image">'
-            : "";
-          document.getElementById(id + "ClearBtn").style.display = header ? "inline-block" : "none";
-          document.getElementById(id + "UploadBtn").textContent = header
-            ? "Upload another image"
-            : "Upload header image";
+          HEADER_LANGS.forEach(function (l) {
+            var header = localStorage.getItem(cfg.key + l.sfx);
+            var id = "idxHeader" + cfg.sfx + l.sfx;
+            document.getElementById(id + "Thumb").innerHTML = header
+              ? '<img src="' + header + '" alt="' + l.name + " " + cfg.name + ' header image">'
+              : "";
+            document.getElementById(id + "ClearBtn").style.display = header ? "inline-block" : "none";
+            document.getElementById(id + "UploadBtn").textContent = header ? "Upload another image" : "Upload image";
+          });
         });
       }
       var HEADER_APPS = ["letter", "proceedings", "notice"];
@@ -3929,9 +3959,8 @@
       function idxEffectiveMode(app) {
         var chosen = localStorage.getItem("headerMode_" + app);
         var hasLogo = idxAnyLogo();
-        var hasHeader = !!localStorage.getItem(
-          app === "proceedings" ? "officeHeaderProc" : "officeHeader",
-        );
+        var headerKey = app === "proceedings" ? "officeHeaderProc" : "officeHeader";
+        var hasHeader = !!(localStorage.getItem(headerKey) || localStorage.getItem(headerKey + "En"));
         var shown = chosen;
         if (!chosen) shown = hasHeader ? "header" : hasLogo ? "logo" : "none";
         if (shown === "logo" && !hasLogo) shown = "none";
@@ -3987,7 +4016,11 @@
          Designation and From Address. When RTI is chosen on the Letter card,
          launchApp() passes the Letter app the office profile with those
          fields replaced by the RTI values. Other apps always get the office
-         profile. */
+         profile.
+         Other approving officers: "officers" in the office profile, a list of
+         { id, approverName, designation, proceedingsTitle, fromAddress } and
+         the same with "En"; hideOfficerName: new drafts have no name above
+         the designation. The apps' part is in common/office-core.js. */
       var PROFILE_FIELDS = [
         {
           key: "officeName",
@@ -4064,6 +4097,31 @@
           phEn: "Name of the Appellate Authority\nDesignation\nAddress",
         },
       ];
+      var OFFICER_FIELDS = [
+        {
+          key: "approverName",
+          label: "Name of Officer",
+          phMl: "ഉദ്യോഗസ്ഥന്റെ / ഉദ്യോഗസ്ഥയുടെ പേര്",
+          phEn: "Name of the officer",
+        },
+        { key: "designation", label: "Designation", phMl: "ഉദ്യോഗപ്പേര്", phEn: "Designation" },
+        {
+          key: "proceedingsTitle",
+          label: "Proceedings Title",
+          hint: "Used in Proceedings. Empty: the office head's title",
+          rows: 3,
+          phMl: "നടപടിക്രമത്തിന്റെ ശീര്‍ഷകം\nവിലാസം (ആവശ്യമെങ്കില്‍)",
+          phEn: "Header of the Proceedings\nAddress (optional)",
+        },
+        {
+          key: "fromAddress",
+          label: "From Address",
+          hint: "Used in Letters. Empty: the office head's address",
+          rows: 3,
+          phMl: "ഉദ്യോഗപ്പേര്\nലൈന്‍2\nലൈന്‍3",
+          phEn: "Designation\nLine2\nLine3",
+        },
+      ];
       var PROFILES = {
         office: {
           storageKey: "officeProfile",
@@ -4102,16 +4160,25 @@
 
       function buildProfileForm(id) {
         var cfg = PROFILES[id];
-        var wrap = document.getElementById(cfg.container);
-        cfg.fields.forEach(function (f) {
+        buildProfileRows(
+          document.getElementById(cfg.container),
+          cfg.fields,
+          cfg.prefix,
+          id === "rti" ? "RTI " : "",
+        );
+      }
+
+      // the rows of a profile form: label, Malayalam and English field
+      function buildProfileRows(wrap, fields, prefix, ariaPrefix) {
+        fields.forEach(function (f) {
           var row = document.createElement("div");
           row.className = "pf-row";
           row.setAttribute("role", "group");
-          row.setAttribute("aria-labelledby", cfg.prefix + "l_" + f.key);
+          row.setAttribute("aria-labelledby", prefix + "l_" + f.key);
 
           var label = document.createElement("div");
           label.className = "pf-label";
-          label.id = cfg.prefix + "l_" + f.key;
+          label.id = prefix + "l_" + f.key;
           label.appendChild(document.createTextNode(f.label));
           if (f.hint) {
             var hint = document.createElement("span");
@@ -4131,15 +4198,15 @@
             var input = document.createElement(f.rows ? "textarea" : "input");
             if (f.rows) input.rows = f.rows;
             else input.type = "text";
-            input.id = cfg.prefix + f.key + l.suffix;
-            input.name = cfg.prefix + f.key + l.suffix;
+            input.id = prefix + f.key + l.suffix;
+            input.name = prefix + f.key + l.suffix;
             input.lang = l.lang;
             input.autocomplete = "off";
             input.spellcheck = false;
             input.placeholder = l.suffix ? f.phEn : f.phMl;
             input.setAttribute(
               "aria-label",
-              (id === "rti" ? "RTI " : "") + f.label + " (" + l.aria + ")",
+              ariaPrefix + f.label + " (" + l.aria + ")",
             );
             input.addEventListener("input", onProfileInput);
             field.appendChild(tag);
@@ -4147,6 +4214,80 @@
             row.appendChild(field);
           });
           wrap.appendChild(row);
+        });
+      }
+
+      /* ── Other approving officers ── */
+      var officerCount = 0;
+
+      function addOfficer(o) {
+        var isNew = !o;
+        o = o || {};
+        var n = ++officerCount;
+        var card = document.createElement("div");
+        card.className = "officer-card";
+        card.setAttribute("role", "group");
+        var id = String(o.id || "").replace(/[^\w-]/g, "");
+        // none yet, or the same one twice in a file edited by hand
+        if (!id || document.querySelector('.officer-card[data-id="' + id + '"]')) id = "of" + Date.now().toString(36) + n;
+        card.setAttribute("data-id", id);
+        card.setAttribute("data-n", n);
+        card.innerHTML =
+          '<div class="officer-card-head"><span></span><button type="button" class="btn-sm btn-outline">Remove</button></div>';
+        buildProfileRows(card, OFFICER_FIELDS, "of" + n + "_", "Officer: ");
+        document.getElementById("officerCards").appendChild(card);
+        eachOfficerInput(card, function (key, input) {
+          input.value = o[key] == null ? "" : String(o[key]);
+        });
+        card.querySelector(".officer-card-head button").onclick = function () {
+          var filled = readOfficer(card);
+          if (filled && !confirm("Remove " + (filled.approverName || filled.approverNameEn || "this officer") + " from the profile?\n\nDrafts already made with this officer keep the details."))
+            return;
+          card.remove();
+          numberOfficers();
+          onProfileInput();
+          document.getElementById("addOfficerBtn").focus();
+        };
+        numberOfficers();
+        if (isNew) card.querySelector("input").focus();
+      }
+
+      function numberOfficers() {
+        document.querySelectorAll("#officerCards .officer-card").forEach(function (card, i) {
+          card.querySelector(".officer-card-head span").textContent = "Officer " + (i + 2);
+          card.setAttribute("aria-label", "Officer " + (i + 2));
+        });
+      }
+
+      function eachOfficerInput(card, fn) {
+        OFFICER_FIELDS.forEach(function (f) {
+          PROFILE_LANGS.forEach(function (l) {
+            var key = f.key + l.suffix;
+            fn(key, document.getElementById("of" + card.getAttribute("data-n") + "_" + key));
+          });
+        });
+      }
+
+      // null when nothing is filled in
+      function readOfficer(card) {
+        var out = { id: card.getAttribute("data-id") };
+        eachOfficerInput(card, function (key, input) {
+          var v = cleanValue(input.value);
+          if (v) out[key] = v;
+        });
+        return Object.keys(out).length > 1 ? out : null;
+      }
+
+      function readOfficers() {
+        return Array.prototype.map
+          .call(document.querySelectorAll("#officerCards .officer-card"), readOfficer)
+          .filter(Boolean);
+      }
+
+      function fillOfficers(list) {
+        document.getElementById("officerCards").innerHTML = "";
+        (Array.isArray(list) ? list : []).forEach(function (o) {
+          if (o && typeof o === "object") addOfficer(o);
         });
       }
 
@@ -4181,6 +4322,10 @@
           }
           input.value = v == null ? "" : String(v);
         });
+        if (id === "office") {
+          fillOfficers(p.officers);
+          document.getElementById("pf_printName").checked = !p.hideOfficerName;
+        }
         clearProfileErrors();
       }
 
@@ -4189,6 +4334,11 @@
         eachProfileInput(id, function (f, l, input) {
           out[f.key + l.suffix] = cleanValue(input.value);
         });
+        if (id === "office") {
+          var officers = readOfficers();
+          if (officers.length) out.officers = officers;
+          if (!document.getElementById("pf_printName").checked) out.hideOfficerName = true;
+        }
         return out;
       }
 
@@ -4762,8 +4912,22 @@
           return false;
         }
 
+        var unnamed = readOfficers().filter(function (o) {
+          return !(o.approverName || o.approverNameEn || o.designation || o.designationEn);
+        })[0];
+        if (unnamed) {
+          showProfileTab("office");
+          setProfileStatus("Enter the name or the designation of each officer under Other approving officers.", "error");
+          document
+            .querySelector('.officer-card[data-id="' + unnamed.id + '"] input')
+            .focus();
+          return false;
+        }
+
         // Keep any extra keys from an older profile, replace the form's keys.
         var profile = readStoredProfile("office") || {};
+        delete profile.officers;
+        delete profile.hideOfficerName;
         PROFILE_FIELDS.forEach(function (f) {
           PROFILE_LANGS.forEach(function (l) {
             delete profile[f.key + l.suffix];
@@ -4849,7 +5013,9 @@
           if (profile && typeof profile === "object" && SAMPLE_NOTE_KEY in profile) {
             delete profile[SAMPLE_NOTE_KEY];
             sampleCount =
-              dropSampleText("office", profile) + dropSampleText("rti", profile.rti);
+              dropSampleText("office", profile) +
+              dropSampleText("rti", profile.rti) +
+              dropOfficerSampleText(profile);
           }
           if (
             !profile ||
@@ -4937,6 +5103,12 @@
         Object.keys(office).forEach(function (k) {
           out[k] = office[k];
         });
+        var officer = {};
+        OFFICER_FIELDS.forEach(function (f) {
+          officer[f.key] = f.phMl;
+          officer[f.key + "En"] = f.phEn;
+        });
+        out.officers = [officer];
         out.rti = profileSampleText("rti");
         downloadProfileFile(out, "office_profile_sample.json");
         setProfileStatus(
@@ -4963,6 +5135,27 @@
             delete obj[k];
             n++;
           }
+        });
+        return n;
+      }
+
+      // The same for the officers; one left with no details is not added.
+      function dropOfficerSampleText(profile) {
+        var n = 0;
+        if (!Array.isArray(profile.officers)) return 0;
+        profile.officers = profile.officers.filter(function (o) {
+          if (!o || typeof o !== "object") return false;
+          OFFICER_FIELDS.forEach(function (f) {
+            [[f.key, f.phMl], [f.key + "En", f.phEn]].forEach(function (k) {
+              if (o[k[0]] && cleanValue(o[k[0]]) === cleanValue(k[1])) {
+                delete o[k[0]];
+                n++;
+              }
+            });
+          });
+          return Object.keys(o).some(function (k) {
+            return k !== "id" && cleanValue(o[k]);
+          });
         });
         return n;
       }
@@ -5001,6 +5194,7 @@
         var office = readStoredProfile("office");
         if (!office) return null;
         var out = JSON.parse(JSON.stringify(office));
+        delete out.officers; // too long for the address; the apps read them from storage
         var rti = useRti ? readStoredProfile("rti") : null;
         if (!rti) return out;
         RTI_FIELDS.forEach(function (f) {
