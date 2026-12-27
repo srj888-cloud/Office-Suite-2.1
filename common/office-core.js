@@ -1792,8 +1792,9 @@ function pointsTableHTML(type, points, longest, cellStyle) {
           '<td valign="top" style="' + base + ' text-align: left; white-space: nowrap;">' +
           spaces(POINT_STEP * (1 + POINT_LEVEL[type])) +
           p.label +
-          // a digit is as wide as two spaces
-          spaces(3 + 2 * (longest - p.label.length)) +
+          // two spaces, and room for the longest label: a digit is as wide
+          // as two spaces, the i of (ii) as one
+          spaces(2 + (type === "num3" ? 1 : 2) * (longest - p.label.length)) +
           "</td>" +
           '<td valign="top" style="' + base + '">' + p.html + "</td>" +
           "</tr>"
