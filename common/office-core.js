@@ -1762,17 +1762,55 @@ function parseBodyIntoBlocks(processedBody) {
   return blocks;
 }
 
-function renderBodyBlocksHTML(blocks, numbered, pStyleBase) {
+// Numbered points and bullets are rows of a table without borders (label
+// in one column, text in the next), so the second line of a point starts
+// under its text. One table for each run of points of the same level: no
+// merged cells, so in e-Office the columns can be dragged and rows added.
+// The styles are on the cells, as the page and e-Office style tables too;
+// the width attributes are for an editor that drops styles on paste.
+var POINT_LEVEL = { num1: 0, bullet: 0, num2: 1, num3: 2 };
+var POINT_STEP = 28; // px each level is moved in
+
+// longest: the length of the longest label of this level in the whole body,
+// so (9) and (10) keep the same column when sub-points come between them
+function pointsTableHTML(type, points, longest, cellStyle) {
+  var indent = POINT_STEP * (1 + POINT_LEVEL[type]);
+  // room for (1), (10), (viii) with a gap before the text
+  var labelWidth = longest === 1 ? 20 : 32 + Math.max(0, longest - 3) * 7;
+  var base =
+    cellStyle + " text-indent: 0; border: none; padding: 0; vertical-align: top;";
+
+  return (
+    '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; table-layout: fixed; border-collapse: collapse; border: none; border-radius: 0; margin: 0; padding: 0;"><tbody>' +
+    points
+      .map(function (p) {
+        return (
+          "<tr>" +
+          '<td width="' + indent + '" valign="top" style="' + base + " width: " + indent + 'px;">&nbsp;</td>' +
+          '<td width="' + labelWidth + '" valign="top" style="' + base + " text-align: left; white-space: nowrap; width: " + labelWidth + 'px;">' + p.label + "</td>" +
+          '<td valign="top" style="' + base + '">' + p.html + "</td>" +
+          "</tr>"
+        );
+      })
+      .join("") +
+    "</tbody></table>"
+  );
+}
+
+// pointStyle: more style for the cells of the points (the font size of the
+// e-Office copy, which a table there may not take from the text around it)
+function renderBodyBlocksHTML(blocks, numbered, pStyleBase, pointStyle) {
   var html = "";
   // Proceedings uses <div> blocks, Letter and Notice use <p>
   var tag = APP.bodyBlockTag || "p";
   var plainCounter = 0;
-  var NBSP_PER_LEVEL = 6;
   var isFirstTopLevelBlock = true;
-
-  function repeatNbsp(count) {
-    return new Array(count + 1).join("&nbsp;");
-  }
+  var longestLabel = {};
+  blocks.forEach(function (b) {
+    if (b.label) {
+      longestLabel[b.type] = Math.max(longestLabel[b.type] || 0, b.label.length);
+    }
+  });
 
   function formatLines(lines) {
     return lines
@@ -1780,20 +1818,6 @@ function renderBodyBlocksHTML(blocks, numbered, pStyleBase) {
         return applyInlineFormatting(l);
       })
       .join("<br>");
-  }
-
-  function labelForBlock(block) {
-    var levelIndex =
-      block.type === "num1"
-        ? 0
-        : block.type === "num2"
-          ? 1
-          : block.type === "num3"
-            ? 2
-            : 0;
-    var indentUnits = 1 + levelIndex;
-    var nbspPrefix = repeatNbsp(indentUnits * NBSP_PER_LEVEL);
-    return nbspPrefix + block.label + " " + formatLines(block.lines);
   }
 
   function addSpacerIfNeeded() {
@@ -1851,29 +1875,30 @@ function renderBodyBlocksHTML(blocks, numbered, pStyleBase) {
       continue;
     }
 
-    // Marker block (num1/num2/num3/bullet): group every consecutive
-    // marker block into ONE <p>, joined with <br>, so spacing between
-    // points is governed by line-height instead of per-paragraph margin.
+    // Points and bullets: consecutive ones follow each other without a
+    // blank line, a new table only where the level changes
     addSpacerIfNeeded();
-    var groupLines = [];
     while (
       i < blocks.length &&
       blocks[i].type !== "plain" &&
       blocks[i].type !== "table"
     ) {
-      groupLines.push(labelForBlock(blocks[i]));
-      i++;
+      var pointType = blocks[i].type;
+      var points = [];
+      while (i < blocks.length && blocks[i].type === pointType) {
+        points.push({
+          label: blocks[i].label,
+          html: formatLines(blocks[i].lines),
+        });
+        i++;
+      }
+      html += pointsTableHTML(
+        pointType,
+        points,
+        longestLabel[pointType],
+        "text-align: justify; " + pStyleBase + (pointStyle ? " " + pointStyle : ""),
+      );
     }
-    html +=
-      "<" +
-      tag +
-      ' style="' +
-      pStyleBase +
-      ' text-indent: 0;">' +
-      groupLines.join("<br>") +
-      "</" +
-      tag +
-      ">";
   }
 
   return html;
