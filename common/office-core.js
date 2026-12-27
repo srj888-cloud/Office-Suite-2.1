@@ -1766,28 +1766,35 @@ function parseBodyIntoBlocks(processedBody) {
 // in one column, text in the next), so the second line of a point starts
 // under its text. One table for each run of points of the same level: no
 // merged cells, so in e-Office the columns can be dragged and rows added.
-// The styles are on the cells, as the page and e-Office style tables too;
-// the width attributes are for an editor that drops styles on paste.
+// e-Office drops the widths of the columns, so the step of each level and
+// the gap after the label are hard spaces, which it keeps, in the label's
+// own cell; the column is as wide as they make it.
+// The styles are on the cells, as the page and e-Office style tables too.
 var POINT_LEVEL = { num1: 0, bullet: 0, num2: 1, num3: 2 };
-var POINT_STEP = 28; // px each level is moved in
+var POINT_STEP = 6; // hard spaces each level is moved in
 
 // longest: the length of the longest label of this level in the whole body,
 // so (9) and (10) keep the same column when sub-points come between them
 function pointsTableHTML(type, points, longest, cellStyle) {
-  var indent = POINT_STEP * (1 + POINT_LEVEL[type]);
-  // room for (1), (10), (viii) with a gap before the text
-  var labelWidth = longest === 1 ? 20 : 32 + Math.max(0, longest - 3) * 7;
   var base =
     cellStyle + " text-indent: 0; border: none; padding: 0; vertical-align: top;";
 
+  function spaces(count) {
+    return new Array(count + 1).join("&nbsp;");
+  }
+
   return (
-    '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; table-layout: fixed; border-collapse: collapse; border: none; border-radius: 0; margin: 0; padding: 0;"><tbody>' +
+    '<table border="0" cellpadding="0" cellspacing="0" style="width: auto; border-collapse: collapse; border: none; border-radius: 0; margin: 0; padding: 0;"><tbody>' +
     points
       .map(function (p) {
         return (
           "<tr>" +
-          '<td width="' + indent + '" valign="top" style="' + base + " width: " + indent + 'px;">&nbsp;</td>' +
-          '<td width="' + labelWidth + '" valign="top" style="' + base + " text-align: left; white-space: nowrap; width: " + labelWidth + 'px;">' + p.label + "</td>" +
+          '<td valign="top" style="' + base + ' text-align: left; white-space: nowrap;">' +
+          spaces(POINT_STEP * (1 + POINT_LEVEL[type])) +
+          p.label +
+          // a digit is as wide as two spaces
+          spaces(3 + 2 * (longest - p.label.length)) +
+          "</td>" +
           '<td valign="top" style="' + base + '">' + p.html + "</td>" +
           "</tr>"
         );
