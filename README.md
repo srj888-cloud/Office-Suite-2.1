@@ -42,7 +42,7 @@ Profile, drafts, notes, templates, phrases and schedules are kept in this browse
 ## For maintainers
 
 - Shared code is in `common/` (`office-core.js`, `drafts.js`, `templates.js`, `phrases.js`, `schedules.js` and `notes.js` (index.html only), `office.css`); each app sets its own details in an `APP` object at the top of its script.
-- The pages link the shared files with a version stamp (`common/office-core.js?v=…`). After changing anything in `common/`, raise that number in all four HTML pages so browsers load the new files.
+- The pages link the shared files with a version stamp (`common/office-core.js?v=…`). After changing anything in `common/` **or in an app page**, raise that number in all four HTML pages: `index.html` also opens the apps with it, so without a new number browsers can show an old page for about 10 minutes.
 - `phrases/starter-phrases.csv` is the starter phrase list (also built into `phrases.js`).
 
 ## Developed by

@@ -2,7 +2,7 @@
 
    UPDATING: the pages load the files in common/ with a version stamp
    (e.g. common/office-core.js?v=20261119). After changing any file in
-   common/, raise that number in index.html, Letter Generator.html,
+   common/ or an app page (index.html opens the apps with it), raise that number in index.html, Letter Generator.html,
    Notice.html and Proceedings.html, so browsers fetch the new copy
    instead of an old cached one.
    Loaded with a plain <script src> (not a module) so the apps still work when
