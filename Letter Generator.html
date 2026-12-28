@@ -3053,7 +3053,7 @@
         });
         var formattedBody = formatBodyParagraphs(
           processedBody,
-          "margin: 0; text-indent: 1.5cm; line-height: 1.15;",
+          "margin: 0; text-indent: 1.5cm; line-height: 1.3;",
         );
 
         var toAddressesHtml = "";
@@ -3089,7 +3089,7 @@
             subjectReferencesHtml +=
               '<tr><td style="border: none; padding: 0; vertical-align: top; width: 80px;">' +
               L.subject +
-              ':</td><td style="border: none; padding: 0; vertical-align: top; line-height: 1.6; text-align: justify;">' +
+              ':</td><td style="border: none; padding: 0; vertical-align: top; line-height: 1.3; text-align: justify;">' +
               subject +
               "</td></tr>";
           }
@@ -3101,10 +3101,10 @@
                     .map(function (ref, index) {
                       return (
                         "<tr>" +
-                        '<td style="border:none;padding:0;vertical-align:top;width:28px;line-height:1.6;">' +
+                        '<td style="border:none;padding:0;vertical-align:top;width:28px;line-height:1.3;">' +
                         (index + 1) +
                         ")</td>" +
-                        '<td style="border:none;padding:0;vertical-align:top;line-height:1.6;text-align:justify;">' +
+                        '<td style="border:none;padding:0;vertical-align:top;line-height:1.3;text-align:justify;">' +
                         ref +
                         "</td>" +
                         "</tr>"
@@ -3118,7 +3118,7 @@
               (subject ? "10px" : "0") +
               ';">' +
               L.reference +
-              ':</td><td style="border: none; padding: 0; vertical-align: top; line-height: 1.6; text-align: justify; padding-top: ' +
+              ':</td><td style="border: none; padding: 0; vertical-align: top; line-height: 1.3; text-align: justify; padding-top: ' +
               (subject ? "10px" : "0") +
               ';">' +
               referencesContent +
@@ -3547,7 +3547,7 @@
           (opts.body && processedBody
             ? formatBodyParagraphs(
                 processedBody,
-                "margin: 0; padding: 0; text-indent: 1.2cm; line-height: 1.15;",
+                "margin: 0; padding: 0; text-indent: 1.2cm; line-height: 1.3;",
                 "font-size: 13pt;",
               )
             : "") +
@@ -3834,7 +3834,7 @@
           (opts.body && processedBody
             ? formatBodyParagraphs(
                 processedBody,
-                "margin: 0; text-indent: 1.2cm; line-height: 1.15;",
+                "margin: 0; text-indent: 1.2cm; line-height: 1.3;",
                 "font-size: 12pt;",
               )
             : "") +

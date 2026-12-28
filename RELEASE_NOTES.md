@@ -16,6 +16,7 @@
 - **⟳ Replace** on a table's card puts a corrected file, or pasted cells, in place of the table. Its place in the text and its splits stay; changes made in Edit Table are lost.
 - **Column widths can be dragged in eOffice** also in a table with merged cells, and numbers get a little more room so the last digit stays on the line.
 - **Numbered points and bullets are aligned:** in lines starting with `#`, `##`, `###` or `*`, the second line starts under the text of the point, not at the margin, in the preview and in the copy for eOffice. Each level is moved in one step; the steps are made with hard spaces, as eOffice drops the column widths. In eOffice the points are a table without borders, so the columns can be dragged. Older drafts get this too. Paragraphs numbered with *Number paragraphs* are as before.
+- **Line spacing of the body** is the same as that of the subject and reference: 1.3 in Letter and Circular, 1.2 in Proceedings (it was 1.15), for paragraphs and numbered points, in the preview and in the copy for eOffice. Excel tables keep 1.15.
 - **Proceedings copy:** the words *margin* and *padding* in the text (as in *margin money*) no longer remove the words after them from the copy for eOffice.
 - **[TABLE_1]** marks the place of a table in all the apps. Letter and Circular used `{{TABLE_1}}`; older drafts and templates with it still work.
 - **Proceedings:** the signature no longer falls outside the page in the preview when a cell of a table has a line break.
